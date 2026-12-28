@@ -45,7 +45,7 @@ if (net != null)
 
 ## 事件
 
-以下事件在服务端发布到 `NeoForge.EVENT_BUS`：
+每个事件都有自己的 `BUS`，例如 `DimensionsNetEvent.Created.BUS.addListener(...)`。以下事件在服务端发布：
 
 | 事件 | 触发时机 |
 | --- | --- |

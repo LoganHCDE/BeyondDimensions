@@ -25,14 +25,14 @@ public static final DeferredRegister<MachineType> TYPES =
 
 public enum Speed { SLOW, NORMAL, FAST }
 
-public static final DeferredHolder<MachineSetting<?>, MachineSetting<Speed>> SPEED = SETTINGS.register("speed",
+public static final RegistryObject<MachineSetting<Speed>> SPEED = SETTINGS.register("speed",
         () -> MachineSetting.enumeration(Speed.class, Speed.NORMAL)
                 .label("ui.examplemod.speed")
                 .editor(SettingEditor.buttons(List.of(Speed.values()),
                         speed -> "ui.examplemod.speed." + MachineSetting.lowercase(speed)))
                 .build());
 
-public static final DeferredHolder<MachineType, MachineType> PRESS = TYPES.register("press",
+public static final RegistryObject<MachineType> PRESS = TYPES.register("press",
         () -> MachineType.builder(ExampleBlocks.PRESS)
                 .setting(BDMachineSettings.REDSTONE)
                 .setting(SPEED, entry -> entry.hint("ui.examplemod.press.speed.hint"))

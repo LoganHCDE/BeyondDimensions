@@ -23,12 +23,12 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
 
 <img src="docs/images/en/terminal.png" align="right" width="320" alt="The crafting terminal holding energy, fluids, chemicals, mana, source and items">
 
-<sub>The pictures were taken on Minecraft 1.21.1. Mana and source are not available on 26.4 yet.</sub>
+<sub>The pictures were taken on Minecraft 1.21.1. Chemicals, mana and source are not available on Forge 26.4 yet.</sub>
 
 ### One network for everything
 
-- Items, fluids and Forge Energy, plus chemicals when Mekanism is installed. Mana, source and warden souls need Botania,
-  Ars Nouveau or Industrial Foregoing Souls, which have no Minecraft 26.4 version yet.
+- Items, fluids and Forge Energy. Chemicals, mana, source and warden souls need Mekanism, Botania, Ars Nouveau or
+  Industrial Foregoing Souls, which have no Forge version for Minecraft 26.4 yet.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
 - The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
 
@@ -39,7 +39,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
   and extra data `&`. Leave things out with `-` and allow alternatives with `|`.
 - Make your own category tabs with icons, search rules and hand-picked resources.
 - Sort by name, amount, mod, creative tab, stack size, first stored or last changed.
-- Craft in the built-in grid, with recipe transfer from JEI, and from EMI on the Minecraft versions that have it.
+- Craft in the built-in grid, with recipe transfer from JEI and EMI on the versions that have them.
 - In survival, middle-click a block with an empty hand to take a stack of it from the network; sneak and middle-click
   to put the stack in your hand into the network.
 
@@ -70,7 +70,7 @@ copies and pastes their settings in a few clicks.
 
 | Item | What it does |
 | --- | --- |
-| Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
+| Portable Network Terminal | Your terminal, in the inventory |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
 | Network Feeder | Feeds you automatically |
 | Network Restocker | Restocks your inventory automatically |
@@ -102,13 +102,14 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 
 ## Compatibility
 
-On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table
-have no 26.4 version yet; they work on the versions of Minecraft they support.
+None of the mods in this table, nor JEI, EMI, Jade and Curios, has a Forge version for Minecraft 26.4 yet. They work on the
+versions and loaders they support.
 
 Worlds from the 26.x versions load directly. Networks and machines of a Minecraft 1.21.1 world last saved with 0.9 are
 imported when it first starts on 26.4, but not if the world was opened on another 26.x version before. In that case,
 bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped
-and named in the log, and trying again needs that backup. The [changelog](docs/CHANGELOG.md) has the details.
+and named in the log, and trying again needs that backup. Worlds saved on NeoForge can be opened on Forge too; chemicals in
+them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the details.
 
 | Mod | What Beyond Dimensions adds |
 | --- | --- |
@@ -126,15 +127,15 @@ and named in the log, and trying again needs that backup. The [changelog](docs/C
 Download the file for your Minecraft version from [CurseForge](https://www.curseforge.com/projects/1222890); its file
 page lists the dependencies it needs. Versions with the CompixelUI interface also need:
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with;
-- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
-  compatible Kotlin runtime mod).
+- [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with. Its Forge version includes
+  Kotlin, so no Kotlin mod is needed.
 
 ### Supported versions
 
 | Minecraft | Loader | Branch | Status |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | this branch | Active |
+| 26.4 | Forge | this branch | Beta |
+| 26.4 | NeoForge | [`26.4`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.4) | Active |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | Active |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | Active |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | Active |
@@ -164,7 +165,7 @@ For add-on developers:
 
 ## For developers
 
-[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-neoforge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-neoforge/maven-metadata.xml)
+[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-forge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-forge/maven-metadata.xml)
 
 Beyond Dimensions is published to the wintercogs Maven repository. Add it like this:
 
@@ -175,12 +176,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:${beyond_dimensions_version}"
-
-    // Development runs also need the Kotlin libraries on the classpath
-    runtimeOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
+    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-forge:${beyond_dimensions_version}"
 }
 ```
 

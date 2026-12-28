@@ -49,7 +49,7 @@ if (net != null)
 
 ## Events
 
-Posted on `NeoForge.EVENT_BUS`, on the server:
+Each event has its own `BUS`, such as `DimensionsNetEvent.Created.BUS.addListener(...)`. They are posted on the server:
 
 | Event | When |
 | --- | --- |

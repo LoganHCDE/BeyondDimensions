@@ -76,22 +76,5 @@ For pipes and machines to reach the resource, connect it to the capability that 
 | `CapabilityHelper.registerStackTypedHandler(key, slots -> handler)` | BD's slot storages, such as a Network Interface's, seen through it |
 | `StackHandlerWrapperHelper.stackWrappers.put(id, handler -> wrapper)` | Another mod's handler, seen as an `IStackHandlerWrapper` that BD's machines can work with |
 
-An `IStackHandlerWrapper` implements insert and extract with a `TransactionContext`: the caller commits or rolls back.
-The versions with a `sim` parameter open their own root transaction and take effect at once, so they throw an exception
-while another transaction is open.
-
-On 1.21.1, wrappers implemented the `sim` versions. To move one to 26.4, replace the parameter and pass the transaction on:
-
-```java
-// 1.21.1
-public long insert(ItemStack stack, boolean sim) { return handler.insertItem(0, stack, sim).getCount(); }
-
-// 26.4
-public long insert(ItemStack stack, TransactionContext transaction)
-{
-    return stack.getCount() - handler.insert(ItemResource.of(stack), stack.getCount(), transaction);
-}
-```
-
-To carry the type into Applied Energistics 2, add its conversions to `AEHelper.ISTACK_TO_AEKEY_MAP` and
-`AEKEY_TO_STACK_TYPE_MAP`.
+An `IStackHandlerWrapper` implements insert and extract with a `sim` parameter: when it is `true`, the call only returns
+the result and changes nothing. BD simulates first and then carries out the amount both sides accept.

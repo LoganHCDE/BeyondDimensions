@@ -23,11 +23,11 @@
 
 <img src="docs/images/zh-CN/terminal.png" align="right" width="320" alt="合成终端里存着能量、流体、化学品、魔力、魔源和物品">
 
-<sub>图片摄于 Minecraft 1.21.1，26.4 暂不支持魔力和魔源。</sub>
+<sub>图片摄于 Minecraft 1.21.1，Forge 26.4 暂不支持化学品、魔力和魔源。</sub>
 
 ### 一个网络存下一切
 
-- 支持物品、流体和 FE 能量，安装通用机械后还支持化学品。魔力、魔源和监守者之魂分别需要植物魔法、新生魔艺和工业先锋：灵魂涌动，这些模组暂无 Minecraft 26.4 版本。
+- 支持物品、流体和 FE 能量。化学品、魔力、魔源和监守者之魂分别需要通用机械、植物魔法、新生魔艺和工业先锋：灵魂涌动，这些模组暂无 Minecraft 26.4 的 Forge 版本。
 - 最多存二十多亿种资源，每种最多 2⁶³−1 个。
 - 界面支持容器交互：手持桶、储罐等容器点击存储格，即可装入或倒出。
 
@@ -37,7 +37,7 @@
 - 搜索支持名称和拼音，也支持按模组 `@`、标签 `#`、提示文字 `$`、资源 ID `*`、资源类型 `~`、耐久 `%<50` 和额外数据 `&` 搜索；`-` 表示排除，`|` 表示“或”。
 - 可以自建分类页，设置图标和搜索规则，以及标记特定资源。
 - 能按名称、数量、模组、创造标签页、最大堆叠、存入时间或变动时间排序。
-- 自带合成格，可以从 JEI 转移配方；在有 EMI 的 Minecraft 版本上也支持 EMI。
+- 自带合成格，在有 JEI 或 EMI 的版本上可以转移配方。
 - 生存模式下，空手对准方块按中键，可从网络取出一组该方块；潜行时按中键，可将手中的物品存入网络。
 
 <br clear="right">
@@ -66,7 +66,7 @@
 
 | 物品 | 作用 |
 | --- | --- |
-| 便携网络终端 | 放在背包或饰品栏里的终端 |
+| 便携网络终端 | 放在背包里的终端 |
 | 网络磁铁 | 收集掉落物、经验球和流体 |
 | 网络喂食器 | 自动喂食 |
 | 网络补货器 | 自动补货 |
@@ -94,9 +94,9 @@
 
 ## 模组联动
 
-Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，表中的其他模组尚无 26.4 版本，请在它们支持的 Minecraft 版本上使用。
+表中的模组以及 JEI、EMI、Jade、Curios 都还没有 Minecraft 26.4 的 Forge 版本，请在它们支持的版本与加载器上使用。
 
-26.x 版本的存档可以直接读取。最后由 0.9 保存的 Minecraft 1.21.1 存档，会在 26.4 上首次启动时导入网络和机器，已用其他 26.x 版本打开过的存档不会导入，其中的物品和旧机器需要重新绑定。请先备份存档：无法读取的网络会跳过并写入日志，重试时需要这份备份。详见[更新日志](docs/CHANGELOG.md)。
+26.x 版本的存档可以直接读取。最后由 0.9 保存的 Minecraft 1.21.1 存档，会在 26.4 上首次启动时导入网络和机器，已用其他 26.x 版本打开过的存档不会导入，其中的物品和旧机器需要重新绑定。请先备份存档：无法读取的网络会跳过并写入日志，重试时需要这份备份。NeoForge 上保存的存档也可以在 Forge 上打开，其中的化学品会保留为错误数据物品。详见[更新日志](docs/CHANGELOG.md)。
 
 | 模组 | 联动内容 |
 | --- | --- |
@@ -113,14 +113,14 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 在 [CurseForge](https://www.curseforge.com/projects/1222890) 下载对应 Minecraft 版本的文件，所需前置以文件页面为准。使用 CompixelUI 界面的版本还需要安装：
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758)：超越维度的界面库；
-- Kotlin：安装 [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge)（或其他兼容的 Kotlin 运行时模组）。
+- [CompixelUI](https://www.curseforge.com/projects/1715758)：超越维度的界面库。Forge 版已内含 Kotlin，不需要另装 Kotlin 模组。
 
 ### 版本支持
 
 | Minecraft | 加载器 | 分支 | 状态 |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | 当前分支 | 更新中 |
+| 26.4 | Forge | 当前分支 | 测试版 |
+| 26.4 | NeoForge | [`26.4`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.4) | 更新中 |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | 更新中 |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | 更新中 |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | 更新中 |
@@ -147,7 +147,7 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 ## 开发者
 
-[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-neoforge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-neoforge/maven-metadata.xml)
+[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-forge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-forge/maven-metadata.xml)
 
 超越维度发布在 wintercogs Maven 仓库，可通过以下方式引入：
 
@@ -158,12 +158,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:${beyond_dimensions_version}"
-
-    // 开发环境运行时还需要将 Kotlin 库加入类路径
-    runtimeOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
+    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-forge:${beyond_dimensions_version}"
 }
 ```
 

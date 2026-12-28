@@ -10,7 +10,7 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 
 ### One network for everything
 
-- Items, fluids and Forge Energy, plus chemicals, mana, source and warden souls when Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls is installed. The last three have no Minecraft 26.4 version yet.
+- Items, fluids and Forge Energy, plus chemicals, mana, source and warden souls when Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls is installed. The last three have no Minecraft 26.4 version yet, and Mekanism has one for NeoForge only.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
 - The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
 
@@ -22,7 +22,7 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 - Search by name or pinyin, or by mod `@`, tag `#`, tooltip `$`, resource ID `*`, resource type `~`, durability `%<50` and extra data `&`. Leave things out with `-` and allow alternatives with `|`.
 - Make your own category tabs with icons, search rules and hand-picked resources.
 - Sort by name, amount, mod, creative tab, stack size, first stored or last changed.
-- Craft in the built-in grid, with recipe transfer from JEI and EMI (EMI has no 26.4 version yet).
+- Craft in the built-in grid, with recipe transfer from JEI and EMI (on 26.4 only JEI on NeoForge).
 - In survival, middle-click a block with an empty hand to take a stack of it from the network; sneak and middle-click to put the stack in your hand into the network.
 
 ### Machines
@@ -47,7 +47,7 @@ Machines have filters, per-side input and output settings and redstone control. 
 
 | Item | What it does |
 | --- | --- |
-| Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
+| Portable Network Terminal | Your terminal, in the inventory or, with Curios installed, a Curios slot |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
 | Network Feeder | Feeds you automatically |
 | Network Restocker | Restocks your inventory automatically |
@@ -73,7 +73,7 @@ The default scheme is Beyond Dimensions Casing. Use the palette button in the to
 
 ## Compatibility
 
-On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table, and EMI, have no 26.4 version yet; they work on the versions of Minecraft they support.
+On Minecraft 26.4 the NeoForge version works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table, and EMI, have no 26.4 version yet, and none of these mods has one for Forge 26.4. They work on the versions of Minecraft they support.
 
 Worlds from the 26.x versions load directly. Networks and machines of a Minecraft 1.21.1 world last saved with 0.9 are imported when it first starts on 26.4, but not if the world was opened on another 26.x version before. In that case, bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped and named in the log, and trying again needs that backup.
 
@@ -95,13 +95,14 @@ Inventory Profiles Next is turned off in Beyond Dimensions' screens.
 Download the file for your Minecraft version; its file page lists the dependencies it needs. Versions with the CompixelUI interface also need:
 
 - [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with;
-- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another compatible Kotlin runtime mod).
+- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another compatible Kotlin runtime mod). The Forge version of CompixelUI for 26.4 already includes it.
 
 ## Supported versions
 
 | Minecraft | Loader | Status |
 | --- | --- | --- |
 | 26.4 | NeoForge | Active |
+| 26.4 | Forge | Beta |
 | 26.3 | NeoForge | Active |
 | 26.2 | NeoForge | Active |
 | 26.1 | NeoForge | Active |
