@@ -14,8 +14,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.ClientTooltipFlag;
+import net.minecraftforge.client.ForgeHooksClient;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -78,12 +77,12 @@ public class ItemStackKeyRender implements IStackRender
         var mc = Minecraft.getInstance();
         var ctx = mc.level != null ? Item.TooltipContext.of(mc.level) : Item.TooltipContext.EMPTY;
         ItemStack renderStack = key instanceof ItemStackKey itemKey ? itemKey.getRenderStack() : ItemStack.EMPTY;
-        var tooltips = getTooltipLines(key, amount, ctx, mc.player, ClientTooltipFlag.of(mc.options.advancedItemTooltips
-                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+        var tooltips = getTooltipLines(key, amount, ctx, mc.player, mc.options.advancedItemTooltips
+                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
         var visualTooltipComponent = getTooltipImage(key);
 
         List<ClientTooltipComponent> clientTooltips =
-                ClientHooks.gatherTooltipComponents(
+                ForgeHooksClient.gatherTooltipComponents(
                         renderStack, tooltips, visualTooltipComponent, mouseX, gui.guiWidth(), gui.guiHeight(), mc.font);
 
         gui.tooltip(

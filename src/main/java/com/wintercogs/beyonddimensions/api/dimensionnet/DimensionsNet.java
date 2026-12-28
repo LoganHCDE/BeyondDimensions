@@ -23,10 +23,9 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -209,7 +208,7 @@ public class DimensionsNet extends SavedData
             newNet.setDirty();
             newNet.unifiedStorage.setSlotCapacity(defaultSlotCapability);
             newNet.unifiedStorage.setSlotMaxSize(defaultSlotMaxSize);
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.Created(newNet));
+            DimensionsNetEvent.Created.BUS.post(new DimensionsNetEvent.Created(newNet));
 
             return newNet;
         }
@@ -623,7 +622,7 @@ public class DimensionsNet extends SavedData
             NetDataType<?> type = entry.getKey();
             if (!type.isPersistent())
                 continue;
-            Identifier typeId = BDRegistries.NET_DATA_TYPES.getKey(type);
+            Identifier typeId = BDRegistries.NET_DATA_TYPES.get().getKey(type);
             if (typeId == null)
             {
                 LOGGER.error("Dimensional network #{}: an attached data type is not registered in {} and cannot be saved", id, BDRegistries.NET_DATA_TYPE_KEY.identifier());
@@ -656,11 +655,11 @@ public class DimensionsNet extends SavedData
             if (result.result().isPresent())
                 return result.result().get();
             LOGGER.error("Dimensional network #{}: failed to encode attached data {}, keeping the last saved content: {}", id,
-                    BDRegistries.NET_DATA_TYPES.getKey(type), result.error().map(DataResult.Error::message).orElse(""));
+                    BDRegistries.NET_DATA_TYPES.get().getKey(type), result.error().map(DataResult.Error::message).orElse(""));
         }
         catch (Throwable e)
         {
-            LOGGER.error("Dimensional network #{}: error while encoding attached data {}, keeping the last saved content", id, BDRegistries.NET_DATA_TYPES.getKey(type), e);
+            LOGGER.error("Dimensional network #{}: error while encoding attached data {}, keeping the last saved content", id, BDRegistries.NET_DATA_TYPES.get().getKey(type), e);
         }
         return null;
     }
@@ -680,7 +679,7 @@ public class DimensionsNet extends SavedData
         {
             Tag raw = in.get(key);
             Identifier typeId = Identifier.tryParse(key);
-            NetDataType<?> type = typeId == null ? null : BDRegistries.NET_DATA_TYPES.getValue(typeId);
+            NetDataType<?> type = typeId == null ? null : BDRegistries.NET_DATA_TYPES.get().getValue(typeId);
             if (type == null)
             {
                 unknownAttachments.put(key, raw);
@@ -840,7 +839,7 @@ public class DimensionsNet extends SavedData
 
         if (dispatchEvent && beforeOwner != null && !beforeOwner.equals(owner))
         {
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.OwnerChanged(this, beforeOwner, owner));
+            DimensionsNetEvent.OwnerChanged.BUS.post(new DimensionsNetEvent.OwnerChanged(this, beforeOwner, owner));
         }
     }
 
@@ -884,7 +883,7 @@ public class DimensionsNet extends SavedData
             DimensionsNetEvent.MemberChangeState changeState = wasMember
                     ? DimensionsNetEvent.MemberChangeState.PROMOTED_TO_MANAGER
                     : DimensionsNetEvent.MemberChangeState.JOINED_AS_MANAGER;
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, managerId, changeState));
+            DimensionsNetEvent.MemberChanged.BUS.post(new DimensionsNetEvent.MemberChanged(this, managerId, changeState));
         }
     }
 
@@ -903,7 +902,7 @@ public class DimensionsNet extends SavedData
         if (managers.remove(managerId))
         {
             setDirty();
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(
+            DimensionsNetEvent.MemberChanged.BUS.post(new DimensionsNetEvent.MemberChanged(
                     this,
                     managerId,
                     DimensionsNetEvent.MemberChangeState.DEMOTED_TO_MEMBER
@@ -940,7 +939,7 @@ public class DimensionsNet extends SavedData
                 DimensionsNetEvent.MemberChangeState changeState = managers.contains(playerId)
                         ? DimensionsNetEvent.MemberChangeState.JOINED_AS_MANAGER
                         : DimensionsNetEvent.MemberChangeState.JOINED_AS_MEMBER;
-                NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
+                DimensionsNetEvent.MemberChanged.BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
             }
             return true;
         }
@@ -991,7 +990,7 @@ public class DimensionsNet extends SavedData
                         ? DimensionsNetEvent.MemberChangeState.LEFT_AS_MANAGER
                         : DimensionsNetEvent.MemberChangeState.LEFT_AS_MEMBER;
             }
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
+            DimensionsNetEvent.MemberChanged.BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
         }
     }
 
@@ -1112,7 +1111,7 @@ public class DimensionsNet extends SavedData
             NetRegistryIndex.get(server).unregisterNet(server, previousNetId);
         }
         setDirty();
-        NeoForge.EVENT_BUS.post(destroyedEvent);
+        DimensionsNetEvent.Destroyed.BUS.post(destroyedEvent);
     }
 
 

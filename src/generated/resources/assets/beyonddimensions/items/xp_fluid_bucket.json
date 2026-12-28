@@ -1,12 +1,6 @@
 {
   "model": {
-    "type": "neoforge:fluid_container",
-    "fluid": "beyonddimensions:xp_fluid",
-    "textures": {
-      "base": "minecraft:item/bucket",
-      "cover": "neoforge:item/mask/bucket_fluid_cover",
-      "fluid": "neoforge:item/mask/bucket_fluid",
-      "particle": "minecraft:item/bucket"
-    }
+    "type": "minecraft:model",
+    "model": "beyonddimensions:item/xp_fluid_bucket"
   }
 }

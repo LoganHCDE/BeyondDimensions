@@ -31,9 +31,9 @@ public class NetGifter extends NetedItem
         if (!level.isClientSide())
         {
 
-            if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+            if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0)
             {
-                DimensionsNet itemNet = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
+                DimensionsNet itemNet = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1));
                 if (itemNet != null)
                 {
                     DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);

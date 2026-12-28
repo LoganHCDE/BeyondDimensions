@@ -19,8 +19,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.ClientTooltipFlag;
+import net.minecraftforge.client.ForgeHooksClient;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -84,12 +83,12 @@ public class EnergyStackKeyRender implements IStackRender
     {
         var mc = Minecraft.getInstance();
         var ctx = mc.level != null ? Item.TooltipContext.of(mc.level) : Item.TooltipContext.EMPTY;
-        var tooltips = getTooltipLines(key, amount, ctx, mc.player, ClientTooltipFlag.of(mc.options.advancedItemTooltips
-                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+        var tooltips = getTooltipLines(key, amount, ctx, mc.player, mc.options.advancedItemTooltips
+                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
         var visualTooltipComponent = getTooltipImage(key);
 
         List<ClientTooltipComponent> clientTooltips =
-                ClientHooks.gatherTooltipComponents(
+                ForgeHooksClient.gatherTooltipComponents(
                         ItemStack.EMPTY, tooltips, visualTooltipComponent, mouseX, gui.guiWidth(), gui.guiHeight(), font);
 
         gui.tooltip(

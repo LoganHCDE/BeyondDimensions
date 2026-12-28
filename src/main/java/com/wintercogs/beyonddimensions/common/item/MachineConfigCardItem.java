@@ -54,7 +54,7 @@ public class MachineConfigCardItem extends Item
 
     public static @Nullable MachineConfigCardContents contents(ItemStack card)
     {
-        return card.get(BDDataComponents.MACHINE_CONFIG_CARD);
+        return card.get(BDDataComponents.MACHINE_CONFIG_CARD.get());
     }
 
     /**
@@ -68,7 +68,7 @@ public class MachineConfigCardItem extends Item
 
     public static void copy(Player player, Machine machine, ItemStack card)
     {
-        Identifier id = BDRegistries.MACHINE_TYPES.getKey(machine.machineType());
+        Identifier id = BDRegistries.MACHINE_TYPES.get().getKey(machine.machineType());
         if (id == null)
             return;
         CompoundTag config = new CompoundTag();
@@ -79,7 +79,7 @@ public class MachineConfigCardItem extends Item
             feedback(player, Component.translatable("msg.beyonddimensions.machine_config_card.too_large", size / 1024, MAX_CONFIG_BYTES / 1024));
             return;
         }
-        card.set(BDDataComponents.MACHINE_CONFIG_CARD, new MachineConfigCardContents(id, config));
+        card.set(BDDataComponents.MACHINE_CONFIG_CARD.get(), new MachineConfigCardContents(id, config));
         feedback(player, Component.translatable("msg.beyonddimensions.machine_config_card.copied", machine.machineType().displayName()));
     }
 

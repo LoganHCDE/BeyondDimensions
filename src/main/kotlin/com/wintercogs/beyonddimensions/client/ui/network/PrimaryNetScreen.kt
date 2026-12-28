@@ -50,7 +50,7 @@ import dev.compixel.ui.ore.theme.OreTheme
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.client.network.ClientPacketDistributor
+import com.wintercogs.beyonddimensions.common.init.BDPackets
 
 private fun PrimaryNetOption.displayName(): String = DimensionsNet.getNetworkName(netId(), customName()).string
 
@@ -60,18 +60,18 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
     private val text = PrimaryNetText(title.string)
 
     private fun selectNet(id: Int) =
-        ClientPacketDistributor.sendToServer(PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction.SET_EXPLICIT, id))
+        BDPackets.sendToServer(PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction.SET_EXPLICIT, id))
 
-    private fun renameNet(id: Int, name: String) = ClientPacketDistributor.sendToServer(RenameNetPacket(id, name))
+    private fun renameNet(id: Int, name: String) = BDPackets.sendToServer(RenameNetPacket(id, name))
 
     private fun clearPrimary() =
-        ClientPacketDistributor.sendToServer(
+        BDPackets.sendToServer(
             PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction.CLEAR_PRIMARY, DimensionsNet.NO_PRIMARY_NET_ID)
         )
 
     private fun openTerminal() {
         UIDataHelper.isTransfer = true
-        ClientPacketDistributor.sendToServer(OpenNetGuiPacket(container.player.stringUUID, NetMenuType.NET_MENU))
+        BDPackets.sendToServer(OpenNetGuiPacket(container.player.stringUUID, NetMenuType.NET_MENU))
     }
 
     @Composable

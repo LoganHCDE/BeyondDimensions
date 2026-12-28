@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:item/generated",
+  "loader": "forge:fluid_container",
+  "fluid": "beyonddimensions:xp_fluid",
+  "cover_is_mask": false,
+  "textures": {
+    "base": "minecraft:item/bucket",
+    "cover": "forge:item/mask/bucket_fluid_cover",
+    "fluid": "forge:item/mask/bucket_fluid",
+    "particle": "minecraft:item/bucket"
+  }
+}

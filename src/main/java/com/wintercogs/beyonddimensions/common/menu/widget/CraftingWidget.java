@@ -40,7 +40,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -397,11 +396,11 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             contents.add(new KeyAmount(inputKeys.get(i), amount.get(i)));
         }
         ItemStack preview = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
-        preview.set(BDDataComponents.ISTACK_SLOTS, contents);
+        preview.set(BDDataComponents.ISTACK_SLOTS.get(), contents);
         ByteBuf bytes = Unpooled.buffer(256, MAX_MATTER_BALL_BYTES);
         try
         {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(new RegistryFriendlyByteBuf(bytes, player.registryAccess(), ConnectionType.NEOFORGE), preview);
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(new RegistryFriendlyByteBuf(bytes, player.registryAccess()), preview);
             return true;
         }
         catch (RuntimeException tooLarge)
@@ -448,7 +447,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         if (!packedContents.isEmpty())
         {
             ItemStack matterBall = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
-            matterBall.set(BDDataComponents.ISTACK_SLOTS, packedContents);
+            matterBall.set(BDDataComponents.ISTACK_SLOTS.get(), packedContents);
             craftSlots.setItem(0, matterBall);
         }
     }

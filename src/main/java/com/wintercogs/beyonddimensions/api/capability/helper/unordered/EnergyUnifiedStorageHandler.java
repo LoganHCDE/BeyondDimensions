@@ -3,12 +3,9 @@ package com.wintercogs.beyonddimensions.api.capability.helper.unordered;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.util.BDMath;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jetbrains.annotations.NotNull;
+import net.minecraftforge.energy.IEnergyStorage;
 
-public class EnergyUnifiedStorageHandler implements EnergyHandler
+public class EnergyUnifiedStorageHandler implements IEnergyStorage
 {
     private final UnifiedStorage storage;
     private final boolean receives;
@@ -31,30 +28,40 @@ public class EnergyUnifiedStorageHandler implements EnergyHandler
     }
 
     @Override
-    public long getAmountAsLong()
+    public int receiveEnergy(int maxReceive, boolean simulate)
     {
-        return Math.max(0L, storage.getStackByKey(EnergyStackKey.INSTANCE).amount());
+        if (maxReceive <= 0 || !receives) return 0;
+        return maxReceive - BDMath.clampLongToInt(storage.insert(EnergyStackKey.INSTANCE, maxReceive, simulate).amount());
     }
 
     @Override
-    public long getCapacityAsLong()
+    public int extractEnergy(int maxExtract, boolean simulate)
     {
-        return Math.max(0L, storage.getSlotCapacity(0));
+        if (maxExtract <= 0 || !extracts) return 0;
+        return BDMath.clampLongToInt(storage.extract(EnergyStackKey.INSTANCE, maxExtract, simulate, false).amount());
     }
 
     @Override
-    public int insert(int amount, @NotNull TransactionContext transaction)
+    public int getEnergyStored()
     {
-        TransferPreconditions.checkNonNegative(amount);
-        if (amount == 0 || !receives) return 0;
-        return BDMath.clampLongToInt(storage.insert(EnergyStackKey.INSTANCE, amount, transaction));
+        return BDMath.clampLongToInt(storage.getStackByKey(EnergyStackKey.INSTANCE).amount());
     }
 
     @Override
-    public int extract(int amount, @NotNull TransactionContext transaction)
+    public int getMaxEnergyStored()
     {
-        TransferPreconditions.checkNonNegative(amount);
-        if (amount == 0 || !extracts) return 0;
-        return BDMath.clampLongToInt(storage.extract(EnergyStackKey.INSTANCE, amount, transaction));
+        return BDMath.clampLongToInt(storage.getSlotCapacity(0));
+    }
+
+    @Override
+    public boolean canExtract()
+    {
+        return extracts;
+    }
+
+    @Override
+    public boolean canReceive()
+    {
+        return receives;
     }
 }

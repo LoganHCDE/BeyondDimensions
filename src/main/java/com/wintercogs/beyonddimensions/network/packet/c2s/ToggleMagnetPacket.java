@@ -9,17 +9,13 @@ import com.wintercogs.beyonddimensions.common.item.NetMagnetItem;
 import com.wintercogs.beyonddimensions.common.machine.setting.HopperFluidMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.HopperItemMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.RedStoneControlMode;
-import com.wintercogs.beyonddimensions.integration.ModPresence;
-import com.wintercogs.beyonddimensions.integration.OtherModIds;
-import com.wintercogs.beyonddimensions.integration.module.curios.CuriosAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 
 import java.util.List;
 
@@ -42,11 +38,6 @@ public record ToggleMagnetPacket(MagnetToggleType toggleType) implements CustomP
             buf.writeEnum(toggleMagnetPacket.toggleType);
         }
     };
-
-    private void handleInClient(final IPayloadContext context)
-    {
-
-    }
 
     private void toggleMagnet(Player player, List<ItemStack> itemStackList)
     {
@@ -79,30 +70,16 @@ public record ToggleMagnetPacket(MagnetToggleType toggleType) implements CustomP
         player.sendSystemMessage(Component.translatable(opening ? openedKey : closedKey));
     }
 
-    private void handleInServer(final IPayloadContext context)
+    private void handleInServer(final CustomPayloadEvent.Context context)
     {
-        Player player = context.player();
+        Player player = context.getSender();
 
         toggleMagnet(player, player.getInventory().getNonEquipmentItems());
-
-        if (ModPresence.isLoaded(OtherModIds.CURIOS))
-            toggleMagnet(player, CuriosAccess.findAll(player, stack -> !stack.isEmpty()));
     }
 
-    public static void handle(final ToggleMagnetPacket packet, final IPayloadContext context)
+    public static void handle(final ToggleMagnetPacket packet, final CustomPayloadEvent.Context context)
     {
-        if (packet != null)
-        {
-            PacketFlow direction = context.flow();
-            if (direction == PacketFlow.CLIENTBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInClient(context));
-            }
-            else if (direction == PacketFlow.SERVERBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInServer(context));
-            }
-        }
+        context.enqueueWork(() -> packet.handleInServer(context));
     }
 
     @Override

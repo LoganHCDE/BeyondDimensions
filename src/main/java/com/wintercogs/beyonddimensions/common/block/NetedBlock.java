@@ -42,7 +42,6 @@ public class NetedBlock extends Block
                             {
                                 // 成功设置网络id
                                 blockEntity.setNetId(net.getId());
-                                level.invalidateCapabilities(pos); // 用于清除实体能力缓存
                                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_bound", net.getId()));
                             }
                         }
@@ -71,7 +70,6 @@ public class NetedBlock extends Block
                         if (net.isManager(player))
                         {
                             blockEntity.setNetId(net.getId());
-                            level.invalidateCapabilities(pos);
                             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5F, 1.0F);
                             player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_bound", net.getId()));
                         }
@@ -89,14 +87,12 @@ public class NetedBlock extends Block
                     {
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_unbound", currentNetId));
                         blockEntity.setNetId(-1);
-                        level.invalidateCapabilities(pos);
                         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5F, 1.0F);
                     }
                     else if (currentNet.isManager(player))
                     {
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_unbound", currentNetId));
                         blockEntity.setNetId(-1);
-                        level.invalidateCapabilities(pos);
                         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5F, 1.0F);
                     }
                     else

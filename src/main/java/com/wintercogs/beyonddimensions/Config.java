@@ -1,15 +1,16 @@
 package com.wintercogs.beyonddimensions;
 
+import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import com.wintercogs.beyonddimensions.common.menu.widget.StorageSort;
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import com.wintercogs.beyonddimensions.integration.IntegrationSwitches;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
 import net.minecraft.resources.Identifier;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -30,15 +31,16 @@ public class Config
 
     public static Config INSTANCE;
 
-    private Config(ModContainer container)
+    private Config(FMLJavaModLoadingContext context)
     {
-        container.registerConfig(ModConfig.Type.STARTUP, startUpConfig.spec);
-        container.registerConfig(ModConfig.Type.CLIENT, clientConfig.spec);
-        container.registerConfig(ModConfig.Type.LOCAL, commonConfig.spec);
-        container.registerConfig(ModConfig.Type.SYNCED, serverConfig.spec);
+        // Forge 没有启动配置，联动开关在加载模组时由 IntegrationSwitches 直接读文件，这里只负责生成它
+        context.registerConfig(ModConfig.Type.COMMON, startUpConfig.spec, BDConstants.MODID + "-startup.toml");
+        context.registerConfig(ModConfig.Type.CLIENT, clientConfig.spec);
+        context.registerConfig(ModConfig.Type.COMMON, commonConfig.spec);
+        context.registerConfig(ModConfig.Type.SERVER, serverConfig.spec);
         // 服务端配置同步到客户端时触发的是 Reloading
-        container.getEventBus().addListener((ModConfigEvent.Loading evt) -> onLoaded(evt.getConfig()));
-        container.getEventBus().addListener((ModConfigEvent.Reloading evt) -> onLoaded(evt.getConfig()));
+        ModConfigEvent.Loading.getBus(context.getModBusGroup()).addListener(evt -> onLoaded(evt.getConfig()));
+        ModConfigEvent.Reloading.getBus(context.getModBusGroup()).addListener(evt -> onLoaded(evt.getConfig()));
     }
 
     private void onLoaded(ModConfig config)
@@ -57,22 +59,22 @@ public class Config
         }
     }
 
-    public static void register(ModContainer container)
+    public static void register(FMLJavaModLoadingContext context)
     {
-        INSTANCE = new Config(container);
+        INSTANCE = new Config(context);
     }
 
     public static class StartUpConfig
     {
-        public final ModConfigSpec spec;
+        public final ForgeConfigSpec spec;
 
-        public final ModConfigSpec.BooleanValue INTEGRATIONS_ENABLE_ALL;
-        public final ModConfigSpec.ConfigValue<List<? extends String>> INTEGRATIONS_DISABLED_MODULES;
-        public final Map<String, ModConfigSpec.BooleanValue> INTEGRATION_MODULES;
+        public final ForgeConfigSpec.BooleanValue INTEGRATIONS_ENABLE_ALL;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> INTEGRATIONS_DISABLED_MODULES;
+        public final Map<String, ForgeConfigSpec.BooleanValue> INTEGRATION_MODULES;
 
         public StartUpConfig()
         {
-            ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+            ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
             builder.comment(
                     "联动兼容模块加载开关（改动后需重启游戏生效）。",
@@ -81,26 +83,22 @@ public class Config
 
             INTEGRATIONS_ENABLE_ALL = builder
                     .comment("总开关：设为 false 后，下次启动游戏将关闭所有联动兼容模块（含配方查看器、饰品栏等工具联动）。")
-                    .gameRestart()
                     .define(IntegrationSwitches.KEY_ENABLE_ALL, true);
 
             INTEGRATIONS_DISABLED_MODULES = builder
                     .comment("额外按 modid 禁用的联动模块列表（可用于关闭第三方附属注册的兼容模块）；填入 \"*\" 等价于关闭全部联动。")
-                    .gameRestart()
                     .defineListAllowEmpty(
                             IntegrationSwitches.KEY_DISABLED_MODULES,
                             List.of(),
-                            () -> "botania",
                             StartUpConfig::isValidModId
                     );
 
             builder.comment("各内置联动模块的独立开关；设为 false 可单独关闭对应模块（依赖它的桥接模块会自动联动关闭）。")
                     .push(IntegrationSwitches.SECTION_MODULES);
-            Map<String, ModConfigSpec.BooleanValue> moduleSwitches = new LinkedHashMap<>();
+            Map<String, ForgeConfigSpec.BooleanValue> moduleSwitches = new LinkedHashMap<>();
             for (String modId : OtherModIds.ALL_MODULES)
             {
                 moduleSwitches.put(modId, builder
-                        .gameRestart()
                         .define(modId, true));
             }
             INTEGRATION_MODULES = Collections.unmodifiableMap(moduleSwitches);
@@ -119,34 +117,32 @@ public class Config
 
     public static class ClientConfig
     {
-        public final ModConfigSpec spec;
+        public final ForgeConfigSpec spec;
 
-        public final ModConfigSpec.BooleanValue DISABLE_MULTI_NETWORK_SWITCHING;
-        public final ModConfigSpec.BooleanValue SCREEN_TRANSITIONS;
+        public final ForgeConfigSpec.BooleanValue DISABLE_MULTI_NETWORK_SWITCHING;
+        public final ForgeConfigSpec.BooleanValue SCREEN_TRANSITIONS;
 
-        public final ModConfigSpec.EnumValue<StorageSort> STORAGE_SORT;
-        public final ModConfigSpec.BooleanValue STORAGE_USE_SECONDARY_SORT;
-        public final ModConfigSpec.EnumValue<StorageSort> STORAGE_SECONDARY_SORT;
-        public final ModConfigSpec.BooleanValue STORAGE_REVERSE;
-        public final ModConfigSpec.IntValue STORAGE_ROWS;
-        public final ModConfigSpec.IntValue STORAGE_COLUMNS;
-        public final ModConfigSpec.IntValue STORAGE_UI_SCALE;
-        public final ModConfigSpec.IntValue STORAGE_AUTO_MIN_ROWS;
-        public final ModConfigSpec.BooleanValue STORAGE_KEEP_SEARCH;
-        public final ModConfigSpec.ConfigValue<String> STORAGE_SEARCH;
-        public final ModConfigSpec.BooleanValue STORAGE_RIGHT_CLICK_MENU;
-        public final ModConfigSpec.BooleanValue STORAGE_DROP_KEY;
-        public final ModConfigSpec.ConfigValue<String> STORAGE_WORKBENCH;
-        public final ModConfigSpec.BooleanValue STORAGE_WORKBENCH_SHOWN;
+        public final ForgeConfigSpec.EnumValue<StorageSort> STORAGE_SORT;
+        public final ForgeConfigSpec.BooleanValue STORAGE_USE_SECONDARY_SORT;
+        public final ForgeConfigSpec.EnumValue<StorageSort> STORAGE_SECONDARY_SORT;
+        public final ForgeConfigSpec.BooleanValue STORAGE_REVERSE;
+        public final ForgeConfigSpec.IntValue STORAGE_ROWS;
+        public final ForgeConfigSpec.IntValue STORAGE_COLUMNS;
+        public final ForgeConfigSpec.IntValue STORAGE_UI_SCALE;
+        public final ForgeConfigSpec.IntValue STORAGE_AUTO_MIN_ROWS;
+        public final ForgeConfigSpec.BooleanValue STORAGE_KEEP_SEARCH;
+        public final ForgeConfigSpec.ConfigValue<String> STORAGE_SEARCH;
+        public final ForgeConfigSpec.BooleanValue STORAGE_RIGHT_CLICK_MENU;
+        public final ForgeConfigSpec.BooleanValue STORAGE_DROP_KEY;
+        public final ForgeConfigSpec.ConfigValue<String> STORAGE_WORKBENCH;
+        public final ForgeConfigSpec.BooleanValue STORAGE_WORKBENCH_SHOWN;
 
-        public final ModConfigSpec.BooleanValue CRAFTING_RETURN_TO_STORAGE;
-        public final ModConfigSpec.BooleanValue CRAFTING_KEEP_GRID;
-
-        public final ModConfigSpec.BooleanValue RECIPE_VIEWER_SYNC_SEARCH;
+        public final ForgeConfigSpec.BooleanValue CRAFTING_RETURN_TO_STORAGE;
+        public final ForgeConfigSpec.BooleanValue CRAFTING_KEEP_GRID;
 
         public ClientConfig()
         {
-            ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+            ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
             DISABLE_MULTI_NETWORK_SWITCHING = builder
                     .comment("是否禁用多网络切换功能")
@@ -212,12 +208,6 @@ public class Config
                     .define("keep_grid", false);
             builder.pop();
 
-            builder.comment("配方查看器（JEI）").push("recipe_viewer");
-            RECIPE_VIEWER_SYNC_SEARCH = builder
-                    .comment("是否与 JEI 的搜索框同步")
-                    .define("sync_search", true);
-            builder.pop();
-
             this.spec = builder.build();
         }
 
@@ -244,17 +234,16 @@ public class Config
             ClientConfigRuntime.craftingReturnToStorage = CRAFTING_RETURN_TO_STORAGE.get();
             ClientConfigRuntime.craftingKeepGrid = CRAFTING_KEEP_GRID.get();
 
-            ClientConfigRuntime.recipeViewerSyncSearch = RECIPE_VIEWER_SYNC_SEARCH.get();
         }
     }
 
     public static class CommonConfig
     {
-        public final ModConfigSpec spec;
+        public final ForgeConfigSpec spec;
 
         public CommonConfig()
         {
-            ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+            ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
             this.spec = builder.build();
         }
@@ -266,20 +255,20 @@ public class Config
 
     public static class ServerConfig
     {
-        public final ModConfigSpec spec;
+        public final ForgeConfigSpec spec;
 
-        public final ModConfigSpec.BooleanValue INTERFACE_RECEIVE;
-        public final ModConfigSpec.BooleanValue INTERFACE_OUTPUT;
-        public final ModConfigSpec.BooleanValue INTERFACE_PUSH_OUT;
-        public final ModConfigSpec.IntValue INTERFACE_CAPACITY;
-        public final ModConfigSpec.ConfigValue<List<? extends String>> INTERFACE_BLOCKED_INPUT_TYPES;
+        public final ForgeConfigSpec.BooleanValue INTERFACE_RECEIVE;
+        public final ForgeConfigSpec.BooleanValue INTERFACE_OUTPUT;
+        public final ForgeConfigSpec.BooleanValue INTERFACE_PUSH_OUT;
+        public final ForgeConfigSpec.IntValue INTERFACE_CAPACITY;
+        public final ForgeConfigSpec.ConfigValue<List<? extends String>> INTERFACE_BLOCKED_INPUT_TYPES;
 
-        public final ModConfigSpec.LongValue FRAGMENT_TRANSFER_TIME;
-        public final ModConfigSpec.IntValue CRYSTAL_GENERATE_TIME;
+        public final ForgeConfigSpec.LongValue FRAGMENT_TRANSFER_TIME;
+        public final ForgeConfigSpec.IntValue CRYSTAL_GENERATE_TIME;
 
         public ServerConfig()
         {
-            ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+            ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
             builder.comment("网络接口").push("interface");
             INTERFACE_RECEIVE = builder
@@ -307,7 +296,6 @@ public class Config
                     .defineListAllowEmpty(
                             "blocked_input_types",
                             List.of(),
-                            () -> "beyonddimensions:stack_type/fluid",
                             ServerConfig::isValidResourceLocation
                     );
             builder.pop();

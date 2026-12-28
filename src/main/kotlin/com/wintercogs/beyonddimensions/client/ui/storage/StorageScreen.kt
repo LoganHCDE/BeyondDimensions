@@ -149,8 +149,6 @@ class StorageText private constructor() {
     val dropKey = tr("ui.beyonddimensions.storage.drop_key")
     val dropKeyHint = tr("ui.beyonddimensions.storage.drop_key.hint", if (Util.getPlatform() == Util.OS.OSX) "Command" else "Ctrl")
     val keepSearch = tr("ui.beyonddimensions.storage.keep_search")
-    val syncSearch = tr("ui.beyonddimensions.storage.sync_search")
-    val syncSearchHint = tr("ui.beyonddimensions.storage.sync_search.hint")
     val inventory = tr("ui.beyonddimensions.inventory")
     val keepCrafting = tr("ui.beyonddimensions.crafting.keep")
     val keepCraftingHint = tr("ui.beyonddimensions.crafting.keep.hint")
@@ -245,7 +243,8 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     override fun keyPressed(event: KeyEvent): Boolean {
         val client = Minecraft.getInstance()
         val dropBinding = client.options.keyDrop
-        val initialDropPress = !dropKeyDown && client.isWindowActive && dropBinding.isActiveAndMatches(event)
+        val key = InputConstants.getKey(event)
+        val initialDropPress = !dropKeyDown && client.isWindowActive && dropBinding.isActiveAndMatches(key)
         if (dropBinding.matches(event)) dropKeyDown = true
 
         if (event.isShiftKey) storageMenu.hasShiftDown = true
@@ -257,8 +256,8 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
             !hasTextInputFocus &&
             inventory.interactionsEnabled &&
             !event.isEscape &&
-            !client.options.keyInventory.isActiveAndMatches(event) &&
-            dropBinding.isActiveAndMatches(event)
+            !client.options.keyInventory.isActiveAndMatches(key) &&
+            dropBinding.isActiveAndMatches(key)
         ) {
             val target = pointerSlot(client)
             if (target is DisorderedStackTypedSlot && !target.isFake) {

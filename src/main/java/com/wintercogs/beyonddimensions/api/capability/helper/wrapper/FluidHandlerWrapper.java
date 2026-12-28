@@ -2,21 +2,32 @@ package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+
+import java.util.Optional;
 
 public class FluidHandlerWrapper implements IStackHandlerWrapper<FluidStack>
 {
-    private final ResourceHandler<@NotNull FluidResource> fluidHandler;
+    private final IFluidHandler fluidHandler;
 
     public FluidHandlerWrapper(Object fluidHandler)
     {
-        this.fluidHandler = (ResourceHandler<FluidResource>) fluidHandler;
+        this.fluidHandler = (IFluidHandler) fluidHandler;
     }
 
+    private boolean inRange(int slot)
+    {
+        return slot >= 0 && slot < fluidHandler.getTanks();
+    }
+
+    private static FluidAction action(boolean sim)
+    {
+        return sim ? FluidAction.SIMULATE : FluidAction.EXECUTE;
+    }
 
     @Override
     public Identifier getTypeId()
@@ -27,81 +38,61 @@ public class FluidHandlerWrapper implements IStackHandlerWrapper<FluidStack>
     @Override
     public int getSlots()
     {
-        return Math.max(0, fluidHandler.size());
+        return Math.max(0, fluidHandler.getTanks());
     }
 
     @Override
     public FluidStack getStackInSlot(int slot)
     {
-        if (slot < 0 || slot >= getSlots()) return FluidStack.EMPTY;
-
-        FluidResource resource = fluidHandler.getResource(slot);
-        int amount = fluidHandler.getAmountAsInt(slot);
-        return resource.toStack(amount);
+        return inRange(slot) ? fluidHandler.getFluidInTank(slot) : FluidStack.EMPTY;
     }
 
     @Override
     public long getCapacity(int slot)
     {
-        if (slot < 0 || slot >= getSlots()) return 0L;
-        return Math.max(0L, fluidHandler.getCapacityAsLong(slot, fluidHandler.getResource(slot)));
+        return inRange(slot) ? Math.max(0L, fluidHandler.getTankCapacity(slot)) : 0L;
     }
 
     @Override
     public boolean isStackValid(int slot, FluidStack stack)
     {
-        if (slot < 0 || slot >= getSlots() || stack == null || stack.isEmpty()) return false;
-        return fluidHandler.isValid(slot, FluidResource.of(stack));
+        return stack != null && !stack.isEmpty() && inRange(slot) && fluidHandler.isFluidValid(slot, stack);
     }
 
+    // IFluidHandler 不能指定装入哪个储罐
     @Override
-    public long insert(int slot, FluidStack stack, TransactionContext transaction)
+    public long insert(int slot, FluidStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-        // 槽位可能刚刚消失：什么都没有放入，全部退回
-        if (slot < 0 || slot >= getSlots()) return stack.getAmount();
-
-        int request = Math.max(0, stack.getAmount());
-        if (request == 0) return 0L;
-
-        int inserted = fluidHandler.insert(slot, FluidResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
+        return inRange(slot) ? insert(stack, sim) : stack.getAmount();
     }
 
     @Override
-    public long insert(FluidStack stack, TransactionContext transaction)
+    public long insert(FluidStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-
-        int request = Math.max(0, stack.getAmount());
-        if (request == 0) return 0L;
-
-        int inserted = fluidHandler.insert(FluidResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
+        int amount = stack.getAmount();
+        return Math.max(0L, (long) amount - fluidHandler.fill(stack, action(sim)));
     }
 
     @Override
-    public long extract(int slot, long amount, TransactionContext transaction)
+    public long extract(int slot, long amount, boolean sim)
     {
-        if (slot < 0 || slot >= getSlots() || amount <= 0L) return 0L;
-
-        FluidResource resource = fluidHandler.getResource(slot);
-        if (resource.isEmpty()) return 0L;
-
-        int request = (int) Math.min(amount, Integer.MAX_VALUE);
-        int extracted = fluidHandler.extract(slot, resource, request, transaction);
-        return Math.max(0L, extracted);
+        if (!inRange(slot) || amount <= 0L) return 0L;
+        FluidStack content = fluidHandler.getFluidInTank(slot);
+        return content.isEmpty() ? 0L : extract(new FluidStack(content, (int) Math.min(amount, Integer.MAX_VALUE)), sim);
     }
 
     @Override
-    public long extract(FluidStack stack, TransactionContext transaction)
+    public long extract(FluidStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
+        return fluidHandler.drain(stack, action(sim)).getAmount();
+    }
 
-        int request = Math.max(0, stack.getAmount());
-        if (request == 0) return 0L;
-
-        int extracted = fluidHandler.extract(FluidResource.of(stack), request, transaction);
-        return Math.max(0L, extracted);
+    @Override
+    public Optional<ItemStack> getContainer()
+    {
+        return fluidHandler instanceof IFluidHandlerItem item ? Optional.of(item.getContainer()) : Optional.empty();
     }
 }

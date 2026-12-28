@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "beyonddimensions:block/xp_fluid_still",
+      "sprite": "beyonddimensions:item/xp_fluid_still"
+    }
+  ]
+}

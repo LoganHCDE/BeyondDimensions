@@ -221,12 +221,6 @@ public class DimensionsNetMenu extends BDBaseMenu
             {
                 return provider.getDisplayName();
             }
-
-            @Override
-            public boolean shouldTriggerClientSideContainerClosingOnOpen()
-            {
-                return provider.shouldTriggerClientSideContainerClosingOnOpen();
-            }
         }, (menu, buf) -> WORKBENCH_IDS.encode(buf, menu instanceof DimensionsNetMenu storage ? storage.workbenches : List.of()));
     }
 

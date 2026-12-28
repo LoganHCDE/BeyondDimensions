@@ -4,7 +4,9 @@ import com.wintercogs.beyonddimensions.api.machine.Machine;
 import com.wintercogs.beyonddimensions.api.machine.MachineSetting;
 import com.wintercogs.beyonddimensions.api.machine.MachineSettings;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
+import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.item.MatterCompressionBall;
 import com.wintercogs.beyonddimensions.common.machine.BaseMachine;
@@ -55,6 +57,19 @@ public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements
             return;
         this.settings = settings;
         onSettingsChanged();
+    }
+
+    /**
+     * 对方没有收下的资源退回原来的槽位，放不下时依次放进其他槽位、网络，都放不下时掉在原地
+     */
+    protected final void giveBack(StackHandler slots, int from, IStackKey<?> key, long amount)
+    {
+        KeyAmount left = slots.insert(from, key, amount, false);
+        if (!left.isEmpty())
+            left = slots.insert(key, left.amount(), false);
+        if (!left.isEmpty() && getNet() != null)
+            left = getNet().getUnifiedStorage().insert(key, left.amount(), false);
+        dropLeftover(key, left.amount());
     }
 
     /**
@@ -112,7 +127,7 @@ public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements
     {
         super.loadAdditional(input);
         this.settings = readSettings(machineType(), BDSaveData.whole(input));
-        invalidateCapabilities(); // 面配置可能变了
+        dropCapabilities(); // 面配置可能变了
         this.stepTick = input.getIntOr("step_tick", 0);
     }
 

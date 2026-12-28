@@ -1,41 +1,92 @@
 package com.wintercogs.beyonddimensions.api.capability.helper.ordered;
 
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
+import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.wintercogs.beyonddimensions.util.BDMath;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link StackHandler} 的流体视图，规则见 {@link ResourceStackTypedHandler}
+ * {@link StackHandler} 的流体视图，储罐编号就是存储的槽位号，规则见 {@link ItemStackTypedHandler}
  */
-public class FluidStackTypedHandler extends ResourceStackTypedHandler<FluidResource>
+public class FluidStackTypedHandler implements IFluidHandler
 {
+    private static final long TANK_CAPACITY = 64000L;
+
+    private final StackHandler handlerStorage;
+
     public FluidStackTypedHandler(StackHandler handlerStorage)
     {
-        super(handlerStorage, FluidStackKey.ID, FluidResource.EMPTY, 64000L);
+        this.handlerStorage = handlerStorage;
+    }
+
+    private boolean inRange(int tank)
+    {
+        return tank >= 0 && tank < handlerStorage.getSlots();
     }
 
     @Override
-    protected FluidStackKey toKey(FluidResource resource)
+    public int getTanks()
     {
-        return new FluidStackKey(resource.toStack(1));
+        return handlerStorage.getSlots();
     }
 
     @Override
-    protected FluidResource toResource(Object stack)
+    public @NotNull FluidStack getFluidInTank(int tank)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? FluidResource.of(fluid) : FluidResource.EMPTY;
+        if (!inRange(tank)) return FluidStack.EMPTY;
+        KeyAmount content = handlerStorage.getStackBySlot(tank);
+        return !content.isEmpty() && content.key() instanceof FluidStackKey fluid ? fluid.copyStackWithCount(content.amount()) : FluidStack.EMPTY;
     }
 
     @Override
-    protected boolean matches(Object stack, FluidResource resource)
+    public int getTankCapacity(int tank)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() && resource.matches(fluid);
+        return inRange(tank) ? BDMath.clampLongToInt(Math.min(TANK_CAPACITY, handlerStorage.getSlotCapacity(tank))) : 0;
     }
 
     @Override
-    protected long maxStackSize(FluidResource resource)
+    public boolean isFluidValid(int tank, @NotNull FluidStack stack)
     {
-        return toKey(resource).getVanillaMaxStackSize();
+        return !stack.isEmpty() && inRange(tank) && handlerStorage.isStackValid(tank, new FluidStackKey(stack));
+    }
+
+    @Override
+    public int fill(FluidStack resource, @NotNull FluidAction action)
+    {
+        if (resource.isEmpty()) return 0;
+        int amount = resource.getAmount();
+        long left = handlerStorage.insert(new FluidStackKey(resource), amount, action.simulate()).amount();
+        return amount - BDMath.clampLongToInt(left);
+    }
+
+    @Override
+    public @NotNull FluidStack drain(FluidStack resource, @NotNull FluidAction action)
+    {
+        return resource.isEmpty() ? FluidStack.EMPTY : drain(new FluidStackKey(resource), resource.getAmount(), action);
+    }
+
+    /**
+     * 不指定流体时，取出第一个有流体的槽位里的那一种
+     */
+    @Override
+    public @NotNull FluidStack drain(int maxDrain, @NotNull FluidAction action)
+    {
+        if (maxDrain <= 0) return FluidStack.EMPTY;
+        for (int tank = 0; tank < getTanks(); tank++)
+        {
+            KeyAmount content = handlerStorage.getStackBySlot(tank);
+            if (!content.isEmpty() && content.key() instanceof FluidStackKey fluid)
+                return drain(fluid, maxDrain, action);
+        }
+        return FluidStack.EMPTY;
+    }
+
+    private FluidStack drain(FluidStackKey key, int amount, FluidAction action)
+    {
+        KeyAmount taken = handlerStorage.extract(key, amount, action.simulate(), false);
+        return taken.isEmpty() ? FluidStack.EMPTY : key.copyStackWithCount(taken.amount());
     }
 }

@@ -76,7 +76,7 @@ public final class MachineType
     @Override
     public String toString()
     {
-        return "MachineType[" + BDRegistries.MACHINE_TYPES.getKey(this) + "]";
+        return "MachineType[" + BDRegistries.MACHINE_TYPES.get().getKey(this) + "]";
     }
 
     /**

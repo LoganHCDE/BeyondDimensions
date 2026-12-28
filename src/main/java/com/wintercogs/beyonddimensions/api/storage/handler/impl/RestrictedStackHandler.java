@@ -6,7 +6,6 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +34,18 @@ public class RestrictedStackHandler extends StackHandler
     private boolean unrestricted()
     {
         return allowsInput && allowsOutput;
+    }
+
+    @Override
+    public boolean allowsInput()
+    {
+        return allowsInput;
+    }
+
+    @Override
+    public boolean allowsOutput()
+    {
+        return allowsOutput;
     }
 
     private static KeyAmount refused(@Nullable IStackKey<?> key, long amount)
@@ -166,12 +177,6 @@ public class RestrictedStackHandler extends StackHandler
     {
         if (unrestricted())
             delegate.deserializeNBT(provider, tag);
-    }
-
-    @Override
-    public void recordSlot(int slot, TransactionContext transaction)
-    {
-        delegate.recordSlot(slot, transaction);
     }
 
     @Override

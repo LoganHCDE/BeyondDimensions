@@ -8,12 +8,11 @@ import com.wintercogs.beyonddimensions.util.InventoryHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 import org.jetbrains.annotations.NotNull;
 
 public record OpenMagnetGuiPacket() implements CustomPacketPayload
@@ -34,13 +33,9 @@ public record OpenMagnetGuiPacket() implements CustomPacketPayload
         }
     };
 
-    private void handleInClient(final IPayloadContext context)
+    private void handleInServer(final CustomPayloadEvent.Context context)
     {
-    }
-
-    private void handleInServer(final IPayloadContext context)
-    {
-        Player player = context.player();
+        Player player = context.getSender();
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
 
         if (net == null)
@@ -60,22 +55,9 @@ public record OpenMagnetGuiPacket() implements CustomPacketPayload
         ));
     }
 
-    public static void handle(final OpenMagnetGuiPacket packet, final IPayloadContext context)
+    public static void handle(final OpenMagnetGuiPacket packet, final CustomPayloadEvent.Context context)
     {
-        if (packet == null)
-        {
-            return;
-        }
-
-        PacketFlow direction = context.flow();
-        if (direction == PacketFlow.CLIENTBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInClient(context));
-        }
-        else if (direction == PacketFlow.SERVERBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInServer(context));
-        }
+        context.enqueueWork(() -> packet.handleInServer(context));
     }
 
     @Override

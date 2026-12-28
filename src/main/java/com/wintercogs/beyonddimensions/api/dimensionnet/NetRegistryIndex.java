@@ -14,11 +14,11 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
+@Mod.EventBusSubscriber(modid = BDConstants.MODID)
 final class NetRegistryIndex extends SavedData
 {
     /**
@@ -301,7 +301,7 @@ final class NetRegistryIndex extends SavedData
      * @param event 服务端即将启动事件
      */
     @SubscribeEvent
-    private static void onServerAboutToStart(ServerAboutToStartEvent event)
+    public static void onServerAboutToStart(ServerAboutToStartEvent event)
     {
         MinecraftServer server = event.getServer();
         NetRegistryIndex index = NetRegistryIndex.get(server);
@@ -362,7 +362,7 @@ final class NetRegistryIndex extends SavedData
      * @param event 服务端停止事件
      */
     @SubscribeEvent
-    private static void onServerStopped(ServerStoppedEvent event)
+    public static void onServerStopped(ServerStoppedEvent event)
     {
         SaveOrigin.setWorld(SaveOrigin.CURRENT);
     }
@@ -375,7 +375,7 @@ final class NetRegistryIndex extends SavedData
      * @param event 服务端启动事件
      */
     @SubscribeEvent
-    private static void onServerStarted(ServerStartedEvent event)
+    public static void onServerStarted(ServerStartedEvent event)
     {
         NetRegistryIndex.get(event.getServer()).ensureInitialized(event.getServer());
     }

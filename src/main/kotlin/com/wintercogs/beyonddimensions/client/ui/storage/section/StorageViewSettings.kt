@@ -39,7 +39,6 @@ internal fun StorageViewOptions(
     val rightClickMenu by gameState { controller.rightClickMenu }
     val dropKey by gameState { controller.dropKey }
     val keepSearch by gameState { controller.keepSearch }
-    val syncSearch by gameState { controller.syncSearch }
     val keepCrafting by gameState { controller.keepCrafting }
     val colors = OreTheme.colors
 
@@ -101,9 +100,6 @@ internal fun StorageViewOptions(
     BdSettingsHeading(text.searchTitle, first = false)
     BdSettingRow(text.keepSearch) {
         OreSwitch(checked = keepSearch, onCheckedChange = { act { setKeepSearch(it) } }, enabled = shown)
-    }
-    BdSettingRow(text.syncSearch, text.syncSearchHint) {
-        OreSwitch(checked = syncSearch, onCheckedChange = { act { setSyncSearch(it) } }, enabled = shown)
     }
     BdSettingsHeading(text.workbench, first = false)
     BdSettingRow(text.keepCrafting, text.keepCraftingHint) {

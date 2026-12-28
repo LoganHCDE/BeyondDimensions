@@ -13,7 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,9 +51,9 @@ public record ConfigCardPacket(Operation operation, Optional<BlockPos> pos) impl
         return new ConfigCardPacket(paste ? Operation.PASTE : Operation.COPY, Optional.empty());
     }
 
-    public static void handle(ConfigCardPacket packet, IPayloadContext context)
+    public static void handle(ConfigCardPacket packet, CustomPayloadEvent.Context context)
     {
-        context.enqueueWork(() -> packet.handleInServer(context.player()));
+        context.enqueueWork(() -> packet.handleInServer(context.getSender()));
     }
 
     private void handleInServer(Player player)

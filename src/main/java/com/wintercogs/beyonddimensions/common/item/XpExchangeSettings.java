@@ -32,27 +32,27 @@ public final class XpExchangeSettings
 
     public static int getTargetLevel(ItemStack stack)
     {
-        if (stack.has(BDDataComponents.XP_TARGET_LEVEL))
-            return sanitizeTargetLevel(stack.getOrDefault(BDDataComponents.XP_TARGET_LEVEL, DEFAULT_TARGET_LEVEL));
+        if (stack.has(BDDataComponents.XP_TARGET_LEVEL.get()))
+            return sanitizeTargetLevel(stack.getOrDefault(BDDataComponents.XP_TARGET_LEVEL.get(), DEFAULT_TARGET_LEVEL));
 
-        return targetLevelFromLegacyMode(stack.getOrDefault(BDDataComponents.XP_TRANSFER_SPEED_MODE, XpTransferSpeedMode.SLOW));
+        return targetLevelFromLegacyMode(stack.getOrDefault(BDDataComponents.XP_TRANSFER_SPEED_MODE.get(), XpTransferSpeedMode.SLOW));
     }
 
     public static void setTargetLevel(ItemStack stack, int targetLevel)
     {
-        stack.set(BDDataComponents.XP_TARGET_LEVEL, sanitizeTargetLevel(targetLevel));
+        stack.set(BDDataComponents.XP_TARGET_LEVEL.get(), sanitizeTargetLevel(targetLevel));
     }
 
     public static void ensureComponents(ItemStack stack)
     {
-        if (!stack.has(BDDataComponents.XP_NET_KEEP_MODE))
-            stack.set(BDDataComponents.XP_NET_KEEP_MODE, false);
+        if (!stack.has(BDDataComponents.XP_NET_KEEP_MODE.get()))
+            stack.set(BDDataComponents.XP_NET_KEEP_MODE.get(), false);
 
         int targetLevel = getTargetLevel(stack);
-        if (!stack.has(BDDataComponents.XP_TARGET_LEVEL)
-                || stack.getOrDefault(BDDataComponents.XP_TARGET_LEVEL, DEFAULT_TARGET_LEVEL) != targetLevel)
+        if (!stack.has(BDDataComponents.XP_TARGET_LEVEL.get())
+                || stack.getOrDefault(BDDataComponents.XP_TARGET_LEVEL.get(), DEFAULT_TARGET_LEVEL) != targetLevel)
         {
-            stack.set(BDDataComponents.XP_TARGET_LEVEL, targetLevel);
+            stack.set(BDDataComponents.XP_TARGET_LEVEL.get(), targetLevel);
         }
     }
 }

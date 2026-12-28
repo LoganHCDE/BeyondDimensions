@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.menu.widget;
 
+import java.util.stream.Stream;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
@@ -449,10 +450,11 @@ public class ClientNetStorageSearchHelper
             if (k instanceof ItemStackKey item)
                 patch = item.getReadOnlyStack().getComponentsPatch();
             else if (k instanceof FluidStackKey fluid)
-                patch = fluid.getReadOnlyStack().getComponentsPatch();
+                patch = fluid.componentsPatch();
             else
                 return List.of();
-            return patch.keySet().stream()
+            DataComponentPatch.SplitResult parts = patch.split();
+            return Stream.concat(parts.added().keySet().stream(), parts.removed().stream())
                     .map(type -> String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)).toLowerCase(Locale.ENGLISH))
                     .toList();
         });

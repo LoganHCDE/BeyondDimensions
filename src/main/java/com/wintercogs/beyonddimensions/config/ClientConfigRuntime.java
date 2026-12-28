@@ -30,7 +30,4 @@ public final class ClientConfigRuntime
     // 合成区
     public static volatile boolean craftingReturnToStorage = false;
     public static volatile boolean craftingKeepGrid = false;
-
-    // 配方查看器
-    public static volatile boolean recipeViewerSyncSearch = true;
 }

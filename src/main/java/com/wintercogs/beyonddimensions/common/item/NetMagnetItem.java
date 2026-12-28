@@ -1,5 +1,8 @@
 package com.wintercogs.beyonddimensions.common.item;
 
+import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.fluids.FluidType;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
@@ -32,13 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.fluids.FluidInstance;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -82,7 +80,7 @@ public class NetMagnetItem extends BaseMachineItem
     {
         super.checkComponents(stack);
         ensureSlots(stack, capacity);
-        List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS);
+        List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS.get());
         // 0.7.30 的磁铁保留原来的 36 个过滤标记，只补上例外槽；例外槽只放物品
         boolean invalidException = slots.stream().skip(FILTER_SLOTS).limit(EXCEPTION_SLOTS)
                 .anyMatch(entry -> !entry.key().isEmpty() && !(entry.key() instanceof ItemStackKey));
@@ -94,7 +92,7 @@ public class NetMagnetItem extends BaseMachineItem
             for (int i = FILTER_SLOTS; i < capacity; i++)
                 if (!(resized.get(i).key() instanceof ItemStackKey))
                     resized.set(i, new KeyAmount(ItemStackKey.EMPTY, 0));
-            stack.set(BDDataComponents.ISTACK_SLOTS, resized);
+            stack.set(BDDataComponents.ISTACK_SLOTS.get(), resized);
         }
     }
 
@@ -124,7 +122,7 @@ public class NetMagnetItem extends BaseMachineItem
         HopperNBTMode hopperNBTMode = settings(stack).get(BDMachineSettings.COLLECT_COMPONENTS.get());
         HopperFluidMode hopperFluidMode = settings(stack).get(BDMachineSettings.COLLECT_FLUIDS.get());
         HopperRangeMode hopperRangeMode = settings(stack).get(BDMachineSettings.RANGE.get());
-        List<KeyAmount> slots = stack.getOrDefault(BDDataComponents.ISTACK_SLOTS, List.of());
+        List<KeyAmount> slots = stack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), List.of());
         List<KeyAmount> filterSlots = slots.subList(0, Math.min(FILTER_SLOTS, slots.size()));
         List<KeyAmount> exceptionSlots = slots.subList(Math.min(FILTER_SLOTS, slots.size()), Math.min(capacity, slots.size()));
 
@@ -213,7 +211,7 @@ public class NetMagnetItem extends BaseMachineItem
         if (player != null)
         {
             // 与原版捡起物品相同的事件与统计
-            EventHooks.fireItemPickupPost(itemEntity, player, picked);
+            ForgeEventFactory.firePlayerItemPickupEvent(player, itemEntity, picked);
             player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
             player.onItemPickup(itemEntity);
         }
@@ -224,12 +222,7 @@ public class NetMagnetItem extends BaseMachineItem
     {
         if (stack.isEmpty())
             return stack;
-        try (Transaction tx = Transaction.openRoot())
-        {
-            int inserted = ResourceHandlerUtil.insertStacking(PlayerInventoryWrapper.of(player).getMainSlots(), ItemResource.of(stack), stack.getCount(), tx);
-            tx.commit();
-            return stack.copyWithCount(stack.getCount() - inserted);
-        }
+        return ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), stack, false);
     }
 
     // 送入网络，返回送不进的部分
@@ -372,7 +365,7 @@ public class NetMagnetItem extends BaseMachineItem
 
                     // 计算提取量（mB）
                     int amount = fluidState.isSource()
-                            ? FluidInstance.BUCKET_VOLUME
+                            ? FluidType.BUCKET_VOLUME
                             : 0;
 
                     // 进行实际交互前，将流体统一归为1mb副本

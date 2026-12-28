@@ -21,7 +21,7 @@ public class UnstableSpaceTimeFragment extends Item
 {
     public UnstableSpaceTimeFragment(Properties properties)
     {
-        super(properties.component(BDDataComponents.TIME_LINE, 0L));
+        super(properties.component(BDDataComponents.TIME_LINE.get(), 0L));
     }
 
 
@@ -30,7 +30,7 @@ public class UnstableSpaceTimeFragment extends Item
     {
         super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
 
-        Long longData = stack.get(BDDataComponents.LONG_DATA);
+        Long longData = stack.get(BDDataComponents.LONG_DATA.get());
         if (longData != null)
         {
             tooltipAdder.accept(Component.translatable(
@@ -59,15 +59,15 @@ public class UnstableSpaceTimeFragment extends Item
             return;
         }
 
-        Long longDataObj = stack.get(BDDataComponents.LONG_DATA);
+        Long longDataObj = stack.get(BDDataComponents.LONG_DATA.get());
         if (longDataObj == null)
         {
-            stack.set(BDDataComponents.LONG_DATA, ServerConfigRuntime.fragmentTransferTime);
+            stack.set(BDDataComponents.LONG_DATA.get(), ServerConfigRuntime.fragmentTransferTime);
             longDataObj = ServerConfigRuntime.fragmentTransferTime;
         }
 
         final long currentTick = level.getGameTime();
-        final long lastProcessed = stack.getOrDefault(BDDataComponents.TIME_LINE, currentTick);
+        final long lastProcessed = stack.getOrDefault(BDDataComponents.TIME_LINE.get(), currentTick);
 
         // 每 200 tick（10 秒）处理一次，避免频繁同步
         if (currentTick - lastProcessed <= 200L)
@@ -79,8 +79,8 @@ public class UnstableSpaceTimeFragment extends Item
 
         if (longData > 10L)
         {
-            stack.set(BDDataComponents.LONG_DATA, longData - 10L);
-            stack.set(BDDataComponents.TIME_LINE, currentTick);
+            stack.set(BDDataComponents.LONG_DATA.get(), longData - 10L);
+            stack.set(BDDataComponents.TIME_LINE.get(), currentTick);
             return;
         }
 
@@ -94,7 +94,7 @@ public class UnstableSpaceTimeFragment extends Item
 
         if (!replaceInInventoryByReference(player.getInventory(), stack, stable))
         {
-            stack.set(BDDataComponents.TIME_LINE, currentTick);
+            stack.set(BDDataComponents.TIME_LINE.get(), currentTick);
         }
     }
 

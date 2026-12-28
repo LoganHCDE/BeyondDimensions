@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import net.minecraftforge.fluids.FluidType;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
@@ -32,8 +33,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.fluids.FluidInstance;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -294,7 +294,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
 
                     // 计算提取量（mB）
                     int amount = fluidState.isSource()
-                            ? FluidInstance.BUCKET_VOLUME
+                            ? FluidType.BUCKET_VOLUME
                             : 0;
 
                     FluidStack extracted = new FluidStack(fluidState.getType(), amount);

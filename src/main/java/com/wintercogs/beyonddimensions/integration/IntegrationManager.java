@@ -1,12 +1,9 @@
 package com.wintercogs.beyonddimensions.integration;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.data.event.DatapackRegistryGatherer;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +20,7 @@ public final class IntegrationManager
     {
     }
 
-    public static void bootstrapCommon(IEventBus modBus, IEventBus gameBus)
+    public static void bootstrapCommon(BusGroup modBus)
     {
         if (commonBootstrapped)
         {
@@ -48,13 +45,13 @@ public final class IntegrationManager
             }
 
             ACTIVE_COMMON_MODULES.add(module);
-            module.onBootstrap(modBus, gameBus);
+            module.onBootstrap(modBus);
         }
 
-        modBus.addListener(IntegrationManager::onCommonSetup);
+        FMLCommonSetupEvent.getBus(modBus).addListener(IntegrationManager::onCommonSetup);
     }
 
-    public static void bootstrapClient(IEventBus modBus, IEventBus gameBus)
+    public static void bootstrapClient(BusGroup modBus)
     {
         if (clientBootstrapped)
         {
@@ -77,10 +74,10 @@ public final class IntegrationManager
             }
 
             ACTIVE_CLIENT_MODULES.add(module);
-            module.onBootstrapClient(modBus, gameBus);
+            module.onBootstrapClient(modBus);
         }
 
-        modBus.addListener(IntegrationManager::onClientSetup);
+        FMLClientSetupEvent.getBus(modBus).addListener(IntegrationManager::onClientSetup);
     }
 
     private static boolean isSpecEnabled(ModuleSpec spec)
@@ -131,43 +128,4 @@ public final class IntegrationManager
         }
     }
 
-    public static void onDatagen(GatherDataEvent.Client event)
-    {
-        for (IIntegrationModule module : ACTIVE_COMMON_MODULES)
-        {
-            module.onDatagen(event);
-        }
-    }
-
-    public static void onRegistryEntriesDatagen(DatapackRegistryGatherer gatherer)
-    {
-        for (IIntegrationModule module : ACTIVE_COMMON_MODULES)
-        {
-            module.onRegistryEntriesDatagen(gatherer);
-        }
-    }
-
-    public static void onBlockTagDatagen(HolderLookup.Provider provider, IIntegrationModule.BlockTagAppender appender)
-    {
-        for (IIntegrationModule module : ACTIVE_COMMON_MODULES)
-        {
-            module.onBlockTagDatagen(provider, appender);
-        }
-    }
-
-    public static void onItemTagDatagen(HolderLookup.Provider provider, IIntegrationModule.ItemTagAppender appender)
-    {
-        for (IIntegrationModule module : ACTIVE_COMMON_MODULES)
-        {
-            module.onItemTagDatagen(provider, appender);
-        }
-    }
-
-    public static void onFluidTagDatagen(HolderLookup.Provider provider, IIntegrationModule.FluidTagAppender appender)
-    {
-        for (IIntegrationModule module : ACTIVE_COMMON_MODULES)
-        {
-            module.onFluidTagDatagen(provider, appender);
-        }
-    }
 }

@@ -42,7 +42,7 @@ public final class MachineSettings
                 if (key == null)
                     return;
                 Identifier id = Identifier.tryParse(key);
-                MachineSetting<?> setting = id == null ? null : BDRegistries.MACHINE_SETTINGS.getValue(id);
+                MachineSetting<?> setting = id == null ? null : BDRegistries.MACHINE_SETTINGS.get().getValue(id);
                 if (setting == null || !decodeInto(setting, ops, entry.getSecond(), values))
                     unresolved.put(key, ops.convertTo(NbtOps.INSTANCE, entry.getSecond()));
             });
@@ -55,7 +55,7 @@ public final class MachineSettings
             RecordBuilder<T> builder = ops.mapBuilder();
             input.unresolved.forEach((key, raw) -> builder.add(key, NbtOps.INSTANCE.convertTo(ops, raw)));
             input.values.forEach((setting, value) -> {
-                Identifier id = BDRegistries.MACHINE_SETTINGS.getKey(setting);
+                Identifier id = BDRegistries.MACHINE_SETTINGS.get().getKey(setting);
                 if (id == null)
                 {
                     LOGGER.error("Machine setting {} is not registered in {} and cannot be saved", setting, BDRegistries.MACHINE_SETTING_KEY.identifier());
@@ -105,7 +105,7 @@ public final class MachineSettings
         Map<MachineSetting<?>, Object> next = new LinkedHashMap<>(values);
         next.put(setting, value);
         Map<String, Tag> nextUnresolved = unresolved;
-        Identifier id = BDRegistries.MACHINE_SETTINGS.getKey(setting);
+        Identifier id = BDRegistries.MACHINE_SETTINGS.get().getKey(setting);
         if (id != null && unresolved.containsKey(id.toString()))
         {
             nextUnresolved = new LinkedHashMap<>(unresolved);

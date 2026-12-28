@@ -1,16 +1,17 @@
 package com.wintercogs.beyonddimensions.api.event.dimensionnet;
 
+import net.minecraftforge.eventbus.api.event.MutableEvent;
+import net.minecraftforge.eventbus.api.bus.EventBus;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
-import net.neoforged.bus.api.Event;
 
 import java.util.*;
 
 /**
  * 维度网络相关事件
  */
-public abstract class DimensionsNetEvent extends Event
+public abstract class DimensionsNetEvent extends MutableEvent
 {
     private final DimensionsNet net;
 
@@ -31,6 +32,8 @@ public abstract class DimensionsNetEvent extends Event
      */
     public static class Created extends DimensionsNetEvent
     {
+        public static final EventBus<Created> BUS = EventBus.create(Created.class);
+
         public Created(DimensionsNet net)
         {
             super(net);
@@ -42,8 +45,10 @@ public abstract class DimensionsNetEvent extends Event
      * <p>
      * 用途：你可以在此时为玩家补偿一些物资...
      */
-    public static class Destroyed extends Event
+    public static class Destroyed extends MutableEvent
     {
+        public static final EventBus<Destroyed> BUS = EventBus.create(Destroyed.class);
+
         /**
          * 被摧毁网络的原始id，后续无法再通过此id获取此网络
          */
@@ -143,6 +148,8 @@ public abstract class DimensionsNetEvent extends Event
      */
     public static class OwnerChanged extends DimensionsNetEvent
     {
+        public static final EventBus<OwnerChanged> BUS = EventBus.create(OwnerChanged.class);
+
         private final UUID beforeOwner;
         private final UUID afterOwner;
 
@@ -187,6 +194,8 @@ public abstract class DimensionsNetEvent extends Event
      */
     public static class MemberChanged extends DimensionsNetEvent
     {
+        public static final EventBus<MemberChanged> BUS = EventBus.create(MemberChanged.class);
+
         private final UUID changedPlayer;
         private final MemberChangeState changeState;
 

@@ -9,9 +9,9 @@ import com.wintercogs.beyonddimensions.common.machine.RelativeSide;
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.Tag;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class BDMachineSettings
     /**
      * 方块机器的红石控制
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<RedStoneControlMode>> REDSTONE = SETTINGS.register("redstone",
+    public static final RegistryObject<MachineSetting<RedStoneControlMode>> REDSTONE = SETTINGS.register("redstone",
             () -> MachineSetting.enumeration(RedStoneControlMode.class, RedStoneControlMode.IGNORE)
                     .label(MACHINE + "redstone")
                     .editor(SettingEditor.buttons(List.of(RedStoneControlMode.values()), mode -> MACHINE + "redstone." + lowercase(mode)))
@@ -44,7 +44,7 @@ public final class BDMachineSettings
     /**
      * 物品机器的总开关：物品感知不到红石，只有工作与停止
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<RedStoneControlMode>> WORKING = SETTINGS.register("working",
+    public static final RegistryObject<MachineSetting<RedStoneControlMode>> WORKING = SETTINGS.register("working",
             () -> MachineSetting.enumeration(RedStoneControlMode.class, RedStoneControlMode.IGNORE)
                     .label(MACHINE + "working")
                     .editor(SettingEditor.toggle(RedStoneControlMode.IGNORE, RedStoneControlMode.NOT_WORKING))
@@ -54,7 +54,7 @@ public final class BDMachineSettings
     /**
      * 是否把内容推送给相邻的容器
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<PopMode>> POP = SETTINGS.register("pop",
+    public static final RegistryObject<MachineSetting<PopMode>> POP = SETTINGS.register("pop",
             () -> MachineSetting.enumeration(PopMode.class, PopMode.STOP)
                     .label(MACHINE + "pop")
                     .editor(SettingEditor.toggle(PopMode.OPEN, PopMode.STOP))
@@ -69,7 +69,7 @@ public final class BDMachineSettings
     /**
      * 按物品种类匹配，不比较组件
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<FuzzyMode>> FUZZY = SETTINGS.register("fuzzy",
+    public static final RegistryObject<MachineSetting<FuzzyMode>> FUZZY = SETTINGS.register("fuzzy",
             () -> MachineSetting.enumeration(FuzzyMode.class, FuzzyMode.DISABLE)
                     .label(MACHINE + "fuzzy")
                     .hint(MACHINE + "fuzzy.hint")
@@ -81,7 +81,7 @@ public final class BDMachineSettings
     /**
      * 过滤槽是否按种类匹配、不比较组件；默认开启，过滤槽一直是这样匹配的
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<FuzzyMode>> FILTER_FUZZY = SETTINGS.register("filter_fuzzy",
+    public static final RegistryObject<MachineSetting<FuzzyMode>> FILTER_FUZZY = SETTINGS.register("filter_fuzzy",
             () -> MachineSetting.enumeration(FuzzyMode.class, FuzzyMode.ENABLE)
                     .label(MACHINE + "fuzzy")
                     .hint(MACHINE + "fuzzy.hint")
@@ -91,7 +91,7 @@ public final class BDMachineSettings
     /**
      * 过滤槽的用法：忽略、白名单或黑名单
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<FilterMode>> FILTER = SETTINGS.register("filter",
+    public static final RegistryObject<MachineSetting<FilterMode>> FILTER = SETTINGS.register("filter",
             () -> MachineSetting.enumeration(FilterMode.class, FilterMode.BLACK)
                     .label(MACHINE + "filter")
                     .editor(SettingEditor.buttons(List.of(FilterMode.values()), mode -> MACHINE + "filter." + lowercase(mode)))
@@ -102,7 +102,7 @@ public final class BDMachineSettings
     /**
      * 是否把产物（补货器：与模板不符的物品）收入维度网络
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<ReceiveMode>> RECEIVE = SETTINGS.register("receive",
+    public static final RegistryObject<MachineSetting<ReceiveMode>> RECEIVE = SETTINGS.register("receive",
             () -> MachineSetting.enumeration(ReceiveMode.class, ReceiveMode.STOP)
                     .label("ui.beyonddimensions.furnace.receive")
                     .hint("ui.beyonddimensions.furnace.receive.hint")
@@ -114,7 +114,7 @@ public final class BDMachineSettings
     /**
      * 是否均匀分配各列的原料
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<AutoSortMode>> SORT = SETTINGS.register("sort",
+    public static final RegistryObject<MachineSetting<AutoSortMode>> SORT = SETTINGS.register("sort",
             () -> MachineSetting.enumeration(AutoSortMode.class, AutoSortMode.STOP)
                     .label("ui.beyonddimensions.furnace.sorting")
                     .hint("ui.beyonddimensions.furnace.sorting.hint")
@@ -122,7 +122,7 @@ public final class BDMachineSettings
                     .legacyKey("sort_mode")
                     .build());
 
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperItemMode>> COLLECT_ITEMS = SETTINGS.register("collect_items",
+    public static final RegistryObject<MachineSetting<HopperItemMode>> COLLECT_ITEMS = SETTINGS.register("collect_items",
             () -> MachineSetting.enumeration(HopperItemMode.class, HopperItemMode.ALLOW)
                     .label(MACHINE + "collect.items")
                     .editor(SettingEditor.chip(HopperItemMode.ALLOW, HopperItemMode.DENY, MACHINE + "collect.items.short"))
@@ -130,7 +130,7 @@ public final class BDMachineSettings
                     .legacyComponent(BDDataComponents.HOPPER_ITEM_MODE)
                     .build());
 
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperXpMode>> COLLECT_EXPERIENCE = SETTINGS.register("collect_experience",
+    public static final RegistryObject<MachineSetting<HopperXpMode>> COLLECT_EXPERIENCE = SETTINGS.register("collect_experience",
             () -> MachineSetting.enumeration(HopperXpMode.class, HopperXpMode.DENY)
                     .label(MACHINE + "collect.experience")
                     .editor(SettingEditor.chip(HopperXpMode.ALLOW, HopperXpMode.DENY, MACHINE + "collect.experience.short"))
@@ -138,7 +138,7 @@ public final class BDMachineSettings
                     .legacyComponent(BDDataComponents.HOPPER_XP_MODE)
                     .build());
 
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperFluidMode>> COLLECT_FLUIDS = SETTINGS.register("collect_fluids",
+    public static final RegistryObject<MachineSetting<HopperFluidMode>> COLLECT_FLUIDS = SETTINGS.register("collect_fluids",
             () -> MachineSetting.enumeration(HopperFluidMode.class, HopperFluidMode.DENY)
                     .label(MACHINE + "collect.fluids")
                     .editor(SettingEditor.chip(HopperFluidMode.ALLOW, HopperFluidMode.DENY, MACHINE + "collect.fluids.short"))
@@ -146,7 +146,7 @@ public final class BDMachineSettings
                     .legacyComponent(BDDataComponents.HOPPER_FLUID_MODE)
                     .build());
 
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperNBTMode>> COLLECT_COMPONENTS = SETTINGS.register("collect_components",
+    public static final RegistryObject<MachineSetting<HopperNBTMode>> COLLECT_COMPONENTS = SETTINGS.register("collect_components",
             () -> MachineSetting.enumeration(HopperNBTMode.class, HopperNBTMode.DENY)
                     .label(MACHINE + "collect.components")
                     .hint(MACHINE + "collect.components.hint")
@@ -158,7 +158,7 @@ public final class BDMachineSettings
     /**
      * 收集范围；各机器的实际范围不同，选项说明由机器类型给出
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperRangeMode>> RANGE = SETTINGS.register("range",
+    public static final RegistryObject<MachineSetting<HopperRangeMode>> RANGE = SETTINGS.register("range",
             () -> MachineSetting.enumeration(HopperRangeMode.class, HopperRangeMode.RADIUS_MID)
                     .label(MACHINE + "range")
                     .editor(SettingEditor.cycle(List.of(HopperRangeMode.values()), mode -> MACHINE + "range." + rangeName(mode)))
@@ -169,7 +169,7 @@ public final class BDMachineSettings
     /**
      * 喂食器何时喂食
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<FeederMode>> FEEDING = SETTINGS.register("feeding",
+    public static final RegistryObject<MachineSetting<FeederMode>> FEEDING = SETTINGS.register("feeding",
             () -> MachineSetting.enumeration(FeederMode.class, FeederMode.NORMAL)
                     .label("ui.beyonddimensions.feeder.mode")
                     .editor(SettingEditor.cycle(List.of(FeederMode.values()), mode -> "ui.beyonddimensions.feeder.mode." + lowercase(mode))
@@ -180,7 +180,7 @@ public final class BDMachineSettings
     /**
      * 磁铁吸取的物品送到哪里；默认只送网络，旧磁铁的去向不变
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<PickupTarget>> PICKUP_TARGET = SETTINGS.register("pickup_target",
+    public static final RegistryObject<MachineSetting<PickupTarget>> PICKUP_TARGET = SETTINGS.register("pickup_target",
             () -> MachineSetting.enumeration(PickupTarget.class, PickupTarget.NETWORK_ONLY)
                     .label(MACHINE + "pickup_target")
                     .editor(SettingEditor.cycle(List.of(PickupTarget.values()), target -> MACHINE + "pickup_target." + lowercase(target))
@@ -190,7 +190,7 @@ public final class BDMachineSettings
     /**
      * 存量发信器的发信条件
      */
-    public static final DeferredHolder<MachineSetting<?>, MachineSetting<EmitMode>> EMIT = SETTINGS.register("emit",
+    public static final RegistryObject<MachineSetting<EmitMode>> EMIT = SETTINGS.register("emit",
             () -> MachineSetting.enumeration(EmitMode.class, EmitMode.AT_LEAST)
                     .label("ui.beyonddimensions.emitter.mode")
                     .editor(SettingEditor.buttons(List.of(EmitMode.values()), mode -> "ui.beyonddimensions.emitter.mode." + lowercase(mode)))
@@ -199,7 +199,7 @@ public final class BDMachineSettings
     /**
      * 相对正面的六个面各自的输入输出，见 {@link MachineSides}
      */
-    private static final Map<RelativeSide, DeferredHolder<MachineSetting<?>, MachineSetting<SideMode>>> SIDES = new EnumMap<>(RelativeSide.class);
+    private static final Map<RelativeSide, RegistryObject<MachineSetting<SideMode>>> SIDES = new EnumMap<>(RelativeSide.class);
 
     static
     {
@@ -214,7 +214,7 @@ public final class BDMachineSettings
     /**
      * 相对正面的 side 那一面的输入输出。机器类型列出全部六个面时，设置页把它们合成一张面配置图，每一面是一个循环切换的格子
      */
-    public static DeferredHolder<MachineSetting<?>, MachineSetting<SideMode>> side(RelativeSide side)
+    public static RegistryObject<MachineSetting<SideMode>> side(RelativeSide side)
     {
         return SIDES.get(side);
     }
@@ -235,7 +235,7 @@ public final class BDMachineSettings
         return RANGE_NAMES.get(mode.ordinal());
     }
 
-    public static void register(IEventBus modBus)
+    public static void register(BusGroup modBus)
     {
         SETTINGS.register(modBus);
     }

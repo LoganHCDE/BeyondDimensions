@@ -41,12 +41,12 @@ public final class MachineSettingsSync
 
         public @Nullable MachineType machineType()
         {
-            return BDRegistries.MACHINE_TYPES.getValue(type);
+            return BDRegistries.MACHINE_TYPES.get().getValue(type);
         }
 
         public boolean isLocked(MachineSetting<?> setting)
         {
-            Identifier id = BDRegistries.MACHINE_SETTINGS.getKey(setting);
+            Identifier id = BDRegistries.MACHINE_SETTINGS.get().getKey(setting);
             return id == null || locked.contains(id);
         }
     }
@@ -133,7 +133,7 @@ public final class MachineSettingsSync
         if (machine == null)
             return EMPTY;
         MachineType type = machine.machineType();
-        Identifier typeId = BDRegistries.MACHINE_TYPES.getKey(type);
+        Identifier typeId = BDRegistries.MACHINE_TYPES.get().getKey(type);
         if (typeId == null)
             return EMPTY;
         Set<Identifier> locked = new LinkedHashSet<>();
@@ -141,7 +141,7 @@ public final class MachineSettingsSync
         {
             MachineSetting<?> setting = entry.setting();
             if (spectator || !machine.isSettingAvailable(setting))
-                locked.add(BDRegistries.MACHINE_SETTINGS.getKey(setting));
+                locked.add(BDRegistries.MACHINE_SETTINGS.get().getKey(setting));
         }
         return new Snapshot(typeId, machine.settings(), locked);
     }
@@ -150,7 +150,7 @@ public final class MachineSettingsSync
     {
         if (machine == null || player.isSpectator())
             return false;
-        MachineSetting<?> setting = BDRegistries.MACHINE_SETTINGS.getValue(change.setting());
+        MachineSetting<?> setting = BDRegistries.MACHINE_SETTINGS.get().getValue(change.setting());
         MachineType.Entry<?> entry = setting == null ? null : machine.machineType().entry(setting);
         if (entry == null || !machine.isSettingAvailable(setting))
             return false;
@@ -174,7 +174,7 @@ public final class MachineSettingsSync
     {
         Snapshot snapshot = menu.machineSettings().snapshot();
         MachineType type = snapshot.machineType();
-        MachineSetting<?> setting = BDRegistries.MACHINE_SETTINGS.getValue(settingId);
+        MachineSetting<?> setting = BDRegistries.MACHINE_SETTINGS.get().getValue(settingId);
         MachineType.Entry<?> entry = type == null || setting == null ? null : type.entry(setting);
         if (entry == null || snapshot.isLocked(setting))
             return false;

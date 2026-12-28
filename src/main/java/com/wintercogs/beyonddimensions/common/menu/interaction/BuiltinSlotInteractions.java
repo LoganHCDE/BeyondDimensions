@@ -2,7 +2,6 @@ package com.wintercogs.beyonddimensions.common.menu.interaction;
 
 import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.IStackHandlerWrapper;
-import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotClick;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotClick.Kind;
@@ -12,12 +11,13 @@ import com.wintercogs.beyonddimensions.api.menu.widget.MenuWidget;
 import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
+import com.wintercogs.beyonddimensions.common.item.MatterCompressionBall;
+import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.StackKeyRegistry;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
 import com.wintercogs.beyonddimensions.common.init.BDTags;
-import com.wintercogs.beyonddimensions.common.item.MatterCompressionBall;
 import com.wintercogs.beyonddimensions.common.item.XpExchangeItem;
 import com.wintercogs.beyonddimensions.common.menu.NetInterfaceBaseMenu;
 import com.wintercogs.beyonddimensions.common.menu.widget.WorkstationWidget;
@@ -38,10 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.*;
 import java.util.function.ToLongFunction;
@@ -223,7 +220,7 @@ public final class BuiltinSlotInteractions
 
     private static FluidStackKey xpFluid()
     {
-        return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source(), 1));
+        return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
     }
 
     // —— 手上的容器 ——
@@ -508,15 +505,17 @@ public final class BuiltinSlotInteractions
             c.player().getInventory().placeItemBackInInventory(MatterCompressionBall.holding(key, amount), Prediction.SERVER_ONLY);
     }
 
-    // 原版槽位没有模拟插入：先看槽位是否允许，再用容器的物品处理器模拟，返回能收下的数量
+    // 原版槽位没有模拟插入：先看槽位是否允许，再按堆叠上限算出能收下的数量
     private static long accepts(Slot slot, ItemStack stack)
     {
         if (stack.isEmpty() || !slot.mayPlace(stack))
             return 0L;
-        try (Transaction tx = Transaction.openRoot())
-        {
-            return VanillaContainerWrapper.of(slot.container).insert(slot.getContainerSlot(), ItemResource.of(stack), stack.getCount(), tx);
-        }
+        if (!slot.container.canPlaceItem(slot.getContainerSlot(), stack))
+            return 0L;
+        ItemStack content = slot.getItem();
+        if (!content.isEmpty() && !ItemStack.isSameItemSameComponents(content, stack))
+            return 0L;
+        return Math.clamp(slot.getMaxStackSize(stack) - content.getCount(), 0, stack.getCount());
     }
 
     // 装着这种流体的桶，没有对应的桶时为空

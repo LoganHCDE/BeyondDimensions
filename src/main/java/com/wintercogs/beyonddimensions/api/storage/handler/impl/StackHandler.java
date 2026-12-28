@@ -17,8 +17,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -628,6 +626,22 @@ public class StackHandler implements IStackHandler
         return key != null; // 如需白名单/黑名单，覆写或改成策略；空键在外层已过滤
     }
 
+    /**
+     * 能否放入；限制了方向的视图会返回 false
+     */
+    public boolean allowsInput()
+    {
+        return true;
+    }
+
+    /**
+     * 能否取出；限制了方向的视图会返回 false
+     */
+    public boolean allowsOutput()
+    {
+        return true;
+    }
+
     @Override
     public boolean isEmpty()
     {
@@ -696,41 +710,6 @@ public class StackHandler implements IStackHandler
                     BeyondDimensions.LOGGER.warn("Skipped device storage slot {}: {}", i, e.toString());
                 }
             }
-        }
-    }
-
-    /* ================= NeoForge 事务 ================= */
-
-    // 日志属于存储本身：同一存储的多个能力（例如不同面）共用它，事务回滚时才能恢复到最早的状态
-    private final Map<Integer, SlotJournal> journals = new HashMap<>();
-
-    /**
-     * 在事务里改动这个槽位之前调用，事务回滚时恢复它现在的内容
-     */
-    public void recordSlot(int slot, TransactionContext transaction)
-    {
-        journals.computeIfAbsent(slot, SlotJournal::new).updateSnapshots(transaction);
-    }
-
-    private final class SlotJournal extends SnapshotJournal<KeyAmount>
-    {
-        private final int slot;
-
-        SlotJournal(int slot)
-        {
-            this.slot = slot;
-        }
-
-        @Override
-        protected KeyAmount createSnapshot()
-        {
-            return getStackBySlot(slot);
-        }
-
-        @Override
-        protected void revertToSnapshot(KeyAmount snapshot)
-        {
-            setStackDirectly(slot, snapshot.key(), snapshot.amount());
         }
     }
 

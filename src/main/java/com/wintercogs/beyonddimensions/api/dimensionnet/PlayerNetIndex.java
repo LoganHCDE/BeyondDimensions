@@ -9,13 +9,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.server.ServerStartedEvent;
 
 import java.util.*;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
+@Mod.EventBusSubscriber(modid = BDConstants.MODID)
 final class PlayerNetIndex extends SavedData
 {
     /**
@@ -418,7 +418,7 @@ final class PlayerNetIndex extends SavedData
      * @param event 服务端启动事件
      */
     @SubscribeEvent
-    private static void onServerStarted(ServerStartedEvent event)
+    public static void onServerStarted(ServerStartedEvent event)
     {
         PlayerNetIndex.get(event.getServer()).rebuildFromServer(event.getServer());
     }

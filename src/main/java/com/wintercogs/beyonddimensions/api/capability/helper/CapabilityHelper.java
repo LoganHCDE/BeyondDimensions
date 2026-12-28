@@ -1,5 +1,10 @@
 package com.wintercogs.beyonddimensions.api.capability.helper;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.common.capabilities.Capability;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
@@ -8,9 +13,6 @@ import com.wintercogs.beyonddimensions.api.util.CommonHandler;
 import com.wintercogs.beyonddimensions.api.util.USHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,12 +37,12 @@ public class CapabilityHelper
     /**
      * 存储类型 -> 方块能力
      */
-    public static final Map<Identifier, BlockCapability<?, Direction>> BlockCapabilityMap = new HashMap<>();
+    public static final Map<Identifier, Capability<?>> BlockCapabilityMap = new HashMap<>();
 
     /**
      * 存储类型 -> 物品能力
      */
-    public static final Map<Identifier, ItemCapability<?, ItemAccess>> ItemCapabilityMap = new HashMap<>();
+    public static final Map<Identifier, Capability<?>> ItemCapabilityMap = new HashMap<>();
 
     /**
      * 存储类型 -> 分化包装
@@ -51,6 +53,26 @@ public class CapabilityHelper
      * 存储类型 -> 分化包装
      */
     public static final Map<Identifier, CommonHandler> CommonHandlerMap = new HashMap<>();
+
+    /**
+     * 方块在这一面提供的能力，没有时为 null
+     */
+    public static <T> @Nullable T find(Level level, BlockPos pos, Capability<T> capability, @Nullable Direction side)
+    {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        return blockEntity == null ? null : blockEntity.getCapability(capability, side).orElse(null);
+    }
+
+    /**
+     * 这种能力对应的存储类型，没有登记时为 null
+     */
+    public static @Nullable Identifier typeOf(Capability<?> capability)
+    {
+        for (Map.Entry<Identifier, Capability<?>> entry : BlockCapabilityMap.entrySet())
+            if (entry.getValue() == capability)
+                return entry.getKey();
+        return null;
+    }
 
     public static <T> void registerUSHandler(IStackKey<?> type, Function<UnifiedStorage, T> handler)
     {

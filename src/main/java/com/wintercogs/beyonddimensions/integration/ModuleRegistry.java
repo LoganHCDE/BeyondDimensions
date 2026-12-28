@@ -1,8 +1,10 @@
 package com.wintercogs.beyonddimensions.integration;
 
+import org.objectweb.asm.Type;
+import java.util.stream.Stream;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.ModFileScanData;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.language.ModFileScanData;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.annotation.ElementType;
@@ -46,14 +48,14 @@ public final class ModuleRegistry
             List<ModuleSpec> discoveredCommonModules = new ArrayList<>();
             List<ModuleSpec> discoveredClientModules = new ArrayList<>();
 
-            for (ModFileScanData scanData : ModList.get().getAllScanData())
+            for (ModFileScanData scanData : ModList.getAllScanData())
             {
-                scanData.getAnnotatedBy(BDIntegrationModule.class, ElementType.TYPE)
+                annotatedBy(scanData, BDIntegrationModule.class)
                         .map(ModuleRegistry::parseModuleSpec)
                         .filter(Objects::nonNull)
                         .forEach(discoveredCommonModules::add);
 
-                scanData.getAnnotatedBy(BDIntegrationClientModule.class, ElementType.TYPE)
+                annotatedBy(scanData, BDIntegrationClientModule.class)
                         .map(ModuleRegistry::parseModuleSpec)
                         .filter(Objects::nonNull)
                         .forEach(discoveredClientModules::add);
@@ -67,6 +69,13 @@ public final class ModuleRegistry
         }
     }
 
+
+    private static Stream<ModFileScanData.AnnotationData> annotatedBy(ModFileScanData scanData, Class<?> annotation)
+    {
+        Type type = Type.getType(annotation);
+        return scanData.getAnnotations().stream()
+                .filter(data -> data.targetType() == ElementType.TYPE && data.annotationType().equals(type));
+    }
 
     private static @Nullable ModuleSpec parseModuleSpec(ModFileScanData.AnnotationData annotationData)
     {

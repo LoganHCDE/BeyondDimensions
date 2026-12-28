@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * 网络漏斗与网络磁铁从世界里收取经验与流体
@@ -30,7 +30,7 @@ public final class WorldPickup
     {
         if (orb.isRemoved() || orb.getValue() <= 0 || orb.count <= 0)
             return;
-        FluidStackKey xp = new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source(), 1));
+        FluidStackKey xp = new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
         long perOrb = (long) orb.getValue() * XpExchangeItem.getConversionRate();
         long all = perOrb * orb.count;
         long fits = (all - storage.insert(xp, all, true).amount()) / perOrb;

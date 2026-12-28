@@ -7,7 +7,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.core.HolderLookup
 import net.minecraft.resources.RegistryOps
-import net.neoforged.fml.loading.FMLPaths
+import net.minecraftforge.fml.loading.FMLPaths
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.*

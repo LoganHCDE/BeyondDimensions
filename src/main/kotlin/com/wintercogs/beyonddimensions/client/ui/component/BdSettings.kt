@@ -207,7 +207,7 @@ fun machineSettingRows(
 
 private fun <T> settingRow(entry: MachineType.Entry<T>, snapshot: MachineSettingsSync.Snapshot): MachineSettingRow? {
     val setting = entry.setting()
-    val id = BDRegistries.MACHINE_SETTINGS.getKey(setting) ?: return null
+    val id = BDRegistries.MACHINE_SETTINGS.get().getKey(setting) ?: return null
     val value = entry.valueIn(snapshot.settings())
     val locked = snapshot.isLocked(setting)
     val hint = (if (locked) entry.lockedHintKey() ?: entry.hintKey() else entry.hintKey())?.let(::tr)

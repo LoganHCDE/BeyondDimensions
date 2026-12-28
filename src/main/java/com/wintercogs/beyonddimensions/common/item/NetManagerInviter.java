@@ -28,9 +28,9 @@ public class NetManagerInviter extends NetedItem implements IAddNetMemberHandler
         {
             if (DimensionsNet.getPrimaryNetFromPlayer(player) == null)
             {
-                if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+                if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0)
                 {
-                    boolean flag = AddPlayerToNet(DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1)), player);
+                    boolean flag = AddPlayerToNet(DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1)), player);
                     if (flag)
                     {
                         itemstack.consume(1, player);

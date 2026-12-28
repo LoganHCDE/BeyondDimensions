@@ -7,7 +7,7 @@ import com.wintercogs.beyonddimensions.common.init.BDNetTasks;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
  * 网络生成破碎时空结晶的计时：主世界的游戏时间每到配置间隔的整数倍就生成一个，不需要记录任何数据

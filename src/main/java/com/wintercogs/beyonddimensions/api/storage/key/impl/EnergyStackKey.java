@@ -113,7 +113,7 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
     @Override
     public String getModId()
     {
-        return "NeoForge";
+        return "Forge";
     }
 
     @Override

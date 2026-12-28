@@ -17,10 +17,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -32,7 +32,7 @@ import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Control_Me
 /**
  * 网络成员与权限管理（无槽位）。状态由服务端持有，每个操作都会按当前网络状态重新校验。
  */
-@EventBusSubscriber(modid = BDConstants.MODID)
+@Mod.EventBusSubscriber(modid = BDConstants.MODID)
 public class NetControlMenu extends BDBaseMenu
 {
     /**

@@ -1,42 +1,35 @@
 package com.wintercogs.beyonddimensions;
 
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.client.init.BDScreens;
 import com.wintercogs.beyonddimensions.client.init.BDSidePanels;
 import com.wintercogs.beyonddimensions.client.init.BDWorkbenches;
 import com.wintercogs.beyonddimensions.integration.IntegrationManager;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod(value = BDConstants.MODID, dist = Dist.CLIENT)
-public class BeyondDimensionsClient
+/**
+ * 只在客户端执行的初始化，由 {@link BeyondDimensions} 调用
+ */
+final class BeyondDimensionsClient
 {
-
-    public BeyondDimensionsClient(IEventBus modEventBus, ModContainer container)
+    private BeyondDimensionsClient()
     {
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        modEventBus.register(this);
+    }
+
+    static void init(BusGroup modEventBus)
+    {
+        FMLClientSetupEvent.getBus(modEventBus).addListener(BeyondDimensionsClient::onClientSetup);
         BDScreens.register(modEventBus);
         // 存储界面工作区里自带的工作台与右侧展开面板，附属注册的排在它们之后
         BDWorkbenches.register();
         BDSidePanels.register();
 
         // 分发集成模块
-        IntegrationManager.bootstrapClient(modEventBus, NeoForge.EVENT_BUS);
+        IntegrationManager.bootstrapClient(modEventBus);
     }
 
-    @SubscribeEvent
-    public void onClientSetup(FMLClientSetupEvent event)
+    private static void onClientSetup(FMLClientSetupEvent event)
     {
-        event.enqueueWork(() -> {
-            BeyondDimensions.LOGGER.info("Beyond Dimensions initialized (client)");
-        });
+        BeyondDimensions.LOGGER.info("Beyond Dimensions initialized (client)");
     }
 }

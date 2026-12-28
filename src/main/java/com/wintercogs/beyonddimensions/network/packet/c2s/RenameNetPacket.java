@@ -5,10 +5,9 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 import org.jetbrains.annotations.NotNull;
 
 public record RenameNetPacket(int netId, String customName) implements CustomPacketPayload
@@ -23,13 +22,9 @@ public record RenameNetPacket(int netId, String customName) implements CustomPac
             RenameNetPacket::new
     );
 
-    private void handleInClient(final IPayloadContext context)
+    private void handleInServer(final CustomPayloadEvent.Context context)
     {
-    }
-
-    private void handleInServer(final IPayloadContext context)
-    {
-        Player player = context.player();
+        Player player = context.getSender();
         DimensionsNet net = DimensionsNet.getNetFromId(netId);
         if (net == null || !net.isManager(player))
         {
@@ -39,22 +34,9 @@ public record RenameNetPacket(int netId, String customName) implements CustomPac
         net.setCustomName(customName);
     }
 
-    public static void handle(final RenameNetPacket packet, final IPayloadContext context)
+    public static void handle(final RenameNetPacket packet, final CustomPayloadEvent.Context context)
     {
-        if (packet == null)
-        {
-            return;
-        }
-
-        PacketFlow direction = context.flow();
-        if (direction == PacketFlow.CLIENTBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInClient(context));
-        }
-        else if (direction == PacketFlow.SERVERBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInServer(context));
-        }
+        context.enqueueWork(() -> packet.handleInServer(context));
     }
 
     @Override

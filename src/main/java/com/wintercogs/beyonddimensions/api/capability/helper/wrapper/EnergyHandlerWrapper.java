@@ -1,19 +1,18 @@
 package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 
-import com.wintercogs.beyonddimensions.api.longtype.EnergyType;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
+import com.wintercogs.beyonddimensions.api.longtype.EnergyType;
+import com.wintercogs.beyonddimensions.util.BDMath;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraftforge.energy.IEnergyStorage;
 
 public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
 {
-
-    private final EnergyHandler energyStorage;
+    private final IEnergyStorage energyStorage;
 
     public EnergyHandlerWrapper(Object energyStorage)
     {
-        this.energyStorage = (EnergyHandler) energyStorage;
+        this.energyStorage = (IEnergyStorage) energyStorage;
     }
 
     @Override
@@ -31,15 +30,13 @@ public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
     @Override
     public EnergyType getStackInSlot(int slot)
     {
-        if (slot != 0) return new EnergyType(0);
-        return new EnergyType(energyStorage.getAmountAsLong());
+        return new EnergyType(slot == 0 ? energyStorage.getEnergyStored() : 0);
     }
 
     @Override
     public long getCapacity(int slot)
     {
-        if (slot != 0) return 0L;
-        return energyStorage.getCapacityAsLong();
+        return slot == 0 ? energyStorage.getMaxEnergyStored() : 0L;
     }
 
     @Override
@@ -49,50 +46,30 @@ public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
     }
 
     @Override
-    public long insert(int slot, EnergyType stack, TransactionContext transaction)
-    {
-        if (slot != 0 || stack == null) return stack == null ? 0L : Math.max(0L, stack.getStackCount());
-
-        long amount = Math.max(0L, stack.getStackCount());
-        if (amount == 0L) return 0L;
-
-        int insertAmount = (int) Math.min(amount, Integer.MAX_VALUE);
-        int accepted = energyStorage.insert(insertAmount, transaction);
-        return Math.max(0L, amount - accepted);
-    }
-
-    @Override
-    public long insert(EnergyType stack, TransactionContext transaction)
+    public long insert(int slot, EnergyType stack, boolean sim)
     {
         if (stack == null) return 0L;
-
-        long amount = Math.max(0L, stack.getStackCount());
-        if (amount == 0L) return 0L;
-
-        int insertAmount = (int) Math.min(amount, Integer.MAX_VALUE);
-        int accepted = energyStorage.insert(insertAmount, transaction);
-        return Math.max(0L, amount - accepted);
+        return slot == 0 ? insert(stack, sim) : Math.max(0L, stack.getStackCount());
     }
 
     @Override
-    public long extract(int slot, long amount, TransactionContext transaction)
+    public long insert(EnergyType stack, boolean sim)
+    {
+        long amount = stack == null ? 0L : Math.max(0L, stack.getStackCount());
+        if (amount == 0L) return 0L;
+        return Math.max(0L, amount - energyStorage.receiveEnergy(BDMath.clampLongToInt(amount), sim));
+    }
+
+    @Override
+    public long extract(int slot, long amount, boolean sim)
     {
         if (slot != 0 || amount <= 0L) return 0L;
-
-        int extractAmount = (amount > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) amount;
-        if (extractAmount < 0) extractAmount = 0;
-        int extracted = energyStorage.extract(extractAmount, transaction);
-        return Math.max(0L, extracted);
+        return Math.max(0L, energyStorage.extractEnergy(BDMath.clampLongToInt(amount), sim));
     }
 
     @Override
-    public long extract(EnergyType stack, TransactionContext transaction)
+    public long extract(EnergyType stack, boolean sim)
     {
-        if (stack == null) return 0L;
-
-        int extractAmount = (stack.getStackCount() > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) stack.getStackCount();
-        if (extractAmount < 0) extractAmount = 0;
-        int extracted = energyStorage.extract(extractAmount, transaction);
-        return Math.max(0L, extracted);
+        return stack == null ? 0L : extract(0, stack.getStackCount(), sim);
     }
 }

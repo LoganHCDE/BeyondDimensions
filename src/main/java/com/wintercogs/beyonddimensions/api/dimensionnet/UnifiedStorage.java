@@ -1,6 +1,5 @@
 package com.wintercogs.beyonddimensions.api.dimensionnet;
 
-import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.rule.UnifiedStorageRules;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.UnorderedStackHandlerRemoveZero;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
@@ -8,15 +7,10 @@ import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import net.minecraft.tags.TagKey;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
-import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
@@ -131,7 +125,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             return new KeyAmount(key, amount);
         }
         if (!simulate)
-            transaction.commit(journal::runEffect);
+            transaction.commit(Runnable::run);
         return new KeyAmount(key, amount - accepted);
     }
 
@@ -175,7 +169,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             return new KeyAmount(target, 0L);
         }
         if (!simulate)
-            transaction.commit(journal::runEffect);
+            transaction.commit(Runnable::run);
         return new KeyAmount(target, delivered);
     }
 
@@ -215,142 +209,15 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return extract(key.get(), amount, simulate, false);
     }
 
-    /* ---------- NeoForge 事务 ---------- */
-
-    // 所有能力共用这一份日志：几个能力在同一事务里改动同一个网络时，才能按正确的顺序撤销
-    private final Journal journal = new Journal();
-
-    /**
-     * 在 NeoForge 事务里存入，规则照常生效；事务回滚时撤销全部变化，规则的效果推迟到最外层事务提交
-     *
-     * @return 接收的数量
-     */
-    public long insert(IStackKey<?> key, long amount, TransactionContext transaction)
-    {
-        return journal.record(transaction, () -> amount - insert(key, amount, false).amount());
-    }
-
-    /**
-     * 在 NeoForge 事务里取出，见 {@link #insert(IStackKey, long, TransactionContext)}
-     *
-     * @return 取出的数量
-     */
-    public long extract(IStackKey<?> key, long amount, TransactionContext transaction)
-    {
-        return journal.record(transaction, () -> extract(key, amount, false, false).amount());
-    }
-
-    private record Change(EntryState before, long amount)
-    {
-    }
-
-    /**
-     * 日志在某一时刻的长度，回滚时退回到这里
-     */
-    private record Mark(int changes, int effects)
-    {
-    }
-
-    /**
-     * 只记下改动过的资源，与网络的大小无关
-     */
-    private final class Journal extends SnapshotJournal<Mark>
-    {
-        private final List<Change> changes = new ArrayList<>();
-        private final List<Runnable> effects = new ArrayList<>();
-        private boolean recording;
-
-        long record(TransactionContext transaction, LongSupplier operation)
-        {
-            updateSnapshots(transaction);
-            boolean outer = recording;
-            recording = true;
-            try
-            {
-                return operation.getAsLong();
-            }
-            finally
-            {
-                recording = outer;
-            }
-        }
-
-        void runEffect(Runnable effect)
-        {
-            if (recording)
-                effects.add(effect);
-            else
-                effect.run();
-        }
-
-        @Override
-        protected Mark createSnapshot()
-        {
-            return new Mark(changes.size(), effects.size());
-        }
-
-        @Override
-        protected void revertToSnapshot(Mark mark)
-        {
-            while (changes.size() > mark.changes())
-            {
-                Change change = changes.removeLast();
-                revertEntry(change.before(), change.amount());
-            }
-            while (effects.size() > mark.effects())
-                effects.removeLast();
-        }
-
-        @Override
-        protected void onRootCommit(Mark original)
-        {
-            // 效果可能又开启新的事务，先清空日志再运行
-            List<Runnable> pending = List.copyOf(effects);
-            changes.clear();
-            effects.clear();
-            for (Runnable effect : pending)
-            {
-                try
-                {
-                    effect.run();
-                }
-                catch (RuntimeException e)
-                {
-                    // 改动已经提交，一个监听者出错不能让其余的收不到通知
-                    BeyondDimensions.LOGGER.error("A listener failed after a storage transaction was committed", e);
-                }
-            }
-        }
-    }
-
-    // 事务里的改动可能撤销，保存标记与变更通知都等最外层事务提交再发出
-    @Override
-    protected void onContentChanged(IStackKey<?> type, long size, boolean insert)
-    {
-        journal.runEffect(() -> super.onContentChanged(type, size, insert));
-    }
-
-    // 资源进出存储都经过这两个方法，事务期间在这里记下改动
+    // 不经过规则进出存储
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
-        if (simulate || !journal.recording)
-            return super.insert(key, amount, simulate);
-        EntryState before = captureEntry(key);
-        KeyAmount left = super.insert(key, amount, false);
-        if (left.amount() < amount)
-            journal.changes.add(new Change(before, amount - left.amount()));
-        return left;
+        return super.insert(key, amount, simulate);
     }
 
     private @NotNull KeyAmount extractDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
-        if (simulate || !journal.recording)
-            return super.extract(key, amount, simulate, false);
-        EntryState before = captureEntry(key);
-        KeyAmount taken = super.extract(key, amount, false, false);
-        if (taken.amount() > 0L)
-            journal.changes.add(new Change(before, -taken.amount()));
-        return taken;
+        return super.extract(key, amount, simulate, false);
     }
 
     /* ---------- 供事务使用 ---------- */

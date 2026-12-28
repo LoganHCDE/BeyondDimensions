@@ -38,7 +38,7 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
     private val markSlot = menu.flagSlotIds().single()
     private val playerSlots = menu.playerSlotIds()
     private val text = StockEmitterText(title.string)
-    private val emitSetting = BDRegistries.MACHINE_SETTINGS.getKey(BDMachineSettings.EMIT.get())
+    private val emitSetting = BDRegistries.MACHINE_SETTINGS.get().getKey(BDMachineSettings.EMIT.get())
     private val editable = !inventory.player.isSpectator
     private val settingsCache = MachineSettingsCache()
 

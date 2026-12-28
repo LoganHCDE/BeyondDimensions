@@ -1,11 +1,12 @@
 package com.wintercogs.beyonddimensions.api.event.dimensionnet;
 
+import net.minecraftforge.eventbus.api.event.MutableEvent;
+import net.minecraftforge.eventbus.api.bus.EventBus;
 import com.wintercogs.beyonddimensions.common.block.NetedBlock;
 import com.wintercogs.beyonddimensions.common.block.entity.NetedBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -15,7 +16,7 @@ import java.util.Objects;
  * <p>
  * 事件仅在服务端派发。方块被替换或破坏时，会在方块实体被移除前派发解绑事件。
  */
-public abstract class NetedBlockEvent extends Event
+public abstract class NetedBlockEvent extends MutableEvent
 {
     private final int netId;
     private final @NotNull ServerLevel level;
@@ -71,6 +72,8 @@ public abstract class NetedBlockEvent extends Event
      */
     public static final class Bound extends NetedBlockEvent
     {
+        public static final EventBus<Bound> BUS = EventBus.create(Bound.class);
+
         public Bound(int netId, @NotNull ServerLevel level,
                      @NotNull BlockPos pos, @NotNull BlockState blockState,
                      @NotNull NetedBlock block, @NotNull NetedBlockEntity blockEntity)
@@ -84,6 +87,8 @@ public abstract class NetedBlockEvent extends Event
      */
     public static final class Unbound extends NetedBlockEvent
     {
+        public static final EventBus<Unbound> BUS = EventBus.create(Unbound.class);
+
         public Unbound(int netId, @NotNull ServerLevel level,
                        @NotNull BlockPos pos, @NotNull BlockState blockState,
                        @NotNull NetedBlock block, @NotNull NetedBlockEntity blockEntity)

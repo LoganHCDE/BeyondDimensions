@@ -19,7 +19,6 @@ import com.wintercogs.beyonddimensions.common.machine.MachineSides;
 import com.wintercogs.beyonddimensions.common.machine.setting.FilterMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.FuzzyMode;
 import com.wintercogs.beyonddimensions.common.menu.NetPumpMenu;
-import com.wintercogs.beyonddimensions.util.NeighborCapabilityListener;
 import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import net.minecraft.core.BlockPos;
@@ -28,7 +27,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -44,13 +42,9 @@ import java.util.function.Function;
 
 public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuProvider
 {
-    // 存储相邻方块的能力
+    // 本次工作时相邻方块的能力
     // 按照 typedId -> 堆叠处理器 的结构存储，使用Multimap，因为一个typedId可以对应多个处理器
-    private final Multimap<Identifier, Object> handlerCache = ArrayListMultimap.create();
-    private boolean needsCapabilityUpdate = true;
-    // 世界只弱引用它，由方块实体持有
-    private @Nullable NeighborCapabilityListener neighborListener;
-    private final Direction[] directions = Direction.values();
+    private final Multimap<Identifier, Object> handlers = ArrayListMultimap.create();
 
     private static final int capacity = 36;
     private final StackHandler filterSlots = new StackHandler(capacity)
@@ -115,11 +109,10 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
     @Override
     public void workStart()
     {
-        if (level == null || !needsCapabilityUpdate) return;
+        handlers.clear();
+        if (level == null) return;
 
-        handlerCache.clear();
-
-        for (Direction dir : directions)
+        for (Direction dir : Direction.values())
         {
             // 只从输入的面抽取
             if (!MachineSides.mode(this, dir).allowsInput())
@@ -128,27 +121,16 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
             BlockEntity neighbor = level.getBlockEntity(targetPos);
             if (neighbor != null && !(neighbor instanceof NetedBlockEntity))
             {
-
-                CapabilityHelper.BlockCapabilityMap.forEach(
-                        (resourceLocation, cap) -> {
-                            Object handler = level.getCapability(cap, targetPos, dir.getOpposite());
-                            if (handler != null)
-                            {
-                                handlerCache.put(resourceLocation, handler);
-                            }
-                        }
-                );
-
+                CapabilityHelper.BlockCapabilityMap.forEach((typeId, cap) ->
+                        neighbor.getCapability(cap, dir.getOpposite()).ifPresent(handler -> handlers.put(typeId, handler)));
             }
         }
-
-        needsCapabilityUpdate = false;
     }
 
     @Override
     public void workContent()
     {
-        handlerCache.forEach(
+        handlers.forEach(
                 (typeId, handler) -> {
                     Function handlerGetter = StackHandlerWrapperHelper.stackWrappers.get(typeId);
 
@@ -186,39 +168,11 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
         return filterMode().passes(filterSlots.getStorage(), otherStack, fuzzy);
     }
 
-    public void setNeedsCapabilityUpdate()
-    {
-        needsCapabilityUpdate = true;
-    }
-
-    @Override
-    protected void onSettingsChanged()
-    {
-        super.onSettingsChanged();
-        setNeedsCapabilityUpdate();
-    }
-
-    @Override
-    public void invalidateCapabilities()
-    {
-        super.invalidateCapabilities();
-        setNeedsCapabilityUpdate();
-    }
-
     @Override
     protected void loadAdditional(@NotNull ValueInput input)
     {
         super.loadAdditional(input);
         filterSlots.deserializeNBT(input.lookup(), BDSaveData.storage(input, "filter_slots"));
-    }
-
-    @Override
-    public void onLoad()
-    {
-        super.onLoad();
-        setNeedsCapabilityUpdate();
-        if (level instanceof ServerLevel serverLevel)
-            neighborListener = NeighborCapabilityListener.register(serverLevel, this, this::setNeedsCapabilityUpdate);
     }
 
     @Override

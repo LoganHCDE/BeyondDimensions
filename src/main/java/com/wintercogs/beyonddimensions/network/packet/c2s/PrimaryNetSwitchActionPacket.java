@@ -9,10 +9,9 @@ import net.minecraft.network.Utf8String;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -45,13 +44,9 @@ public record PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction action,
             PrimaryNetSwitchActionPacket::new
     );
 
-    private void handleInClient(final IPayloadContext context)
+    private void handleInServer(final CustomPayloadEvent.Context context)
     {
-    }
-
-    private void handleInServer(final IPayloadContext context)
-    {
-        Player player = context.player();
+        Player player = context.getSender();
         switch (action)
         {
             case CYCLE_NEXT -> handleCycle(player);
@@ -136,22 +131,9 @@ public record PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction action,
         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.primary_net.switch.cleared"));
     }
 
-    public static void handle(final PrimaryNetSwitchActionPacket packet, final IPayloadContext context)
+    public static void handle(final PrimaryNetSwitchActionPacket packet, final CustomPayloadEvent.Context context)
     {
-        if (packet == null)
-        {
-            return;
-        }
-
-        PacketFlow direction = context.flow();
-        if (direction == PacketFlow.CLIENTBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInClient(context));
-        }
-        else if (direction == PacketFlow.SERVERBOUND)
-        {
-            context.enqueueWork(() -> packet.handleInServer(context));
-        }
+        context.enqueueWork(() -> packet.handleInServer(context));
     }
 
     @Override

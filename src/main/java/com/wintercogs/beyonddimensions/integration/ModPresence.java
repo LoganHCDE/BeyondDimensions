@@ -1,6 +1,6 @@
 package com.wintercogs.beyonddimensions.integration;
 
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 public final class ModPresence
 {
@@ -21,6 +21,6 @@ public final class ModPresence
      */
     public static boolean isRawLoaded(String modId)
     {
-        return ModList.get().isLoaded(modId);
+        return ModList.isLoaded(modId);
     }
 }

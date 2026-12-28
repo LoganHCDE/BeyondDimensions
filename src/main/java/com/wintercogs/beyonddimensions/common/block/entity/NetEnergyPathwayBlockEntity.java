@@ -1,5 +1,10 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.EmptyEnergyStorage;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.capabilities.Capability;
 import com.wintercogs.beyonddimensions.api.capability.helper.unordered.EnergyUnifiedStorageHandler;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
@@ -21,11 +26,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.transfer.energy.EmptyEnergyHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,25 +39,21 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
         super(BDBlockEntities.NET_ENERGY_PATHWAY_BLOCK_ENTITY.get(), pos, blockState);
     }
 
-    // 能力注册
-    public static void registerCapability(RegisterCapabilitiesEvent event)
+    @Override
+    protected @Nullable Object createHandler(Capability<?> type, @Nullable Direction side)
     {
-        event.registerBlockEntity(
-                Capabilities.Energy.BLOCK,
-                BDBlockEntities.NET_ENERGY_PATHWAY_BLOCK_ENTITY.get(),
-                (be, side) -> be.energyFor(side)
-        );
+        return type == ForgeCapabilities.ENERGY ? energyFor(side) : null;
     }
 
     // 按面限制存取，禁用的面没有能力。开启主动弹出后，会被推送的面不再接收：推出去的能量不能从同一面流回网络
-    private @Nullable EnergyHandler energyFor(@Nullable Direction side)
+    private @Nullable IEnergyStorage energyFor(@Nullable Direction side)
     {
         SideMode mode = MachineSides.mode(this, side);
         if (mode == SideMode.NONE)
             return null;
         DimensionsNet net = getNetId() < 0 ? null : getNet();
         if (net == null)
-            return EmptyEnergyHandler.INSTANCE;
+            return EmptyEnergyStorage.INSTANCE;
         boolean receives = mode.allowsInput() && !(mode.allowsOutput() && getPopMode() == PopMode.OPEN);
         return new EnergyUnifiedStorageHandler(net.getUnifiedStorage(), receives, mode.allowsOutput());
     }
@@ -83,8 +79,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
     protected void onSettingsChanged()
     {
         super.onSettingsChanged();
-        if (level != null)
-            level.invalidateCapabilities(worldPosition);
+        invalidateCapabilities();
     }
 
     @Override
@@ -110,15 +105,9 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
     }
 
     // 向 target 送入能量，返回它接收的数量
-    private static int send(EnergyHandler target, long amount, boolean simulate)
+    private static int send(IEnergyStorage target, long amount, boolean simulate)
     {
-        try (Transaction transaction = Transaction.openRoot())
-        {
-            int accepted = target.insert(BDMath.clampLongToInt(amount), transaction);
-            if (!simulate)
-                transaction.commit();
-            return accepted;
-        }
+        return target.receiveEnergy(BDMath.clampLongToInt(amount), simulate);
     }
 
     private void popEnergy()
@@ -140,7 +129,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
             BlockEntity neighbor = level.getBlockEntity(targetPos);
             if (neighbor != null && !(neighbor instanceof NetedBlockEntity))
             {
-                EnergyHandler otherStorage = level.getCapability(Capabilities.Energy.BLOCK, targetPos, dir.getOpposite());
+                IEnergyStorage otherStorage = CapabilityHelper.find(level, targetPos, ForgeCapabilities.ENERGY, dir.getOpposite());
                 if (otherStorage != null)
                 {
                     // 先模拟网络能给多少、对方能收多少，再只取出收得下的能量

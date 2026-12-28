@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.common.CommonHooks;
+import net.minecraftforge.common.ForgeHooks;
 import org.jetbrains.annotations.NotNull;
 
 public class AutoRefillResultSlot extends ResultSlot
@@ -48,9 +48,9 @@ public class AutoRefillResultSlot extends ResultSlot
         int gridStartX = positionedInput.left();
         int gridStartY = positionedInput.top();
 
-        CommonHooks.setCraftingPlayer(player);
+        ForgeHooks.setCraftingPlayer(player);
         NonNullList<ItemStack> remainingItems = crafting.remainingItems(recipe, craftingGrid);
-        CommonHooks.setCraftingPlayer(null);
+        ForgeHooks.setCraftingPlayer(null);
 
         crafting.consumeIngredients(() -> consumeIngredients(player, craftingGrid, gridStartX, gridStartY, remainingItems));
     }

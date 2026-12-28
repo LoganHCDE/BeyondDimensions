@@ -42,9 +42,9 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
 
         if (!level.isClientSide())
         {
-            if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+            if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0)
             {
-                DimensionsNet net = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
+                DimensionsNet net = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1));
                 if (net != null)
                 {
                     contextMap.put(player, new MenuTriggerContext(usedHand, itemstack));
@@ -78,24 +78,18 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
             ctx = new MenuTriggerContext(player.getUsedItemHand(), player.getItemInHand(player.getUsedItemHand()));
         }
         // 验证物品是否仍是有效的NetTerminalItem
-        if (ctx.stack.getItem() != this || !ctx.stack.has(BDDataComponents.NET_ID_DATA))
+        if (ctx.stack.getItem() != this || !ctx.stack.has(BDDataComponents.NET_ID_DATA.get()))
         {
             return null;
         }
         // 使用上下文中的物品栈
-        DimensionsNet net = DimensionsNet.getNetFromId(ctx.stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
+        DimensionsNet net = DimensionsNet.getNetFromId(ctx.stack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1));
         if (net == null) return null;
         // 旧版本的终端物品带着合成格的物品，先还给玩家
-        ItemStackContents legacy = ctx.stack.remove(BDDataComponents.CRAFT_SLOTS);
+        ItemStackContents legacy = ctx.stack.remove(BDDataComponents.CRAFT_SLOTS.get());
         if (legacy != null)
             DimensionsNetTerminalMenu.returnLegacyCraftItems(player, net.getUnifiedStorage(), legacy.contents());
         return new DimensionsNetTerminalMenu(containerId, inventory, net.getUnifiedStorage(), ctx.stack, null);
-    }
-
-    @Override
-    public boolean shouldTriggerClientSideContainerClosingOnOpen()
-    {
-        return MenuProvider.super.shouldTriggerClientSideContainerClosingOnOpen();
     }
 
     // 创建一个内部类来存储触发时的上下文

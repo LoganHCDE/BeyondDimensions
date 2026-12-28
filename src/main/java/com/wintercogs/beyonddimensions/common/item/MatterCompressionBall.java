@@ -47,7 +47,7 @@ public class MatterCompressionBall extends Item
         if (key instanceof ItemStackKey item && isBall(key))
             return item.copyStackWithCount(amount);
         ItemStack ball = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
-        ball.set(BDDataComponents.ISTACK_SLOTS, List.of(new KeyAmount(key, amount)));
+        ball.set(BDDataComponents.ISTACK_SLOTS.get(), List.of(new KeyAmount(key, amount)));
         return ball;
     }
 
@@ -91,7 +91,7 @@ public class MatterCompressionBall extends Item
     {
         if (limit <= 0 || !isBall(key))
             return 0;
-        List<KeyAmount> entries = ((ItemStackKey) key).getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS, List.of());
+        List<KeyAmount> entries = ((ItemStackKey) key).getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), List.of());
         int inner = 0;
         for (KeyAmount entry : entries)
         {
@@ -104,7 +104,7 @@ public class MatterCompressionBall extends Item
     // 递归地收集物质球内容
     private static void collectContents(ItemStackKey ball, long count, Map<IStackKey<?>, Long> out)
     {
-        List<KeyAmount> entries = ball.getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS, List.of());
+        List<KeyAmount> entries = ball.getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), List.of());
         for (KeyAmount entry : entries)
         {
             if (entry == null || entry.isEmpty())
@@ -121,7 +121,7 @@ public class MatterCompressionBall extends Item
     public @NotNull InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
         ItemStack ballStack = player.getItemInHand(usedHand);
-        List<KeyAmount> contents = ballStack.getOrDefault(BDDataComponents.ISTACK_SLOTS, List.of());
+        List<KeyAmount> contents = ballStack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), List.of());
         if (contents.isEmpty())
         {
             return InteractionResult.PASS;
@@ -173,7 +173,7 @@ public class MatterCompressionBall extends Item
                 }
                 else
                 {
-                    ballStack.set(BDDataComponents.ISTACK_SLOTS, remainingContents);
+                    ballStack.set(BDDataComponents.ISTACK_SLOTS.get(), remainingContents);
                 }
             }
         }

@@ -1,12 +1,11 @@
 package com.wintercogs.beyonddimensions.integration;
 
+import net.minecraftforge.data.loading.DatagenModLoader;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.data.loading.DatagenModLoader;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,8 +20,6 @@ import java.util.*;
  * <p>
  * 仅依赖 FMLPaths 与 NightConfig，可在 Mixin 插件与 {@code @Mod} 构造期安全读取，
  * 并在整个游戏进程生命周期内冻结快照，确保配置改动统一在下次重启游戏时生效。
- * 移植到 1.20.1 Forge 时，只需将 {@code FMLPaths} / {@code FMLLoader} 导入换为
- * {@code net.minecraftforge.fml.loading.*} 即可复用全部逻辑。
  * </p>
  */
 public final class IntegrationSwitches

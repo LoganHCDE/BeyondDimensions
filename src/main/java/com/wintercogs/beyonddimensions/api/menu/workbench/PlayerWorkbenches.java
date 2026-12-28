@@ -1,6 +1,6 @@
 package com.wintercogs.beyonddimensions.api.menu.workbench;
 
-import com.wintercogs.beyonddimensions.common.init.BDAttachments;
+import com.wintercogs.beyonddimensions.common.init.BDCapabilities;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import net.minecraft.core.NonNullList;
@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.util.ValueIOSerializable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -21,7 +20,7 @@ import java.util.Map;
  * 物品只在这里，不在客户端，也不在方块或终端物品上。
  * 有槽位的工作台把要保留的物品放在 {@link #items} 里；关闭界面时 {@link #keep()} 为 false 就按 {@link #returnToStorage()} 退回
  */
-public final class PlayerWorkbenches implements ValueIOSerializable
+public final class PlayerWorkbenches
 {
     private static final String WORKBENCHES = "workbenches";
     private static final String DATA_VERSION = "data_version";
@@ -29,10 +28,11 @@ public final class PlayerWorkbenches implements ValueIOSerializable
     private final Map<Identifier, NonNullList<ItemStack>> items = new LinkedHashMap<>();
     private boolean keep;
     private boolean returnToStorage;
+    private boolean loaded;
 
     public static PlayerWorkbenches of(Player player)
     {
-        return player.getData(BDAttachments.WORKBENCHES);
+        return BDCapabilities.workbenches(player);
     }
 
     /**
@@ -77,7 +77,24 @@ public final class PlayerWorkbenches implements ValueIOSerializable
         this.keep = keep;
     }
 
-    @Override
+    /**
+     * 已经从存档读过
+     */
+    public boolean loaded()
+    {
+        return loaded;
+    }
+
+    /**
+     * 死亡或换维度后玩家换成新的实体，把旧实体的数据转过来
+     */
+    public void copyFrom(PlayerWorkbenches other)
+    {
+        items.clear();
+        items.putAll(other.items);
+        setPreference(other.returnToStorage, other.keep);
+    }
+
     public void serialize(@NotNull ValueOutput output)
     {
         ValueOutput workbenches = output.child(WORKBENCHES);
@@ -93,9 +110,9 @@ public final class PlayerWorkbenches implements ValueIOSerializable
         output.putBoolean("return_to_storage", returnToStorage);
     }
 
-    @Override
     public void deserialize(@NotNull ValueInput input)
     {
+        loaded = true;
         items.clear();
         ValueInput workbenches = input.childOrEmpty(WORKBENCHES);
         int version = input.getIntOr(DATA_VERSION, LegacyItemData.unrecordedVersion());

@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -23,7 +22,7 @@ public class NetedItem extends Item
 {
     public NetedItem(Properties properties)
     {
-        super(properties.component(BDDataComponents.NET_ID_DATA, -1));
+        super(properties.component(BDDataComponents.NET_ID_DATA.get(), -1));
     }
 
     public static final Logger LOGGER = LogUtils.getLogger();
@@ -70,7 +69,7 @@ public class NetedItem extends Item
 
     public static @Nullable DimensionsNet getNet(ItemStack stack)
     {
-        int netId = stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1);
+        int netId = stack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1);
         if (netId >= 0)
         {
             return DimensionsNet.getNetFromId(netId);
@@ -84,7 +83,7 @@ public class NetedItem extends Item
         if (itemstack.getItem() instanceof NetedItem item)
         {
             Level level = player.level();
-            int netId = itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1);
+            int netId = itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1);
             if (netId >= 0)
             {
                 DimensionsNet itemNet = DimensionsNet.getNetFromId(netId);
@@ -94,10 +93,10 @@ public class NetedItem extends Item
                     return false;
                 }
 
-                itemstack.set(BDDataComponents.NET_ID_DATA, -1);
+                itemstack.set(BDDataComponents.NET_ID_DATA.get(), -1);
                 if (player instanceof ServerPlayer serverPlayer)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedItemEvent.Unbound(netId, serverPlayer, itemstack, item));
+                    NetedItemEvent.Unbound.BUS.post(new NetedItemEvent.Unbound(netId, serverPlayer, itemstack, item));
                 }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_unbound", netId));
@@ -107,10 +106,10 @@ public class NetedItem extends Item
             DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);
             if (playerNet != null && item.validToReWrite(playerNet, player))
             {
-                itemstack.set(BDDataComponents.NET_ID_DATA, playerNet.getId());
+                itemstack.set(BDDataComponents.NET_ID_DATA.get(), playerNet.getId());
                 if (player instanceof ServerPlayer serverPlayer)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
+                    NetedItemEvent.Bound.BUS.post(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
                 }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_bound", playerNet.getId()));

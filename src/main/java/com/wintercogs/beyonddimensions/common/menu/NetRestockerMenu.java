@@ -43,7 +43,7 @@ public class NetRestockerMenu extends BDBaseMenu implements MachineMenu
         {
             super.onChange();
             if (!player.level().isClientSide() && initialized)
-                menuStack.set(BDDataComponents.ISTACK_SLOTS, new ArrayList<>(storage.getStorage()));
+                menuStack.set(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>(storage.getStorage()));
         }
     };
     private boolean initialized;
@@ -100,7 +100,7 @@ public class NetRestockerMenu extends BDBaseMenu implements MachineMenu
         initialized = false;
         if (!playerInventory.player.level().isClientSide())
         {
-            List<KeyAmount> stacks = menuStack.getOrDefault(BDDataComponents.ISTACK_SLOTS, new ArrayList<>());
+            List<KeyAmount> stacks = menuStack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>());
             for (int i = 0; i < stacks.size(); i++)
             {
                 storage.insert(i, stacks.get(i).key(), stacks.get(i).amount(), false);

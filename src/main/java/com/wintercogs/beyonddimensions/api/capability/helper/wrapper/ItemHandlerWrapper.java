@@ -3,18 +3,21 @@ package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jetbrains.annotations.NotNull;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public class ItemHandlerWrapper implements IStackHandlerWrapper<ItemStack>
 {
-    private final ResourceHandler<@NotNull ItemResource> itemHandler;
+    private final IItemHandler itemHandler;
 
     public ItemHandlerWrapper(Object itemHandler)
     {
-        this.itemHandler = (ResourceHandler<ItemResource>) itemHandler;
+        this.itemHandler = (IItemHandler) itemHandler;
+    }
+
+    private boolean inRange(int slot)
+    {
+        return slot >= 0 && slot < itemHandler.getSlots();
     }
 
     @Override
@@ -26,81 +29,63 @@ public class ItemHandlerWrapper implements IStackHandlerWrapper<ItemStack>
     @Override
     public int getSlots()
     {
-        return Math.max(0, itemHandler.size());
+        return Math.max(0, itemHandler.getSlots());
     }
 
     @Override
     public ItemStack getStackInSlot(int slot)
     {
-        if (slot < 0 || slot >= getSlots()) return ItemStack.EMPTY;
-
-        ItemResource resource = itemHandler.getResource(slot);
-        int amount = itemHandler.getAmountAsInt(slot);
-        return resource.toStack(amount);
+        return inRange(slot) ? itemHandler.getStackInSlot(slot) : ItemStack.EMPTY;
     }
 
     @Override
     public long getCapacity(int slot)
     {
-        if (slot < 0 || slot >= getSlots()) return 0L;
-        return Math.max(0L, itemHandler.getCapacityAsLong(slot, itemHandler.getResource(slot)));
+        return inRange(slot) ? Math.max(0L, itemHandler.getSlotLimit(slot)) : 0L;
     }
 
     @Override
     public boolean isStackValid(int slot, ItemStack stack)
     {
-        if (slot < 0 || slot >= getSlots() || stack == null || stack.isEmpty()) return false;
-        return itemHandler.isValid(slot, ItemResource.of(stack));
+        return stack != null && !stack.isEmpty() && inRange(slot) && itemHandler.isItemValid(slot, stack);
     }
 
     @Override
-    public long insert(int slot, ItemStack stack, TransactionContext transaction)
+    public long insert(int slot, ItemStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
         // 槽位可能刚刚消失：什么都没有放入，全部退回
-        if (slot < 0 || slot >= getSlots()) return stack.getCount();
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int inserted = itemHandler.insert(slot, ItemResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
+        if (!inRange(slot)) return stack.getCount();
+        return itemHandler.insertItem(slot, stack, sim).getCount();
     }
 
+    /**
+     * 先并入已有的同种物品，再使用空槽位
+     */
     @Override
-    public long insert(ItemStack stack, TransactionContext transaction)
+    public long insert(ItemStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int inserted = itemHandler.insert(ItemResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
+        return ItemHandlerHelper.insertItemStacked(itemHandler, stack, sim).getCount();
     }
 
     @Override
-    public long extract(int slot, long amount, TransactionContext transaction)
+    public long extract(int slot, long amount, boolean sim)
     {
-        if (slot < 0 || slot >= getSlots() || amount <= 0L) return 0L;
-
-        ItemResource resource = itemHandler.getResource(slot);
-        if (resource.isEmpty()) return 0L;
-
-        int request = (int) Math.min(amount, Integer.MAX_VALUE);
-        int extracted = itemHandler.extract(slot, resource, request, transaction);
-        return Math.max(0L, extracted);
+        if (!inRange(slot) || amount <= 0L) return 0L;
+        return itemHandler.extractItem(slot, (int) Math.min(amount, Integer.MAX_VALUE), sim).getCount();
     }
 
     @Override
-    public long extract(ItemStack stack, TransactionContext transaction)
+    public long extract(ItemStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int extracted = itemHandler.extract(ItemResource.of(stack), request, transaction);
-        return Math.max(0L, extracted);
+        int left = stack.getCount();
+        for (int slot = 0; slot < getSlots() && left > 0; slot++)
+        {
+            if (ItemStack.isSameItemSameComponents(itemHandler.getStackInSlot(slot), stack))
+                left -= itemHandler.extractItem(slot, left, sim).getCount();
+        }
+        return stack.getCount() - left;
     }
 }

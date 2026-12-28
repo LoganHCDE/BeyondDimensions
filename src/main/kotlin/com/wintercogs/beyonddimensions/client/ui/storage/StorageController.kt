@@ -15,7 +15,6 @@ import com.wintercogs.beyonddimensions.common.menu.widget.ClientNetStorageSearch
 import com.wintercogs.beyonddimensions.common.menu.widget.StorageSort
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedStackTypedSlot
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime
-import com.wintercogs.beyonddimensions.integration.RecipeViewerSearch
 import com.wintercogs.beyonddimensions.network.packet.c2s.OpenPrimaryNetSwitcherPacket
 import com.wintercogs.beyonddimensions.util.UIDataHelper
 import dev.compixel.forge.item.ItemIcon
@@ -23,7 +22,7 @@ import net.minecraft.util.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
-import net.neoforged.neoforge.client.network.ClientPacketDistributor
+import com.wintercogs.beyonddimensions.common.init.BDPackets
 
 /** 一个分类标签在界面上的样子：名称与图标 */
 data class CategoryTab(val name: String, val icon: ItemIcon?)
@@ -183,9 +182,6 @@ class StorageController(
     val keepSearch: Boolean
         get() = ClientConfigRuntime.storageKeepSearch
 
-    val syncSearch: Boolean
-        get() = ClientConfigRuntime.recipeViewerSyncSearch
-
     /** 关闭界面后保留工作台里的物品 */
     val keepCrafting: Boolean
         get() = ClientConfigRuntime.craftingKeepGrid
@@ -202,10 +198,7 @@ class StorageController(
     val workbenchShown: Boolean
         get() = fittedShown
 
-    fun search(text: String) {
-        applySearch(text)
-        if (ClientConfigRuntime.recipeViewerSyncSearch) RecipeViewerSearch.set(text)
-    }
+    fun search(text: String) = applySearch(text)
 
     fun scrollBy(rows: Int) = scrollTo(menu.lineData + rows)
 
@@ -363,13 +356,6 @@ class StorageController(
         Config.INSTANCE.clientConfig.STORAGE_KEEP_SEARCH.save()
     }
 
-    fun setSyncSearch(enabled: Boolean) {
-        ClientConfigRuntime.recipeViewerSyncSearch = enabled
-        Config.INSTANCE.clientConfig.RECIPE_VIEWER_SYNC_SEARCH.set(enabled)
-        Config.INSTANCE.clientConfig.RECIPE_VIEWER_SYNC_SEARCH.save()
-        if (enabled) RecipeViewerSearch.set(lastSearch)
-    }
-
     fun setRightClickMenu(enabled: Boolean) {
         ClientConfigRuntime.storageRightClickMenu = enabled
         Config.INSTANCE.clientConfig.STORAGE_RIGHT_CLICK_MENU.set(enabled)
@@ -384,7 +370,7 @@ class StorageController(
 
     fun openSwitcher() {
         saveTransferContext()
-        ClientPacketDistributor.sendToServer(OpenPrimaryNetSwitcherPacket())
+        BDPackets.sendToServer(OpenPrimaryNetSwitcherPacket())
     }
 
     fun setKeepCrafting(enabled: Boolean) {
@@ -458,12 +444,6 @@ class StorageController(
         menu.updateViewerStorage(false)
     }
 
-    /** 配方查看器的搜索框被修改时，同步到本界面 */
-    private fun followViewerSearch() {
-        val viewer = RecipeViewerSearch.get() ?: return
-        if (viewer != lastSearch) applySearch(viewer)
-    }
-
     /** 存储格子的右键菜单：配置开启时，空手右键有资源的格子会打开它；返回是否打开了 */
     fun openSlotMenu(slotId: Int): Boolean {
         if (!ClientConfigRuntime.storageRightClickMenu) return false
@@ -528,7 +508,7 @@ class StorageController(
         val patch =
             when (key) {
                 is ItemStackKey -> key.readOnlyStack.componentsPatch
-                is FluidStackKey -> key.readOnlyStack.componentsPatch
+                is FluidStackKey -> key.componentsPatch()
                 else -> null
             }
         if (patch != null && !patch.isEmpty) chips += "&"
@@ -641,9 +621,8 @@ class StorageController(
         if (selected >= 0) StorageCategories.selected[player] = selected
     }
 
-    /** 每刻同步配方查看器搜索与外部展开的工作区；分类停止改动一会儿后再写文件，不必每个字都写一次 */
+    /** 每刻同步外部展开的工作区；分类停止改动一会儿后再写文件，不必每个字都写一次 */
     fun tick() {
-        if (ClientConfigRuntime.recipeViewerSyncSearch) followViewerSearch()
         if (workbenchShown() != fittedShown) fitViewport()
         if (unsavedSince != 0L && Util.getMillis() - unsavedSince >= SAVE_DELAY_MILLIS) saveNow()
     }

@@ -1,5 +1,10 @@
 package com.wintercogs.beyonddimensions.api.registry;
 
+import java.util.function.Supplier;
+import net.minecraftforge.registries.RegistryBuilder;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.machine.MachineSetting;
@@ -7,8 +12,6 @@ import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.registries.NewRegistryEvent;
-import net.neoforged.neoforge.registries.RegistryBuilder;
 
 /**
  * BD 提供给附属的注册表
@@ -21,7 +24,8 @@ public final class BDRegistries
     public static final ResourceKey<Registry<NetDataType<?>>> NET_DATA_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "net_data_type"));
 
-    public static final Registry<NetDataType<?>> NET_DATA_TYPES = new RegistryBuilder<>(NET_DATA_TYPE_KEY).create();
+    private static final DeferredRegister<NetDataType<?>> NET_DATA_TYPE_REGISTRY = DeferredRegister.create(NET_DATA_TYPE_KEY, BDConstants.MODID);
+    public static final Supplier<IForgeRegistry<NetDataType<?>>> NET_DATA_TYPES = NET_DATA_TYPE_REGISTRY.makeRegistry(BDRegistries::builder);
 
     /**
      * 机器的设置，见 {@link MachineSetting}
@@ -29,7 +33,8 @@ public final class BDRegistries
     public static final ResourceKey<Registry<MachineSetting<?>>> MACHINE_SETTING_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_setting"));
 
-    public static final Registry<MachineSetting<?>> MACHINE_SETTINGS = new RegistryBuilder<>(MACHINE_SETTING_KEY).create();
+    private static final DeferredRegister<MachineSetting<?>> MACHINE_SETTING_REGISTRY = DeferredRegister.create(MACHINE_SETTING_KEY, BDConstants.MODID);
+    public static final Supplier<IForgeRegistry<MachineSetting<?>>> MACHINE_SETTINGS = MACHINE_SETTING_REGISTRY.makeRegistry(BDRegistries::builder);
 
     /**
      * 机器类型，见 {@link MachineType}
@@ -37,19 +42,26 @@ public final class BDRegistries
     public static final ResourceKey<Registry<MachineType>> MACHINE_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_type"));
 
-    public static final Registry<MachineType> MACHINE_TYPES = new RegistryBuilder<>(MACHINE_TYPE_KEY).create();
+    private static final DeferredRegister<MachineType> MACHINE_TYPE_REGISTRY = DeferredRegister.create(MACHINE_TYPE_KEY, BDConstants.MODID);
+    public static final Supplier<IForgeRegistry<MachineType>> MACHINE_TYPES = MACHINE_TYPE_REGISTRY.makeRegistry(BDRegistries::builder);
 
     private BDRegistries()
     {
     }
 
-    /**
-     * 由 BD 在模组总线上调用
-     */
-    public static void register(NewRegistryEvent event)
+    // 存档与数据包都按 ID 保存条目，不需要保存或同步数字编号
+    private static <T> RegistryBuilder<T> builder()
     {
-        event.register(NET_DATA_TYPES);
-        event.register(MACHINE_SETTINGS);
-        event.register(MACHINE_TYPES);
+        return new RegistryBuilder<T>().disableSaving().disableSync();
+    }
+
+    /**
+     * 由 BD 在构造时调用
+     */
+    public static void register(BusGroup modBus)
+    {
+        NET_DATA_TYPE_REGISTRY.register(modBus);
+        MACHINE_SETTING_REGISTRY.register(modBus);
+        MACHINE_TYPE_REGISTRY.register(modBus);
     }
 }

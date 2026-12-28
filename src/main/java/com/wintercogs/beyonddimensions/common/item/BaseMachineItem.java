@@ -61,8 +61,8 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
      */
     protected static void ensureSlots(ItemStack stack, int capacity)
     {
-        if (!stack.has(BDDataComponents.ISTACK_SLOTS))
-            stack.set(BDDataComponents.ISTACK_SLOTS, new ArrayList<>(Collections.nCopies(capacity, new KeyAmount(ItemStackKey.EMPTY, 0))));
+        if (!stack.has(BDDataComponents.ISTACK_SLOTS.get()))
+            stack.set(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>(Collections.nCopies(capacity, new KeyAmount(ItemStackKey.EMPTY, 0))));
     }
 
     /**
@@ -72,7 +72,7 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
     public void exportConfig(ItemStack stack, CompoundTag config, HolderLookup.Provider registries)
     {
         MachineItem.super.exportConfig(stack, config, registries);
-        List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS);
+        List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS.get());
         if (slots != null)
             KeyAmount.CODEC.listOf().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), slots)
                     .result().ifPresent(tag -> config.put(SLOTS, tag));
@@ -84,7 +84,7 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
         MachineItem.super.applyConfig(stack, config, registries);
         if (config.contains(SLOTS))
             KeyAmount.CODEC.listOf().parse(registries.createSerializationContext(NbtOps.INSTANCE), config.get(SLOTS))
-                    .result().ifPresent(slots -> stack.set(BDDataComponents.ISTACK_SLOTS, new ArrayList<>(slots)));
+                    .result().ifPresent(slots -> stack.set(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>(slots)));
     }
 
     @Override

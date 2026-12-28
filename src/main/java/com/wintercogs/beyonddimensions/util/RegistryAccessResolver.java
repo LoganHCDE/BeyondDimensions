@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -28,7 +28,7 @@ public final class RegistryAccessResolver
         if (srv != null && srv.isSameThread()) return srv.registryAccess();
 
         // 客户端走Connection或当前level
-        if (FMLEnvironment.getDist() == Dist.CLIENT)
+        if (FMLEnvironment.dist == Dist.CLIENT)
         {
             var mc = Minecraft.getInstance();
             var conn = mc.getConnection();

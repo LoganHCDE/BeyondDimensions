@@ -143,7 +143,7 @@ public final class MachineSetting<T>
     @Override
     public String toString()
     {
-        return "MachineSetting[" + BDRegistries.MACHINE_SETTINGS.getKey(this) + "]";
+        return "MachineSetting[" + BDRegistries.MACHINE_SETTINGS.get().getKey(this) + "]";
     }
 
     public static final class Builder<T>

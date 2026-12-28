@@ -27,8 +27,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.fluids.FluidStack;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -44,9 +44,9 @@ public class XpExchangeItem extends NetedItem
     public XpExchangeItem(Properties properties)
     {
         super(properties.stacksTo(1)
-                .component(BDDataComponents.XP_TRANSFER_SPEED_MODE, XpTransferSpeedMode.SLOW)
-                .component(BDDataComponents.XP_TARGET_LEVEL, XpExchangeSettings.DEFAULT_TARGET_LEVEL)
-                .component(BDDataComponents.XP_NET_KEEP_MODE, false));
+                .component(BDDataComponents.XP_TRANSFER_SPEED_MODE.get(), XpTransferSpeedMode.SLOW)
+                .component(BDDataComponents.XP_TARGET_LEVEL.get(), XpExchangeSettings.DEFAULT_TARGET_LEVEL)
+                .component(BDDataComponents.XP_NET_KEEP_MODE.get(), false));
     }
 
     @Override
@@ -56,7 +56,7 @@ public class XpExchangeItem extends NetedItem
         XpExchangeSettings.ensureComponents(stack);
         if (xpFluids.isEmpty())
             xpFluids = getExperienceFluids(level);
-        if (entity instanceof Player player && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false))
+        if (entity instanceof Player player && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE.get(), false))
             keepXpLevel(stack, player, level);
     }
 

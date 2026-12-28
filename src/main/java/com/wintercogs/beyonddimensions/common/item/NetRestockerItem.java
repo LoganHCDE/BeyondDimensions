@@ -1,5 +1,7 @@
 package com.wintercogs.beyonddimensions.common.item;
 
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
@@ -25,9 +27,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
@@ -89,7 +88,7 @@ public class NetRestockerItem extends BaseMachineItem
         super.workContent(stack, level, entity, slot);
 
         UnifiedStorage storage = NetedItem.getNet(stack).getUnifiedStorage();
-        List<KeyAmount> templates = stack.getOrDefault(BDDataComponents.ISTACK_SLOTS, new ArrayList<>());
+        List<KeyAmount> templates = stack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>());
 
         FuzzyMode fuzzyMode = settings(stack).get(BDMachineSettings.FUZZY.get());
         ReceiveMode receiveMode = settings(stack).get(BDMachineSettings.RECEIVE.get());
@@ -170,9 +169,7 @@ public class NetRestockerItem extends BaseMachineItem
         if (!(entity instanceof LivingEntity living))
             return;
 
-        ResourceHandler<@NotNull ItemResource> handler = living.getCapability(Capabilities.Item.ENTITY);
-        if (handler == null)
-            handler = living.getCapability(Capabilities.Item.ENTITY_AUTOMATION, null);
+        IItemHandler handler = living.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
         if (handler == null)
             return;
 

@@ -42,6 +42,6 @@ public record MachineConfigCardContents(Identifier machineType, CompoundTag conf
      */
     public @Nullable MachineType type()
     {
-        return BDRegistries.MACHINE_TYPES.getValue(machineType);
+        return BDRegistries.MACHINE_TYPES.get().getValue(machineType);
     }
 }

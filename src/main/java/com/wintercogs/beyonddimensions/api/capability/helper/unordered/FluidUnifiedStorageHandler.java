@@ -1,29 +1,89 @@
 package com.wintercogs.beyonddimensions.api.capability.helper.unordered;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
+import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.wintercogs.beyonddimensions.util.BDMath;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link UnifiedStorage} 的流体视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * {@link UnifiedStorage} 的流体视图，规则见 {@link ItemUnifiedStorageHandler}
  */
-public class FluidUnifiedStorageHandler extends ResourceUnifiedStorageHandler<FluidResource>
+public class FluidUnifiedStorageHandler implements IFluidHandler
 {
+    private final UnifiedStorage storage;
+
     public FluidUnifiedStorageHandler(UnifiedStorage storage)
     {
-        super(storage, FluidStackKey.ID, FluidResource.EMPTY);
+        this.storage = storage;
+    }
+
+    private FluidStackKey keyAt(int tank)
+    {
+        if (tank < 0) return null;
+        IStackKey<?> key = storage.getBucket(FluidStackKey.ID)
+                .map(bucket -> tank < bucket.size() ? bucket.get(tank) : null)
+                .orElse(null);
+        return key instanceof FluidStackKey fluid ? fluid : null;
     }
 
     @Override
-    protected FluidStackKey toKey(FluidResource resource)
+    public int getTanks()
     {
-        return new FluidStackKey(resource.toStack(1));
+        int kinds = storage.getBucket(FluidStackKey.ID).map(UnifiedStorage.TypeBucket::size).orElse(0);
+        return storage.isFullSlotsSize() ? kinds : kinds + 1;
     }
 
     @Override
-    protected FluidResource toResource(Object stack)
+    public @NotNull FluidStack getFluidInTank(int tank)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? FluidResource.of(fluid) : FluidResource.EMPTY;
+        FluidStackKey key = keyAt(tank);
+        if (key == null || !(storage.getOutStackByKey(key) instanceof FluidStack stack) || stack.isEmpty()) return FluidStack.EMPTY;
+        int amount = BDMath.clampLongToInt(storage.getStackByKey(key).amount());
+        if (amount <= 0) return FluidStack.EMPTY;
+        stack.setAmount(amount);
+        return stack;
+    }
+
+    @Override
+    public int getTankCapacity(int tank)
+    {
+        return BDMath.clampLongToInt(storage.getSlotCapacity(0));
+    }
+
+    @Override
+    public boolean isFluidValid(int tank, @NotNull FluidStack stack)
+    {
+        return !stack.isEmpty();
+    }
+
+    @Override
+    public int fill(FluidStack resource, @NotNull FluidAction action)
+    {
+        if (resource.isEmpty()) return 0;
+        int amount = resource.getAmount();
+        return amount - BDMath.clampLongToInt(storage.insert(new FluidStackKey(resource), amount, action.simulate()).amount());
+    }
+
+    @Override
+    public @NotNull FluidStack drain(FluidStack resource, @NotNull FluidAction action)
+    {
+        return resource.isEmpty() ? FluidStack.EMPTY : drain(new FluidStackKey(resource), resource.getAmount(), action);
+    }
+
+    @Override
+    public @NotNull FluidStack drain(int maxDrain, @NotNull FluidAction action)
+    {
+        FluidStackKey first = keyAt(0);
+        return first == null || maxDrain <= 0 ? FluidStack.EMPTY : drain(first, maxDrain, action);
+    }
+
+    private FluidStack drain(FluidStackKey key, int amount, FluidAction action)
+    {
+        KeyAmount taken = storage.extract(key, amount, action.simulate(), false);
+        return taken.isEmpty() ? FluidStack.EMPTY : key.copyStackWithCount(taken.amount());
     }
 }

@@ -54,9 +54,9 @@ public class NetDestroyer extends NetedItem
 
         if (!level.isClientSide())
         {
-            if (stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+            if (stack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0)
             {
-                DimensionsNet itemNet = DimensionsNet.getNetFromId(stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
+                DimensionsNet itemNet = DimensionsNet.getNetFromId(stack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1));
                 if (itemNet != null)
                 {
                     DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);

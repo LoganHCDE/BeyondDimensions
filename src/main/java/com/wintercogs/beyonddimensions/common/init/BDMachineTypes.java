@@ -8,9 +8,9 @@ import com.wintercogs.beyonddimensions.common.machine.RelativeSide;
 import com.wintercogs.beyonddimensions.common.machine.setting.HopperRangeMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.SideMode;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -23,13 +23,13 @@ public final class BDMachineTypes
 {
     public static final DeferredRegister<MachineType> TYPES = DeferredRegister.create(BDRegistries.MACHINE_TYPE_KEY, BDConstants.MODID);
 
-    public static final DeferredHolder<MachineType, MachineType> NET_INTERFACE = TYPES.register("net_interface",
+    public static final RegistryObject<MachineType> NET_INTERFACE = TYPES.register("net_interface",
             () -> withSides(MachineType.builder(BDBlocks.NET_INTERFACE), "ui.beyonddimensions.interface.pop.hint")
                     .setting(BDMachineSettings.REDSTONE)
                     .setting(BDMachineSettings.FUZZY)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_HOPPER = TYPES.register("net_hopper",
+    public static final RegistryObject<MachineType> NET_HOPPER = TYPES.register("net_hopper",
             () -> MachineType.builder(BDBlocks.NET_HOPPER_BLOCK)
                     .section("ui.beyonddimensions.machine.section.collect")
                     .setting(BDMachineSettings.REDSTONE)
@@ -43,34 +43,34 @@ public final class BDMachineTypes
                     .setting(BDMachineSettings.COLLECT_COMPONENTS, entry -> entry.label("ui.beyonddimensions.machine.collect.components.short"))
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_PUMP = TYPES.register("net_pump",
+    public static final RegistryObject<MachineType> NET_PUMP = TYPES.register("net_pump",
             () -> withFaces(MachineType.builder(BDBlocks.NET_PUMP_BLOCK), BDMachineTypes::pumpFace)
                     .setting(BDMachineSettings.FILTER)
                     .setting(BDMachineSettings.FILTER_FUZZY)
                     .setting(BDMachineSettings.REDSTONE)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_ENERGY_PATHWAY = TYPES.register("net_energy_pathway",
+    public static final RegistryObject<MachineType> NET_ENERGY_PATHWAY = TYPES.register("net_energy_pathway",
             () -> withSides(MachineType.builder(BDBlocks.NET_ENERGY_PATHWAY), "ui.beyonddimensions.energy.pop.hint")
                     .setting(BDMachineSettings.REDSTONE)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_FURNACE = TYPES.register("net_furnace",
+    public static final RegistryObject<MachineType> NET_FURNACE = TYPES.register("net_furnace",
             () -> furnace(BDBlocks.NET_FURNACE_BLOCK));
 
-    public static final DeferredHolder<MachineType, MachineType> NET_BLAST_FURNACE = TYPES.register("net_blast_furnace",
+    public static final RegistryObject<MachineType> NET_BLAST_FURNACE = TYPES.register("net_blast_furnace",
             () -> furnace(BDBlocks.NET_BLAST_FURNACE_BLOCK));
 
-    public static final DeferredHolder<MachineType, MachineType> NET_SMOKER = TYPES.register("net_smoker",
+    public static final RegistryObject<MachineType> NET_SMOKER = TYPES.register("net_smoker",
             () -> furnace(BDBlocks.NET_SMOKER_BLOCK));
 
-    public static final DeferredHolder<MachineType, MachineType> NET_STOCK_EMITTER = TYPES.register("net_stock_emitter",
+    public static final RegistryObject<MachineType> NET_STOCK_EMITTER = TYPES.register("net_stock_emitter",
             () -> MachineType.builder(BDBlocks.NET_STOCK_EMITTER)
                     .setting(BDMachineSettings.EMIT)
                     .setting(BDMachineSettings.FUZZY)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_MAGNET = TYPES.register("net_magnet",
+    public static final RegistryObject<MachineType> NET_MAGNET = TYPES.register("net_magnet",
             () -> MachineType.builder(BDItems.NET_MAGNET_ITEM)
                     .section("ui.beyonddimensions.machine.section.collect")
                     .setting(BDMachineSettings.WORKING)
@@ -86,13 +86,13 @@ public final class BDMachineTypes
                     .setting(BDMachineSettings.PICKUP_TARGET)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_FEEDER = TYPES.register("net_feeder",
+    public static final RegistryObject<MachineType> NET_FEEDER = TYPES.register("net_feeder",
             () -> MachineType.builder(BDItems.NET_FEEDER_ITEM)
                     .setting(BDMachineSettings.WORKING)
                     .setting(BDMachineSettings.FEEDING)
                     .build());
 
-    public static final DeferredHolder<MachineType, MachineType> NET_RESTOCKER = TYPES.register("net_restocker",
+    public static final RegistryObject<MachineType> NET_RESTOCKER = TYPES.register("net_restocker",
             () -> MachineType.builder(BDItems.NET_RESTOCKER_ITEM)
                     .setting(BDMachineSettings.WORKING)
                     .setting(BDMachineSettings.FUZZY)
@@ -140,7 +140,7 @@ public final class BDMachineTypes
                 .withHints(mode -> "ui.beyonddimensions.machine.range." + machine + "." + BDMachineSettings.rangeName(mode));
     }
 
-    public static void register(IEventBus modBus)
+    public static void register(BusGroup modBus)
     {
         TYPES.register(modBus);
     }

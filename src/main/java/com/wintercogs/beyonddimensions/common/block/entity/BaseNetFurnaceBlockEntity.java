@@ -1,5 +1,8 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.capabilities.Capability;
 import com.mojang.serialization.Codec;
 import com.wintercogs.beyonddimensions.api.capability.helper.ordered.ItemStackTypedHandler;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
@@ -11,6 +14,9 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import com.wintercogs.beyonddimensions.api.util.CombinedItemHandlerWrapper;
+import com.wintercogs.beyonddimensions.util.ResourceTransfer;
+import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.common.block.BaseNetFurnaceBlock;
 import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
@@ -29,7 +35,6 @@ import com.wintercogs.beyonddimensions.util.ItemStackHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -51,19 +56,12 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.CombinedResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe> extends BaseMachineBlockEntity implements MenuProvider
 {
@@ -257,7 +255,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             // 能量或者可以燃烧的物品能作为燃料标记
             return (key instanceof EnergyStackKey)
                     || (key instanceof FluidStackKey fluidKey && fluidKey.getSource() == Fluids.LAVA)
-                    || (key instanceof ItemStackKey itemKey && itemKey.getReadOnlyStack().has(DataComponents.COOKING_FUEL));
+                    || (key instanceof ItemStackKey itemKey && ItemStackHelper.isFuel(itemKey.getReadOnlyStack(), recipeType));
         }
 
     };
@@ -332,7 +330,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             // 能量或者可以燃烧的物品能作为燃料标记
             return (key instanceof EnergyStackKey)
                     || (key instanceof FluidStackKey fluidKey && fluidKey.getSource() == Fluids.LAVA)
-                    || (key instanceof ItemStackKey itemKey && itemKey.getReadOnlyStack().has(DataComponents.COOKING_FUEL));
+                    || (key instanceof ItemStackKey itemKey && ItemStackHelper.isFuel(itemKey.getReadOnlyStack(), recipeType));
         }
     };
 
@@ -371,20 +369,17 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         }
     }
 
-    public static <T extends BaseNetFurnaceBlockEntity<?>> void registerItemHandlerCapability(RegisterCapabilitiesEvent event, Supplier<BlockEntityType<T>> blockEntityType)
+    @Override
+    protected @Nullable Object createHandler(Capability<?> type, @Nullable Direction side)
     {
-        event.registerBlockEntity(
-                Capabilities.Item.BLOCK,
-                blockEntityType.get(),
-                (be, side) -> be.itemHandlerFor(side)
-        );
+        return type == ForgeCapabilities.ITEM_HANDLER ? itemHandlerFor(side) : null;
     }
 
     // 按面限制：能放入的面露出原料与燃料，能取出的面露出产物与返还容器，禁用的面没有能力
-    protected @Nullable ResourceHandler<@NotNull ItemResource> itemHandlerFor(@Nullable Direction side)
+    protected @Nullable IItemHandler itemHandlerFor(@Nullable Direction side)
     {
         SideMode mode = MachineSides.mode(this, side);
-        List<ResourceHandler<@NotNull ItemResource>> parts = new ArrayList<>(4);
+        List<IItemHandler> parts = new ArrayList<>(4);
         if (mode.allowsInput())
         {
             parts.add(insertOnly(inputStorageSlots));
@@ -395,15 +390,15 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             parts.add(extractOnly(outputStorageSlots));
             parts.add(extractOnly(fuelReturnSlots));
         }
-        return parts.isEmpty() ? null : new CombinedResourceHandler<>(parts);
+        return parts.isEmpty() ? null : new CombinedItemHandlerWrapper(parts.toArray(IItemHandler[]::new));
     }
 
-    private static ResourceHandler<@NotNull ItemResource> insertOnly(StackHandler slots)
+    private static IItemHandler insertOnly(StackHandler slots)
     {
         return new ItemStackTypedHandler(new RestrictedStackHandler(slots, true, false));
     }
 
-    private static ResourceHandler<@NotNull ItemResource> extractOnly(StackHandler slots)
+    private static IItemHandler extractOnly(StackHandler slots)
     {
         return new ItemStackTypedHandler(new RestrictedStackHandler(slots, false, true));
     }
@@ -609,7 +604,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                     ItemStack result = outputStorageSlots.getStackBySlot(litSlot).toStack() instanceof ItemStack outputItem
                             ? outputItem : ItemStack.EMPTY;
                     SimpleContainer slots = new SimpleContainer(ingredient, fuel, result);
-                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, this, slots);
+                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, recipeType, this, slots);
                     if (burnTime <= 0) continue;
 
                     ItemStackTemplate returnTemplate = fuelItem.getReadOnlyStack().getCraftingRemainder();
@@ -755,7 +750,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         // 应用转移模式与弹出模式的设置
         // 优先弹出，再转移
 
-        List<ResourceHandler<@NotNull ItemResource>> neighbors = new ArrayList<>();
+        List<IItemHandler> neighbors = new ArrayList<>();
         if (popMode() == PopMode.OPEN)
         {
             for (Direction dir : Direction.values())
@@ -766,8 +761,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 BlockEntity neighbor = level.getBlockEntity(targetPos);
                 if (neighbor == null || neighbor instanceof NetedBlockEntity) continue;
 
-                ResourceHandler<@NotNull ItemResource> otherStorage = level.getCapability(Capabilities.Item.BLOCK, targetPos, dir.getOpposite());
-                if (otherStorage != null) neighbors.add(otherStorage);
+                neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, dir.getOpposite()).ifPresent(neighbors::add);
             }
         }
 
@@ -777,9 +771,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
         for (StackHandler slots : List.of(outputStorageSlots, fuelReturnSlots))
         {
-            // 取出与放入在同一个事务里，放不下或对方出错时物品留在原处
-            for (ResourceHandler<@NotNull ItemResource> neighbor : neighbors)
-                ResourceHandlerUtil.move(extractOnly(slots), neighbor, resource -> true, Integer.MAX_VALUE, null);
+            for (IItemHandler neighbor : neighbors)
+                pushItems(slots, neighbor);
             if (storage != null)
                 moveToNetwork(slots, storage, key -> true);
         }
@@ -796,6 +789,24 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         if (storage != null)
         {
             transferStoredExperienceToNetwork(storage);
+        }
+    }
+
+    // 把物品送进相邻的容器：先扣除再送出，对方可能在收下的同时又从本方块取走物品
+    private void pushItems(StackHandler slots, IItemHandler neighbor)
+    {
+        ItemHandlerWrapper target = new ItemHandlerWrapper(neighbor);
+        for (int slot = 0; slot < slots.getSlots(); slot++)
+        {
+            KeyAmount content = slots.getStackBySlot(slot);
+            if (content.isEmpty() || !(content.key() instanceof ItemStackKey item))
+                continue;
+            int from = slot;
+            ResourceTransfer.move(item, content.amount(),
+                    (key, n, simulate) -> slots.extract(from, n, simulate),
+                    (key, n) -> giveBack(slots, from, key, n),
+                    offer -> offer.amount() - target.insert(item.copyStackWithCount(offer.amount()), true),
+                    taken -> target.insert(item.copyStackWithCount(taken.amount()), false));
         }
     }
 
@@ -889,7 +900,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         if (dropList.isEmpty()) return;
 
         ItemStack ball = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
-        ball.set(BDDataComponents.ISTACK_SLOTS, dropList);
+        ball.set(BDDataComponents.ISTACK_SLOTS.get(), dropList);
         Block.popResource(level, getBlockPos(), ball);
     }
 

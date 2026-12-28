@@ -1,21 +1,19 @@
 package com.wintercogs.beyonddimensions.util;
 
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * 打开菜单并附带发给客户端的数据。打开数据由 {@link MenuProvider} 自己写入，这里在原来的提供者外包一层
+ * 打开菜单并附带发给客户端的数据。不会先让客户端关闭旧菜单，从一个 BD 界面直接换到另一个时指针留在原处
  */
 public final class MenuOpener
 {
@@ -41,34 +39,15 @@ public final class MenuOpener
      */
     public static void open(Player player, @Nullable MenuProvider provider, BiConsumer<AbstractContainerMenu, RegistryFriendlyByteBuf> data)
     {
-        if (provider != null)
-            player.openMenu(new WithData(provider, data));
-    }
-
-    private record WithData(MenuProvider provider, BiConsumer<AbstractContainerMenu, RegistryFriendlyByteBuf> data) implements MenuProvider
-    {
-        @Override
-        public @Nullable AbstractContainerMenu createMenu(int containerId, @NotNull Inventory inventory, @NotNull Player player)
-        {
-            return provider.createMenu(containerId, inventory, player);
-        }
-
-        @Override
-        public @NotNull Component getDisplayName()
-        {
-            return provider.getDisplayName();
-        }
-
-        @Override
-        public boolean shouldTriggerClientSideContainerClosingOnOpen()
-        {
-            return provider.shouldTriggerClientSideContainerClosingOnOpen();
-        }
-
-        @Override
-        public void writeClientSideData(@NotNull ServerPlayer player, @NotNull AbstractContainerMenu menu, @NotNull RegistryFriendlyByteBuf buffer)
-        {
-            data.accept(menu, buffer);
-        }
+        if (!(player instanceof ServerPlayer serverPlayer) || provider == null)
+            return;
+        // Forge 先取打开数据再构造菜单；这里提前结束旧菜单并构造好新菜单，数据就能取自它
+        if (serverPlayer.containerMenu != serverPlayer.inventoryMenu)
+            serverPlayer.doCloseContainer();
+        int containerId = serverPlayer.containerCounter % 100 + 1;
+        AbstractContainerMenu menu = provider.createMenu(containerId, serverPlayer.getInventory(), serverPlayer);
+        if (menu != null)
+            serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> menu, provider.getDisplayName()),
+                    buf -> data.accept(menu, new RegistryFriendlyByteBuf(buf, serverPlayer.registryAccess())));
     }
 }

@@ -1,19 +1,15 @@
 package com.wintercogs.beyonddimensions.api.capability.helper.ordered;
 
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
-import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.util.BDMath;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jetbrains.annotations.NotNull;
+import net.minecraftforge.energy.IEnergyStorage;
 
 /**
- * 将 {@link StackHandler} 中的能量暴露为 {@link EnergyHandler}，支持事务回滚
+ * 将 {@link StackHandler} 中的能量暴露为 {@link IEnergyStorage}
  */
-public class EnergyStackTypedHandler implements EnergyHandler
+public class EnergyStackTypedHandler implements IEnergyStorage
 {
     private final StackHandler handlerStorage;
 
@@ -23,7 +19,18 @@ public class EnergyStackTypedHandler implements EnergyHandler
     }
 
     @Override
-    public long getAmountAsLong()
+    public int getEnergyStored()
+    {
+        return BDMath.clampLongToInt(stored());
+    }
+
+    @Override
+    public int getMaxEnergyStored()
+    {
+        return BDMath.clampLongToInt(capacity());
+    }
+
+    private long stored()
     {
         return handlerStorage.getBucket(EnergyStackKey.ID)
                 .map(bucket -> {
@@ -47,8 +54,7 @@ public class EnergyStackTypedHandler implements EnergyHandler
                 .orElse(0L);
     }
 
-    @Override
-    public long getCapacityAsLong()
+    private long capacity()
     {
         long sum = 0L;
         long perSlotByType = EnergyStackKey.INSTANCE.getVanillaMaxStackSize();
@@ -84,48 +90,30 @@ public class EnergyStackTypedHandler implements EnergyHandler
         return sum;
     }
 
-    /**
-     * 先并入已有的能量，再使用空槽位；只记录实际改变的槽位
-     */
+    // 存储自己先并入已有的能量，再使用空槽位
     @Override
-    public int insert(int amount, @NotNull TransactionContext transaction)
+    public int receiveEnergy(int maxReceive, boolean simulate)
     {
-        TransferPreconditions.checkNonNegative(amount);
-
-        int inserted = insertInto(amount, false, transaction);
-        return inserted + insertInto(amount - inserted, true, transaction);
-    }
-
-    private int insertInto(int amount, boolean emptySlots, TransactionContext transaction)
-    {
-        int left = amount;
-        for (int slot = 0; slot < handlerStorage.getSlots() && left > 0; slot++)
-        {
-            KeyAmount content = handlerStorage.getStackBySlot(slot);
-            if (emptySlots ? !content.isEmpty() : !(content.key() instanceof EnergyStackKey)) continue;
-            if (handlerStorage.insert(slot, EnergyStackKey.INSTANCE, left, true).amount() >= left) continue;
-
-            handlerStorage.recordSlot(slot, transaction);
-            left = BDMath.clampLongToInt(handlerStorage.insert(slot, EnergyStackKey.INSTANCE, left, false).amount());
-        }
-        return amount - left;
+        if (maxReceive <= 0) return 0;
+        return maxReceive - BDMath.clampLongToInt(handlerStorage.insert(EnergyStackKey.INSTANCE, maxReceive, simulate).amount());
     }
 
     @Override
-    public int extract(int amount, @NotNull TransactionContext transaction)
+    public int extractEnergy(int maxExtract, boolean simulate)
     {
-        TransferPreconditions.checkNonNegative(amount);
+        if (maxExtract <= 0) return 0;
+        return BDMath.clampLongToInt(handlerStorage.extract(EnergyStackKey.INSTANCE, maxExtract, simulate, false).amount());
+    }
 
-        int left = amount;
-        for (int slot = 0; slot < handlerStorage.getSlots() && left > 0; slot++)
-        {
-            KeyAmount content = handlerStorage.getStackBySlot(slot);
-            if (content.isEmpty() || !(content.key() instanceof EnergyStackKey)) continue;
-            if (handlerStorage.extract(slot, left, true).amount() <= 0L) continue;
+    @Override
+    public boolean canExtract()
+    {
+        return handlerStorage.allowsOutput();
+    }
 
-            handlerStorage.recordSlot(slot, transaction);
-            left -= BDMath.clampLongToInt(handlerStorage.extract(slot, left, false).amount());
-        }
-        return amount - left;
+    @Override
+    public boolean canReceive()
+    {
+        return handlerStorage.allowsInput();
     }
 }

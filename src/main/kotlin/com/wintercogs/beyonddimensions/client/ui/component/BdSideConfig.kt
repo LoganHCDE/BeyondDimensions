@@ -99,7 +99,7 @@ class MachineSidesView(private val level: Level, private val pos: BlockPos) {
                 val neighbor = neighbor(side.direction(orientation))
                 val name = tr(entry.labelKey())
                 SideFace(
-                    checkNotNull(BDRegistries.MACHINE_SETTINGS.getKey(setting)),
+                    checkNotNull(BDRegistries.MACHINE_SETTINGS.get().getKey(setting)),
                     column,
                     row,
                     neighbor.name?.let { tr("ui.beyonddimensions.side.face", name, it) } ?: name,

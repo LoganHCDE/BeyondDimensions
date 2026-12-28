@@ -32,7 +32,7 @@ public class XpExchangeMenu extends BDBaseMenu
 
     private static final SyncSchema<XpExchangeMenu> SCHEMA = SyncSchema.<XpExchangeMenu>builder("beyonddimensions:xp_exchange", 1)
             .field("value_keep", SyncCodecs.BOOLEAN,
-                    m -> m.player.level().isClientSide() ? m.clientKeep : m.menuStack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false),
+                    m -> m.player.level().isClientSide() ? m.clientKeep : m.menuStack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE.get(), false),
                     (m, value) -> m.clientKeep = value)
             .field("editable_keep", SyncCodecs.BOOLEAN,
                     m -> m.player.level().isClientSide() ? m.keepEditable : editable(m),
@@ -48,9 +48,9 @@ public class XpExchangeMenu extends BDBaseMenu
     private static final MenuAction<XpExchangeMenu, Boolean> SET_KEEP = MenuAction.of("set_keep",
             SyncCodecs.BOOLEAN, (m, player, value) -> {
                 if (!editable(m)) return false;
-                if (m.menuStack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false) != value)
+                if (m.menuStack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE.get(), false) != value)
                 {
-                    m.menuStack.set(BDDataComponents.XP_NET_KEEP_MODE, value);
+                    m.menuStack.set(BDDataComponents.XP_NET_KEEP_MODE.get(), value);
                     m.markItemChanged();
                 }
                 return true;

@@ -11,12 +11,12 @@ import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import org.jetbrains.annotations.Nullable;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
+@Mod.EventBusSubscriber(modid = BDConstants.MODID)
 public final class ServerCommands
 {
     private ServerCommands()

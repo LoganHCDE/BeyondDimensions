@@ -1,9 +1,10 @@
 package com.wintercogs.beyonddimensions.api.event.dimensionnet;
 
+import net.minecraftforge.eventbus.api.event.MutableEvent;
+import net.minecraftforge.eventbus.api.bus.EventBus;
 import com.wintercogs.beyonddimensions.common.item.NetedItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -15,7 +16,7 @@ import java.util.Objects;
  * {@link NetedItem#setNet(ItemStack, net.minecraft.world.entity.player.Player)} 进行的主动绑定和主动解绑。
  * 物品被销毁、清除、合并或以其他方式消失时不会派发解绑事件。
  */
-public abstract class NetedItemEvent extends Event
+public abstract class NetedItemEvent extends MutableEvent
 {
     private final int netId;
     private final @NotNull ServerPlayer player;
@@ -64,6 +65,8 @@ public abstract class NetedItemEvent extends Event
      */
     public static final class Bound extends NetedItemEvent
     {
+        public static final EventBus<Bound> BUS = EventBus.create(Bound.class);
+
         public Bound(int netId, @NotNull ServerPlayer player,
                      @NotNull ItemStack stack, @NotNull NetedItem item)
         {
@@ -76,6 +79,8 @@ public abstract class NetedItemEvent extends Event
      */
     public static final class Unbound extends NetedItemEvent
     {
+        public static final EventBus<Unbound> BUS = EventBus.create(Unbound.class);
+
         public Unbound(int netId, @NotNull ServerPlayer player,
                        @NotNull ItemStack stack, @NotNull NetedItem item)
         {

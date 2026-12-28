@@ -9,7 +9,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
 import com.wintercogs.beyonddimensions.common.item.XpExchangeItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,7 +24,7 @@ public final class ResourceContents
     public static @Nullable IStackKey<?> of(ItemStack stack)
     {
         if (stack.getItem() instanceof XpExchangeItem)
-            return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source(), 1));
+            return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
         HeldContainer held = new HeldContainer(stack); // 通用机械的物品只在堆叠为 1 时暴露能力
         for (var entry : CapabilityHelper.ItemCapabilityMap.entrySet())
         {

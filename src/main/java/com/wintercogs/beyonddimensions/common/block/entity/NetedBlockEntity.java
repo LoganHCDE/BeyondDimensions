@@ -1,5 +1,10 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import java.util.Map;
+import java.util.HashMap;
+import net.minecraft.core.Direction;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.common.capabilities.Capability;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.NetedBlockEvent;
@@ -27,8 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -52,6 +56,69 @@ public abstract class NetedBlockEntity extends BlockEntity
         super(type, pos, blockState);
     }
 
+    private record CapabilitySlot(Capability<?> type, @Nullable Direction side)
+    {
+    }
+
+    // 交给其他模组的能力，绑定的网络、面配置或朝向变化时作废重建
+    private final Map<CapabilitySlot, LazyOptional<?>> capabilities = new HashMap<>();
+
+    /**
+     * 这一面提供的能力的实现；没有这种能力，或者这一面被禁用时返回 null
+     */
+    protected @Nullable Object createHandler(Capability<?> type, @Nullable Direction side)
+    {
+        return null;
+    }
+
+    @Override
+    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> type, @Nullable Direction side)
+    {
+        if (!isRemoved())
+        {
+            // 网络可能已经换成另一个实例，或者被删除；变化时会作废缓存
+            getNet();
+            CapabilitySlot slot = new CapabilitySlot(type, side);
+            LazyOptional<?> cached = capabilities.get(slot);
+            if (cached == null)
+            {
+                Object handler = createHandler(type, side);
+                if (handler != null)
+                {
+                    cached = LazyOptional.of(() -> handler);
+                    capabilities.put(slot, cached);
+                }
+            }
+            if (cached != null)
+                return cached.cast();
+        }
+        return super.getCapability(type, side);
+    }
+
+    protected final void dropCapabilities()
+    {
+        List<LazyOptional<?>> dropped = List.copyOf(capabilities.values());
+        capabilities.clear();
+        dropped.forEach(LazyOptional::invalidate);
+    }
+
+    @Override
+    public void invalidateCaps()
+    {
+        super.invalidateCaps();
+        dropCapabilities();
+    }
+
+    /**
+     * 能力的内容变了：作废已经交出去的，并通知相邻方块重新来取
+     */
+    public void invalidateCapabilities()
+    {
+        dropCapabilities();
+        if (level != null && !level.isClientSide())
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+    }
+
     public int getNetId()
     {
         return netId;
@@ -69,7 +136,7 @@ public abstract class NetedBlockEntity extends BlockEntity
         if (level != null)
         {
             refreshNetCache();
-            invalidateCapabilities(); // 相邻方块缓存的能力还指向原来的网络
+            invalidateCapabilities();
             setChanged();
             syncToClient();
 
@@ -77,13 +144,13 @@ public abstract class NetedBlockEntity extends BlockEntity
             {
                 if (previousNetId >= 0)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedBlockEvent.Unbound(
+                    NetedBlockEvent.Unbound.BUS.post(new NetedBlockEvent.Unbound(
                             previousNetId, serverLevel, worldPosition, getBlockState(), block, this
                     ));
                 }
                 if (id >= 0)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedBlockEvent.Bound(
+                    NetedBlockEvent.Bound.BUS.post(new NetedBlockEvent.Bound(
                             id, serverLevel, worldPosition, getBlockState(), block, this
                     ));
                 }
@@ -149,6 +216,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     {
         if (getLevel() instanceof ServerLevel)
         {
+            DimensionsNet previous = net;
             DimensionsNet netCache = DimensionsNet.getNetFromId(netId);
             if (netCache != null && !netCache.deleted)
             {
@@ -158,6 +226,8 @@ public abstract class NetedBlockEntity extends BlockEntity
             {
                 net = null;
             }
+            if (net != previous)
+                dropCapabilities();
         }
     }
 
@@ -169,7 +239,7 @@ public abstract class NetedBlockEntity extends BlockEntity
         boolean turned = !FacingRule.orientation(state).equals(FacingRule.orientation(getBlockState()));
         super.setBlockState(state);
         if (turned)
-            invalidateCapabilities();
+            dropCapabilities();
     }
 
     public void addNetChangeTask(Runnable runnable)
@@ -195,7 +265,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     {
         super.loadAdditional(input);
         readNetId(input);
-        invalidateCapabilities(); // 命令、结构和带数据的方块物品会直接改动世界里的方块实体
+        dropCapabilities(); // 命令、结构和带数据的方块物品会直接改动世界里的方块实体
     }
 
     @Override
@@ -238,7 +308,7 @@ public abstract class NetedBlockEntity extends BlockEntity
      * 在客户端执行：随区块包收到 {@link #getUpdateTag} 的数据
      */
     @Override
-    public final void handleUpdateTag(@NotNull ValueInput input)
+    public final void handleUpdateTag(@NotNull ValueInput input, HolderLookup.@NotNull Provider registries)
     {
         loadClientData(input);
     }
@@ -247,7 +317,7 @@ public abstract class NetedBlockEntity extends BlockEntity
      * 在客户端执行：收到方块更新包
      */
     @Override
-    public final void onDataPacket(@NotNull Connection connection, @NotNull ValueInput input)
+    public final void onDataPacket(@NotNull Connection connection, @NotNull ValueInput input, HolderLookup.@NotNull Provider registries)
     {
         loadClientData(input);
     }

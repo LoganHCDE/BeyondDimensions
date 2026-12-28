@@ -45,7 +45,7 @@ public class NetFeederMenu extends BDBaseMenu implements MachineMenu
         {
             super.onChange();
             if (!player.level().isClientSide() && initialized)
-                menuStack.set(BDDataComponents.ISTACK_SLOTS, new ArrayList<>(storage.getStorage()));
+                menuStack.set(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>(storage.getStorage()));
 
         }
 
@@ -112,7 +112,7 @@ public class NetFeederMenu extends BDBaseMenu implements MachineMenu
         // 为服务端注入真实数据，客户端由槽位同步
         if (!playerInventory.player.level().isClientSide())
         {
-            List<KeyAmount> stacks = menuStack.getOrDefault(BDDataComponents.ISTACK_SLOTS, new ArrayList<>());
+            List<KeyAmount> stacks = menuStack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>());
             for (int i = 0; i < stacks.size(); i++)
             {
                 storage.insert(i, stacks.get(i).key(), stacks.get(i).amount(), false);

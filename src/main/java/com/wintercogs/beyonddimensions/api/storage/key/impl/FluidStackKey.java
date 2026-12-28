@@ -1,6 +1,14 @@
 package com.wintercogs.beyonddimensions.api.storage.key.impl;
 
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
 import com.mojang.serialization.Codec;
+import net.minecraft.core.Holder;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DataResult;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
@@ -24,9 +32,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,9 +50,21 @@ public final class FluidStackKey implements IStackKey<FluidStack>
 
     private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // 自定义堆叠大小
 
+    // 26.4 之前流动状态是单独注册的流体，旧存档里的它读成现在的经验流体；Forge 的注册表别名对编解码器不起作用
+    private static final String LEGACY_FLOWING_XP = BeyondDimensions.makeId("flowing_xp_fluid").toString();
+    private static final Codec<Holder<Fluid>> FLUID_CODEC = Codec.of(BuiltInRegistries.FLUID.holderByNameCodec(), new Decoder<>()
+    {
+        @Override
+        public <T> DataResult<Pair<Holder<Fluid>, T>> decode(DynamicOps<T> ops, T input)
+        {
+            boolean legacy = ops.getStringValue(input).result().filter(LEGACY_FLOWING_XP::equals).isPresent();
+            return BuiltInRegistries.FLUID.holderByNameCodec().decode(ops, legacy ? ops.createString(BeyondDimensions.makeId("xp_fluid").toString()) : input);
+        }
+    });
+
     private static final MapCodec<FluidStackKey> TYPE_CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                    BuiltInRegistries.FLUID.holderByNameCodec().fieldOf("fluid")
+                    FLUID_CODEC.fieldOf("fluid")
                             .forGetter(t -> RegistryUtil.holderOf(t.fluid)),
                     DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY)
                             .forGetter(t -> t.patch)
@@ -60,8 +80,6 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     // equals/hash 的规范化快照
     private volatile byte[] patchByte = new byte[0];
     private transient volatile WeakReference<HolderLookup.Provider> equalsByteProviderRef = null;
-    private transient volatile DataComponentPatch detachedPatchCache = null;
-    private transient volatile WeakReference<HolderLookup.Provider> detachedPatchProviderRef = null;
 
     // 渲染/便捷复制用的客户端缓存（amount 仅用于渲染，不参与 key 语义）
     private FluidStack serverCache; // （懒加载）
@@ -75,13 +93,31 @@ public final class FluidStackKey implements IStackKey<FluidStack>
 
     public FluidStackKey(FluidStack stack)
     {
-        this(stack.getFluid(), stack.getComponentsPatch());
+        this(stack.getFluid(), patchOf(stack.getTag()));
     }
 
     private FluidStackKey(Fluid fluid, DataComponentPatch patch)
     {
         this.fluid = fluid;
         this.patch = (patch == null) ? DataComponentPatch.EMPTY : patch;
+    }
+
+    public DataComponentPatch componentsPatch()
+    {
+        return patch;
+    }
+
+    // Forge 的 FluidStack 以 NBT 标签区分，这里放进 custom_data 组件，存档格式与其他加载器一致
+    private static DataComponentPatch patchOf(@Nullable CompoundTag tag)
+    {
+        return tag == null || tag.isEmpty() ? DataComponentPatch.EMPTY
+                : DataComponentPatch.builder().set(DataComponents.CUSTOM_DATA, CustomData.of(tag)).build();
+    }
+
+    private static @Nullable CompoundTag tagOf(DataComponentPatch patch)
+    {
+        CustomData data = patch.get(DataComponentMap.EMPTY, DataComponents.CUSTOM_DATA);
+        return data == null ? null : data.copyTag();
     }
 
     // ===== IStackKey 的实现 =====
@@ -122,7 +158,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     {
         if (this.serverCache == null)
         {
-            this.serverCache = this.fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(RegistryUtil.holderOf(this.fluid), 1, this.getDetachedPatch());
+            this.serverCache = this.fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(this.fluid, 1, tagOf(this.patch));
         }
 
         if (this.fluid == Fluids.EMPTY)
@@ -137,7 +173,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         FluidStack cache = this.serverCache;
         if (cache.isEmpty() || cache.getFluid() != this.fluid)
         {
-            this.serverCache = new FluidStack(RegistryUtil.holderOf(this.fluid), 1, this.getDetachedPatch());
+            this.serverCache = new FluidStack(this.fluid, 1, tagOf(this.patch));
             return this.serverCache;
         }
 
@@ -204,7 +240,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     public FluidStack copyStackWithCount(long count)
     {
         if (this.fluid == Fluids.EMPTY) return FluidStack.EMPTY;
-        return new FluidStack(RegistryUtil.holderOf(this.fluid), BDMath.clampLongToInt(count), this.getDetachedPatch());
+        return new FluidStack(this.fluid, BDMath.clampLongToInt(count), tagOf(this.patch));
     }
 
     @Override
@@ -357,7 +393,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     {
         if (this.clientCache == null)
         {
-            this.clientCache = this.fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(RegistryUtil.holderOf(this.fluid), 1, this.getDetachedPatch());
+            this.clientCache = this.fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(this.fluid, 1, tagOf(this.patch));
         }
 
         if (this.fluid == Fluids.EMPTY)
@@ -372,7 +408,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         FluidStack cache = this.clientCache;
         if (cache.isEmpty() || cache.getFluid() != this.fluid)
         {
-            this.clientCache = new FluidStack(RegistryUtil.holderOf(this.fluid), 1, this.getDetachedPatch());
+            this.clientCache = new FluidStack(this.fluid, 1, tagOf(this.patch));
             return this.clientCache;
         }
 
@@ -434,7 +470,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             byte[] out = DataComponentPatchHelper.toCanonicalBytes(this.patch, use);
 
             // 客户端兜底：若失败再尝试连接提供者
-            if (out.length == 0 && FMLEnvironment.getDist() == Dist.CLIENT)
+            if (out.length == 0 && FMLEnvironment.dist == Dist.CLIENT)
             {
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 var conn = mc.getConnection();
@@ -461,47 +497,6 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             BeyondDimensions.LOGGER.warn("Failed to normalize FluidStackKey components: {}", t.toString());
             this.patchByte = new byte[0];
             this.equalsByteProviderRef = null;
-        }
-    }
-
-    private DataComponentPatch getDetachedPatch()
-    {
-        if (this.patch == null || this.patch.isEmpty())
-        {
-            this.detachedPatchCache = DataComponentPatch.EMPTY;
-            this.detachedPatchProviderRef = null;
-            return DataComponentPatch.EMPTY;
-        }
-
-        HolderLookup.Provider current = null;
-        try
-        {
-            current = RegistryAccessResolver.resolve();
-        }
-        catch (Throwable ignored)
-        {
-        }
-
-        HolderLookup.Provider cached = this.detachedPatchProviderRef != null ? this.detachedPatchProviderRef.get() : null;
-        if (this.detachedPatchCache != null && cached != null && cached == current)
-        {
-            return this.detachedPatchCache;
-        }
-
-        try
-        {
-            HolderLookup.Provider use = current != null ? current : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-            DataComponentPatch detached = DataComponentPatchHelper.detachWithBuiltinFallback(this.patch, use);
-            this.detachedPatchCache = detached;
-            this.detachedPatchProviderRef = new WeakReference<>(use);
-            return detached;
-        }
-        catch (Throwable t)
-        {
-            BeyondDimensions.LOGGER.warn("Failed to detach FluidStackKey component patch: {}", t.toString());
-            this.detachedPatchCache = this.patch;
-            this.detachedPatchProviderRef = null;
-            return this.patch;
         }
     }
 
