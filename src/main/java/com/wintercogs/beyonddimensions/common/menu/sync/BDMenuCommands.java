@@ -205,7 +205,7 @@ public final class BDMenuCommands
                     nativeKey.write(out, value.key());
                     out.writeLong(value.amount());
                 },
-                in -> new Ghost(in.readInt(), nativeKey.read(in), in.readLong()));
+                in -> new Ghost(in.readInt(), readKey(nativeKey, in), in.readLong()));
         GHOST = MenuAction.of("bd_ghost", ghostCodec, BDMenuResources.MAX_ACTION_BYTES, (m, player, ghost) -> {
             // Flag slots accept only 0 or 1 resources as a template.
             if (ghost.slot() < 0 || ghost.slot() >= m.slots.size() || ghost.amount() < 0 || ghost.amount() > 1
