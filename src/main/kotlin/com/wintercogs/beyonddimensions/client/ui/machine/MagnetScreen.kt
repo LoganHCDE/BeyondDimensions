@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDItems
@@ -25,12 +26,11 @@ import net.minecraft.world.item.ItemStack
 class MagnetScreen(menu: NetMagnetMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetMagnetMenu>(menu, title) {
     override val minFitHeightDp: Int = 264
-    private val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_MAGNET_ITEM.get()))
     private val filterSlots = menu.flagSlotIds().take(NetMagnetItem.FILTER_SLOTS)
     private val exceptionSlots = menu.flagSlotIds().drop(NetMagnetItem.FILTER_SLOTS)
     private val playerSlots = menu.playerSlotIds()
-    private val text = MagnetText(title.string)
-    private val settingsCache = MachineSettingsCache()
+    private val labels = Localized { MagnetText(title.string) }
+    private val settingsCache = Localized { MachineSettingsCache() }
 
     private fun readPickupTarget(): PickupTarget {
         val snapshot = container.machineSettings().snapshot()
@@ -40,14 +40,15 @@ class MagnetScreen(menu: NetMagnetMenu, inventory: Inventory, title: Component) 
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetMagnetMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             settingsLabel = text.settings,
             settingsContent = { shown ->
-                val settings by gameState { settingsCache.rows(container.machineSettings().snapshot()) }
+                val settings by gameState { settingsCache.current().rows(container.machineSettings().snapshot()) }
                 BdMachineSettings(settings, shown) { pick ->
                     gameThread.post { container.requestSetting(pick.setting, pick.value) }
                 }
@@ -71,6 +72,7 @@ class MagnetScreen(menu: NetMagnetMenu, inventory: Inventory, title: Component) 
 }
 
 private class MagnetText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_MAGNET_ITEM.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val filters = tr("ui.beyonddimensions.machine.filter_slots")

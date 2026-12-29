@@ -68,7 +68,8 @@ Merging two networks destroys the one merged in, so it posts `Destroyed`.
 Wait until a transfer finishes before deleting or merging either network. During delivery,
 `canMerge` returns false and `destroySelf` leaves the network intact. The same applies while
 a transaction has uncommitted changes. Independent transfers cannot take a pending deposit
-or fill the space needed to undo a withdrawal.
+or fill the space needed to undo a withdrawal. This includes slots needed to restore resource
+types if a nested transfer rolls back.
 
 ## Keep data on a network
 
