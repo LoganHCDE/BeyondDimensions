@@ -285,24 +285,31 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
     when (val control = row.control) {
         is MachineSettingControl.Buttons ->
             BdChoiceSetting(row.title, row.description) {
-                if (control.options.size <= 3) {
-                    OreSegmentedButton(
-                        options = control.options,
-                        selectedIndex = control.selected,
-                        onSelectionChange = pickOption,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = enabled,
-                    )
-                } else {
-                    val indices = control.options.indices.toList()
-                    OreSelect(
-                        options = indices,
-                        selected = control.selected.takeIf { it in control.options.indices },
-                        onSelectionChange = pickOption,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = enabled,
-                        optionLabel = { control.options[it] },
-                    )
+                val measurer = rememberTextMeasurer()
+                val style = OreTheme.typography.body
+                val padding = OreTheme.metrics.buttonHorizontalPadding * 2 + 4.dp
+                val widest = control.options.maxOfOrNull { measurer.measure(it, style, softWrap = false).size.width } ?: 0
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val segmentWidth = with(LocalDensity.current) { widest.toDp() } + padding
+                    if (control.options.size <= 3 && segmentWidth * control.options.size <= maxWidth) {
+                        OreSegmentedButton(
+                            options = control.options,
+                            selectedIndex = control.selected,
+                            onSelectionChange = pickOption,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = enabled,
+                        )
+                    } else {
+                        val indices = control.options.indices.toList()
+                        OreSelect(
+                            options = indices,
+                            selected = control.selected.takeIf { it in control.options.indices },
+                            onSelectionChange = pickOption,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = enabled,
+                            optionLabel = { control.options[it] },
+                        )
+                    }
                 }
             }
 
@@ -363,29 +370,40 @@ private fun SettingChips(rows: List<MachineSettingRow>, shown: Boolean, onPick: 
     val colors = OreTheme.colors
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    OreChipGroup(Modifier.fillMaxWidth()) {
-        for (row in rows) {
-            key(row.setting) {
-                val chip = row.control as MachineSettingControl.Chip
-                val labelWidth = measurer.measure(chip.label, OreTheme.typography.body, softWrap = false).size.width
-                val weight = with(density) { labelWidth + 12.dp.toPx() }
-                OreTooltip(
-                    tooltip = {
-                        OreText(row.title, style = OreTheme.typography.caption, color = colors[OreColors.text])
-                        row.description?.let {
-                            OreText(it, style = OreTheme.typography.caption, color = colors[OreColors.mutedText])
+    val widths = rows.associateWith { row ->
+        val chip = row.control as MachineSettingControl.Chip
+        val labelWidth = measurer.measure(chip.label, OreTheme.typography.label, softWrap = false).size.width
+        // Leave room for the checkbox, gap, padding and rounding to whole pixels.
+        with(density) { labelWidth + 23.dp.toPx() }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val groups = if (widths.values.sum() <= constraints.maxWidth) listOf(rows) else rows.chunked(1)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (group in groups) {
+                OreChipGroup(Modifier.fillMaxWidth()) {
+                    for (row in group) {
+                        key(row.setting) {
+                            val chip = row.control as MachineSettingControl.Chip
+                            OreTooltip(
+                                tooltip = {
+                                    OreText(row.title, style = OreTheme.typography.caption, color = colors[OreColors.text])
+                                    row.description?.let {
+                                        OreText(it, style = OreTheme.typography.caption, color = colors[OreColors.mutedText])
+                                    }
+                                },
+                                modifier = Modifier.weight(widths.getValue(row)),
+                                mode = OreTooltipMode.Immediate,
+                            ) {
+                                OreChip(
+                                    label = chip.label,
+                                    selected = chip.on,
+                                    onClick = { onPick(MachineSettingPick(row.setting, if (chip.on) 1 else 0)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = shown && row.enabled,
+                                )
+                            }
                         }
-                    },
-                    modifier = Modifier.weight(weight),
-                    mode = OreTooltipMode.Immediate,
-                ) {
-                    OreChip(
-                        label = chip.label,
-                        selected = chip.on,
-                        onClick = { onPick(MachineSettingPick(row.setting, if (chip.on) 1 else 0)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = shown && row.enabled,
-                    )
+                    }
                 }
             }
         }
