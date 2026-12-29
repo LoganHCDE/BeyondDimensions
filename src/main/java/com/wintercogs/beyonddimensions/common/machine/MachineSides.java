@@ -8,6 +8,7 @@ import com.wintercogs.beyonddimensions.common.block.orientation.FacingRule;
 import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.machine.setting.SideMode;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,6 +61,15 @@ public final class MachineSides
         if (side == null)
             return SideMode.BOTH;
         return machine.setting(face(RelativeSide.of(FacingRule.orientation(machine.getBlockState()), side)));
+    }
+
+    /**
+     * A structure placed this block mirrored. Its block state only stores the new front and top, so swap the left and right settings here.
+     */
+    public static void structurePlaced(BlockEntity placed, Mirror mirror)
+    {
+        if (mirror != Mirror.NONE && placed instanceof Machine machine && hasSides(machine.machineType()))
+            machine.setSettings(mirrored(machine));
     }
 
     /**

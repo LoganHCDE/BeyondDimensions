@@ -635,6 +635,22 @@ public class StackHandler implements IStackHandler
         return eb != null && eb.size() == size;
     }
 
+    // Saved slots beyond the current size, for example after the configured capacity was lowered. Saving writes them back unchanged.
+    private final List<CompoundTag> hiddenSlots = new ArrayList<>();
+
+    /**
+     * Resources in saved slots beyond the current size, to hand out when the machine is removed
+     */
+    public List<KeyAmount> takeHiddenStacks(HolderGetter.Provider provider)
+    {
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, provider);
+        List<KeyAmount> taken = new ArrayList<>();
+        // An entry that cannot be read stays, because a mod may be missing
+        hiddenSlots.removeIf(entry -> KeyAmount.CODEC.parse(ops, entry).result().map(taken::add).orElse(false));
+        taken.removeIf(KeyAmount::isEmpty);
+        return taken;
+    }
+
     /**
      * Save in the same format as {@link #CODEC}, with a data version. Encode each slot; write original loaded data or error data for failed resources.
      * A single resource cannot prevent the whole machine from being saved.
@@ -661,6 +677,7 @@ public class StackHandler implements IStackHandler
             }
             stacks.add(entry);
         }
+        hiddenSlots.forEach(stacks::add);
         CompoundTag tag = new CompoundTag();
         LegacyItemData.markVersion(tag, LegacyItemData.currentVersion());
         tag.put("stacks", stacks);
@@ -675,12 +692,15 @@ public class StackHandler implements IStackHandler
     {
         clearStorage();
         loadedKeys.clear();
+        hiddenSlots.clear();
         if (tag == null || tag.isEmpty()) return;
         LegacyItemData.updateStorage(tag);
         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, provider);
         try (ErrorData.Report ignored = ErrorData.report("device storage"))
         {
             ListTag stacks = tag.getListOrEmpty("stacks");
+            for (int i = size; i < stacks.size(); i++)
+                hiddenSlots.add(stacks.getCompoundOrEmpty(i));
             for (int i = 0; i < Math.min(size, stacks.size()); i++)
             {
                 CompoundTag entry = stacks.getCompoundOrEmpty(i);

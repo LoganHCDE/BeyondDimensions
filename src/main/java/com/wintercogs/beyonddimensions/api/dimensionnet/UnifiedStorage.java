@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -113,6 +114,9 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             checkNotPlanning();
         if (key == null || key.isEmpty() || amount <= 0L)
             return new KeyAmount(Objects.requireNonNullElse(key, EmptyStackKey.INSTANCE), Math.max(0L, amount));
+        // A deleted network takes nothing, not even for a rule that discards it; devices may still hold its storage
+        if (net != null && net.deleted)
+            return new KeyAmount(key, amount);
         // Empty storage without a network skips rules so destruction rules cannot consume items without a network
         if (net == null || !StorageTransaction.hasInsertRule(key))
         {
@@ -155,6 +159,11 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
     {
+        return extract(key, amount, simulate, fuzzy, journal::runEffect);
+    }
+
+    private @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy, Consumer<Runnable> effectRunner)
+    {
         if (!simulate)
             checkNotPlanning();
         if (key == null || amount <= 0L)
@@ -175,8 +184,33 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             return new KeyAmount(target, 0L);
         }
         if (!simulate)
-            transaction.commit(journal::runEffect);
+            transaction.commit(effectRunner);
         return new KeyAmount(target, delivered);
+    }
+
+    /**
+     * Take all of these or none. Extraction rules see them as one request, so what they charge is taken only if everything can be.
+     */
+    public boolean extractAll(List<KeyAmount> wanted)
+    {
+        checkNotPlanning();
+        if (net == null || net.deleted)
+            return false;
+        StorageTransaction transaction = new StorageTransaction(this, null);
+        try
+        {
+            for (KeyAmount part : wanted)
+            {
+                if (transaction.extract(part.key(), part.amount()) < part.amount())
+                    return false;
+            }
+        }
+        catch (StorageTransaction.RuleFailed failed)
+        {
+            return false;
+        }
+        transaction.commit(journal::runEffect);
+        return true;
     }
 
     /**
@@ -189,7 +223,13 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
      */
     public @NotNull KeyAmount extractInto(IStackKey<?> key, long amount, boolean fuzzy, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
-        return ResourceTransfer.move(key, amount, (k, n, simulate) -> extract(k, n, simulate, simulate && fuzzy), this::putBack, accepts, place);
+        KeyAmount[] moved = new KeyAmount[1];
+        List<Runnable> effects = new ArrayList<>();
+        // Listeners and rules hear about it after the resource has arrived. Before that they could change what the recipient accepts, and the fee of a rule would already be paid.
+        changeTogether(() -> moved[0] = ResourceTransfer.move(key, amount,
+                (k, n, simulate) -> extract(k, n, simulate, simulate && fuzzy, effects::add), this::putBack, accepts, place));
+        effects.forEach(journal::runEffect);
+        return moved[0];
     }
 
     /**
@@ -327,7 +367,41 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     @Override
     protected void onContentChanged(IStackKey<?> type, long size, boolean insert)
     {
-        journal.runEffect(() -> super.onContentChanged(type, size, insert));
+        Runnable notice = () -> super.onContentChanged(type, size, insert);
+        journal.runEffect(() ->
+        {
+            if (heldNotices != null)
+                heldNotices.add(notice);
+            else
+                notice.run();
+        });
+    }
+
+    // Set while several resources change together
+    private @Nullable List<Runnable> heldNotices;
+
+    /**
+     * Make several changes before any listener hears of them, so a listener cannot take a resource that is already promised
+     */
+    void changeTogether(Runnable changes)
+    {
+        if (heldNotices != null)
+        {
+            changes.run();
+            return;
+        }
+        List<Runnable> notices = new ArrayList<>();
+        heldNotices = notices;
+        try
+        {
+            changes.run();
+        }
+        finally
+        {
+            heldNotices = null;
+        }
+        for (Runnable notice : notices)
+            journal.runEffect(notice);
     }
 
     // All resource transfers pass through these two methods; record changes here during transactions

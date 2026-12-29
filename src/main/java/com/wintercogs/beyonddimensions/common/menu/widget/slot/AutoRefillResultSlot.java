@@ -58,88 +58,90 @@ public class AutoRefillResultSlot extends ResultSlot
     // Consume ingredients for one craft and return remaining items
     private void consumeIngredients(Player player, CraftingInput craftingGrid, int gridStartX, int gridStartY, NonNullList<ItemStack> remainingItems)
     {
-        // Generally, each call completes at most one craft
-        int craftTimes = 1;
+        // Take the ingredients of the whole craft first: a storage rule may close the screen while they are being replaced.
+        ItemStackKey[] emptied = new ItemStackKey[craftingGrid.size()];
+        for (int cell = 0; cell < emptied.length; cell++)
+        {
+            int slotIndex = slotIndex(craftingGrid, gridStartX, gridStartY, cell);
+            ItemStack slotStack = this.craftSlots.getItem(slotIndex);
+            if (slotStack.isEmpty())
+                continue;
+            if (slotStack.getCount() <= 1)
+                emptied[cell] = new ItemStackKey(slotStack);
+            this.craftSlots.removeItem(slotIndex, 1);
+        }
+
+        // Fill the slots this emptied again, for the next craft
+        for (int cell = 0; cell < emptied.length; cell++)
+        {
+            if (emptied[cell] == null || !isOpen(player))
+                continue;
+            ItemStack replacement = takeReplacement(player, emptied[cell]);
+            if (replacement.isEmpty())
+                continue;
+            int slotIndex = slotIndex(craftingGrid, gridStartX, gridStartY, cell);
+            if (isOpen(player) && this.craftSlots.getItem(slotIndex).isEmpty())
+                this.craftSlots.setItem(slotIndex, replacement);
+            else
+                CraftingWidget.giveTo(player, replacement);
+        }
 
         for (int gridRow = 0; gridRow < craftingGrid.height(); gridRow++)
         {
             for (int gridCol = 0; gridCol < craftingGrid.width(); gridCol++)
             {
-                int slotIndex = gridCol + gridStartX + (gridRow + gridStartY) * this.craftSlots.getWidth();
+                int slotIndex = slotIndex(craftingGrid, gridStartX, gridStartY, gridCol + gridRow * craftingGrid.width());
                 ItemStack slotStack = this.craftSlots.getItem(slotIndex);
                 ItemStack recipeRemainder = remainingItems.get(gridCol + gridRow * craftingGrid.width());
-
-                if (!slotStack.isEmpty())
-                {
-                    int itemsToRemove = craftTimes;
-
-                    // If this craft would exhaust a crafting slot, take ingredients from elsewhere first
-                    if (slotStack.getCount() <= itemsToRemove)
-                    {
-                        ItemStackKey toRemoveKey = new ItemStackKey(slotStack);
-
-                        // Try the storage system first
-                        int extracted = (int) crafting.storage().extract(toRemoveKey, itemsToRemove, false, false).amount();
-                        itemsToRemove -= extracted;
-
-                        // Try the player inventory if storage is insufficient
-                        // Search only the main inventory, not equipped items or the offhand
-                        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size() && itemsToRemove > 0; i++)
-                        {
-                            ItemStack invStack = player.getInventory().getItem(i);
-                            if (ItemStack.isSameItemSameComponents(invStack, toRemoveKey.getReadOnlyStack()))
-                            {
-                                int shrinkAmount = Math.min(itemsToRemove, invStack.getCount());
-                                invStack.shrink(shrinkAmount);
-                                player.getInventory().setItem(i, invStack.isEmpty() ? ItemStack.EMPTY : invStack);
-                                itemsToRemove -= shrinkAmount;
-                            }
-                        }
-                    }
-
-                    // If itemsToRemove is still greater than 0, consume items in the slot,
-                    // which must cover the remainder because the result is shown only after checking the ingredients.
-                    if (itemsToRemove > 0)
-                    {
-                        this.craftSlots.removeItem(slotIndex, itemsToRemove);
-                    }
-                    slotStack = this.craftSlots.getItem(slotIndex);
-                }
 
                 // Fill with remaining items, if any
                 if (!recipeRemainder.isEmpty())
                 {
-                    // The remaining item count must equal the number of crafts (perhaps an item can return multiple products, but I have not seen that)
-                    // Currently getRemainingItemsFor has limitations: its count depends on the input amount and cannot be used directly
-                    // Change this if problems arise later
-                    int remainderCount = craftTimes;
+                    int remainderCount = recipeRemainder.getCount();
                     ItemStackKey remainderKey = new ItemStackKey(recipeRemainder);
 
-                    // First put at most one in the slot
-                    if (slotStack.isEmpty() && remainderCount > 0)
+                    // As in vanilla, an empty slot takes the whole stack
+                    if (slotStack.isEmpty() && isOpen(player))
                     {
-                        this.craftSlots.setItem(slotIndex, remainderKey.copyStackWithCount(1));
-                        remainderCount--;
+                        this.craftSlots.setItem(slotIndex, recipeRemainder.copy());
+                        remainderCount = 0;
                     }
-                    // Continue filling storage
+                    // Then storage, the player inventory, or the ground
                     if (remainderCount > 0)
-                    {
                         remainderCount = (int) crafting.storage().insert(remainderKey, remainderCount, false).amount();
-                    }
-                    // Then fill the player inventory
                     if (remainderCount > 0)
-                    {
-                        ItemStack insertStack = remainderKey.copyStackWithCount(remainderCount);
-                        this.player.getInventory().add(insertStack);
-                        remainderCount = insertStack.getCount();
-                    }
-                    // Drop any remainder
-                    if (remainderCount > 0)
-                    {
-                        this.player.drop(remainderKey.copyStackWithCount(remainderCount), false, net.minecraft.util.Prediction.SERVER_ONLY);
-                    }
+                        CraftingWidget.giveTo(this.player, remainderKey.copyStackWithCount(remainderCount));
                 }
             }
         }
+    }
+
+    private int slotIndex(CraftingInput craftingGrid, int gridStartX, int gridStartY, int cell)
+    {
+        return cell % craftingGrid.width() + gridStartX + (cell / craftingGrid.width() + gridStartY) * this.craftSlots.getWidth();
+    }
+
+    // After the screen has closed, nobody collects what is put into the grid
+    private boolean isOpen(Player player)
+    {
+        return this.index < player.containerMenu.slots.size() && player.containerMenu.slots.get(this.index) == this;
+    }
+
+    // One such item from the network, or from the main inventory if the network has none
+    private ItemStack takeReplacement(Player player, ItemStackKey key)
+    {
+        if (!crafting.storage().extract(key, 1, false, false).isEmpty())
+            return key.copyStackWithCount(1);
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++)
+        {
+            ItemStack invStack = player.getInventory().getItem(i);
+            if (ItemStack.isSameItemSameComponents(invStack, key.getReadOnlyStack()))
+            {
+                invStack.shrink(1);
+                player.getInventory().setItem(i, invStack.isEmpty() ? ItemStack.EMPTY : invStack);
+                return key.copyStackWithCount(1);
+            }
+        }
+        return ItemStack.EMPTY;
     }
 }

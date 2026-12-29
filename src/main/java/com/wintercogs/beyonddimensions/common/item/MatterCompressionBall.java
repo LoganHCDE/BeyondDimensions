@@ -12,6 +12,7 @@ import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
 import com.wintercogs.beyonddimensions.util.InventoryHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -133,52 +134,35 @@ public class MatterCompressionBall extends Item
             DimensionsNet primaryNet = transferToNetwork ? DimensionsNet.getPrimaryNetFromPlayer(player) : null;
             UnifiedStorage networkStorage = primaryNet == null ? null : primaryNet.getUnifiedStorage();
             List<KeyAmount> remainingContents = new ArrayList<>();
-            boolean changed = false;
-
             for (KeyAmount content : contents)
             {
                 if (content == null || content.isEmpty()) continue;
-
-                IStackKey<?> remainingKey = content.key();
-                long remainingAmount = content.amount();
-
-                if (remainingKey instanceof ItemStackKey itemKey)
-                {
-                    remainingAmount = transferItemToInventory(player, itemKey, remainingAmount);
-                }
-
-                if (networkStorage != null && remainingAmount > 0L)
-                {
-                    KeyAmount remaining = networkStorage.insert(remainingKey, remainingAmount, false);
-                    remainingKey = remaining.key();
-                    remainingAmount = remaining.amount();
-                }
-
-                if (remainingAmount > 0L && !remainingKey.isEmpty())
-                {
-                    remainingContents.add(new KeyAmount(remainingKey, remainingAmount));
-                }
-                if (remainingAmount != content.amount()
-                        || !remainingKey.isSameTypeSameComponents(content.key()))
-                {
-                    changed = true;
-                }
+                long remaining = content.key() instanceof ItemStackKey itemKey
+                        ? transferItemToInventory(player, itemKey, content.amount()) : content.amount();
+                if (remaining > 0L)
+                    remainingContents.add(new KeyAmount(content.key(), remaining));
             }
 
-            if (changed)
+            // Take the orb out of the hand while the network accepts its contents, as storage rules may move what the player holds.
+            ItemStack ball = ballStack.split(1);
+            if (networkStorage != null)
             {
-                if (remainingContents.isEmpty())
-                {
-                    ballStack.shrink(1);
-                }
+                remainingContents.replaceAll(content -> networkStorage.insert(content.key(), content.amount(), false));
+                remainingContents.removeIf(KeyAmount::isEmpty);
+            }
+
+            if (!remainingContents.isEmpty())
+            {
+                ball.set(BDDataComponents.ISTACK_SLOTS, remainingContents);
+                if (player.getItemInHand(usedHand).isEmpty())
+                    player.setItemInHand(usedHand, ball);
                 else
-                {
-                    ballStack.set(BDDataComponents.ISTACK_SLOTS, remainingContents);
-                }
+                    player.getInventory().placeItemBackInInventory(ball, Prediction.SERVER_ONLY);
             }
         }
 
-        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+        // Name the stack now in the hand, or the game clears the hand because the orb it held before is gone.
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(player.getItemInHand(usedHand));
     }
 
     private static long transferItemToInventory(Player player, ItemStackKey key, long amount)

@@ -99,54 +99,46 @@ public class NetFeederItem extends BaseMachineItem
             {
                 UnifiedStorage storage = NetedItem.getNet(stack).getUnifiedStorage();
 
-                // Find the first suitable food in filter slot order.
-                ItemStackKey foodKey = null;
-                search:
+                // Eat the first suitable food in filter slot order that the network hands out; storage rules may reserve some.
                 for (KeyAmount filter : filterSlots)
                 {
                     // Only check variants of the same type as the filter entry, supplied by the storage fuzzy matching index.
                     for (KeyAmount storedStack : storage.getFuzzyMatches(filter.key()))
                     {
-                        if (storedStack.key() instanceof ItemStackKey itemStackKey
-                                && suits(itemStackKey, player, playerFoodState, feederMode))
+                        if (storedStack.key() instanceof ItemStackKey foodKey
+                                && suits(foodKey, player, playerFoodState, feederMode)
+                                && !storage.extract(foodKey, 1, false, false).isEmpty())
                         {
-                            foodKey = itemStackKey;
-                            break search;
+                            eat(level, player, storage, foodKey.copyStackWithCount(1));
+                            return;
                         }
                     }
                 }
-
-                if (foodKey != null)
-                {
-                    ItemStack foodStack = foodKey.copyStackWithCount(1);
-                    // Eat only after extraction from the network succeeds.
-                    if (!storage.extract(foodKey, 1, false, false).isEmpty())
-                    {
-                        // ItemStack supplies remainders such as bowls and bottles; the Item method of the same name does not handle them.
-                        ItemStack remaining = EventHooks.onItemUseFinish(player, foodStack.copy(), 0, foodStack.finishUsingItem(level, player));
-                        if (!remaining.isEmpty())
-                        {
-                            // Insert the remaining stack back.
-                            KeyAmount remainingAgain = storage.insert(new ItemStackKey(remaining), remaining.getCount(), false);
-                            if (!remainingAgain.isEmpty()) // Handle NBT changes to items that can exhaust the available storage types.
-                            {
-                                player.drop((ItemStack) remainingAgain.toStack(), false, net.minecraft.util.Prediction.SERVER_ONLY);
-                            }
-                        }
-                    }
-                }
-
             }
         }
+    }
 
+    private static void eat(ServerLevel level, Player player, UnifiedStorage storage, ItemStack foodStack)
+    {
+        // ItemStack supplies remainders such as bowls and bottles; the Item method of the same name does not handle them.
+        ItemStack remaining = EventHooks.onItemUseFinish(player, foodStack.copy(), 0, foodStack.finishUsingItem(level, player));
+        if (!remaining.isEmpty())
+        {
+            // Insert the remaining stack back.
+            KeyAmount remainingAgain = storage.insert(new ItemStackKey(remaining), remaining.getCount(), false);
+            if (!remainingAgain.isEmpty()) // Handle NBT changes to items that can exhaust the available storage types.
+            {
+                player.drop((ItemStack) remainingAgain.toStack(), false, net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+        }
     }
 
     private boolean feederModeMatch(FoodData playerFoodState, FeederMode feederMode)
     {
         return switch (feederMode)
         {
-            case HUNGER_TO_EAT -> playerFoodState.getFoodLevel() <= 2;
-            case NORMAL -> playerFoodState.getFoodLevel() <= 10;
+            case HUNGER_TO_EAT -> playerFoodState.getFoodLevel() < FoodConstants.MAX_FOOD / 10;
+            case NORMAL -> playerFoodState.getFoodLevel() < FoodConstants.MAX_FOOD / 2;
             case SATURATION_KEEP -> playerFoodState.getSaturationLevel() <= 0;
             case CRAZY, NO_WASTE -> playerFoodState.getFoodLevel() < FoodConstants.MAX_FOOD;
         };

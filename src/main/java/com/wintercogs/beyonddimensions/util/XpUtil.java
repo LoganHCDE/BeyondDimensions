@@ -1,15 +1,23 @@
 package com.wintercogs.beyonddimensions.util;
 
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 
+/**
+ * Exact experience points of a player. Vanilla only stores the level and a float progress, and its own methods carry a large change through that float,
+ * which creates or loses points at high levels.
+ */
 public class XpUtil
 {
     // Conservatively limit player level to prevent changes bypassing totalExperience from pushing XP formulas out of bounds.
     public static final int MAX_SAFE_EXPERIENCE_LEVEL = 21863;
+    // Above this level the formulas would no longer fit in a long
+    private static final int MAX_FORMULA_LEVEL = 500_000_000;
 
     /**
      * Limit the XP granted before deducting fluid to protect vanilla totalExperience addition and level calculation.
-     * Vanilla updates level progress using float, so a later operation may need to make up rounding error near the target.
      */
     public static int clampXpToGive(Player player, long requestedXp)
     {
@@ -21,132 +29,134 @@ public class XpUtil
             return 0;
 
         long totalRoom = (long) Integer.MAX_VALUE - player.totalExperience;
-        long levelRoom = xpToReachAtLeast(levelAsDouble(player), MAX_SAFE_EXPERIENCE_LEVEL);
-        return (int) Math.clamp(requestedXp, 0L, Math.min(levelRoom, totalRoom));
+        return (int) Math.clamp(requestedXp, 0L, Math.min(xpBelow(player, MAX_SAFE_EXPERIENCE_LEVEL), totalRoom));
     }
 
     /**
-     * Get XP that can safely be granted when manually adding a specified number of levels; check player state first, then calculate the level difference.
+     * XP that can safely be granted to raise the player by this many levels, keeping the level progress.
      */
     public static int xpToGiveForLevels(Player player, int levels)
     {
         int available = clampXpToGive(player, Integer.MAX_VALUE);
         if (available == 0 || levels <= 0)
             return 0;
-
-        double currentLevel = levelAsDouble(player);
-        double targetLevel = Math.min(currentLevel + levels, MAX_SAFE_EXPERIENCE_LEVEL);
-        return (int) Math.clamp(xpBetweenLevels(currentLevel, targetLevel), 0L, (long) available);
+        int target = (int) Math.min((long) player.experienceLevel + levels, MAX_SAFE_EXPERIENCE_LEVEL);
+        return (int) Math.clamp(Math.round(pointsAt(target, progress(player)) - points(player)), 0L, (long) available);
     }
 
     /**
-     * Read the player's level and progress as a double (such as 35.4).
+     * XP to take to lower the player by this many levels, keeping the level progress. A player with fewer levels gives everything.
      */
-    public static double levelAsDouble(Player player)
+    public static int xpToTakeForLevels(Player player, int levels)
     {
-        int level = player.experienceLevel;
-        float progress = player.experienceProgress;
-        if (progress < 0f) progress = 0f;
-        if (progress > 1f) progress = 1f;
-        return level + (double) progress;
+        if (levels <= 0)
+            return 0;
+        int target = player.experienceLevel - levels;
+        double left = target < 0 ? 0 : pointsAt(target, progress(player));
+        return (int) Math.clamp((long) Math.floor(points(player) - left), 0L, (long) Integer.MAX_VALUE);
     }
 
     /**
-     * Calculate the XP difference between two fractional levels (toLevel - fromLevel), returning a long.
-     * <p>Return 0 if either input is negative.</p>
-     * <p>Round to the nearest integer XP.</p>
+     * Whole XP points the player has above the start of this level.
      */
-    public static long xpBetweenLevels(double fromLevel, double toLevel)
+    public static long xpAbove(Player player, int level)
     {
-        if (fromLevel < 0 || toLevel < 0)
+        return Math.max(0L, (long) Math.floor(points(player) - totalXpAtLevel(level)));
+    }
+
+    /**
+     * Whole XP points the player needs to reach at least this level.
+     */
+    public static long xpBelow(Player player, int level)
+    {
+        return Math.max(0L, (long) Math.ceil(totalXpAtLevel(level) - points(player)));
+    }
+
+    /**
+     * Change the player's XP by exactly this many points. The fluid has already moved, so no event may cancel or scale the change.
+     */
+    public static void changeExperience(Player player, int change)
+    {
+        if (change == 0)
+            return;
+        double points = Math.max(0, points(player) + change);
+        int oldLevel = player.experienceLevel;
+        int low = 0;
+        int high = Math.min(MAX_FORMULA_LEVEL, Math.max(oldLevel, MAX_SAFE_EXPERIENCE_LEVEL));
+        while (low < high)
         {
-            System.err.println("[XpUtils] Level must be non-negative.");
-            return 0L;
+            int middle = low + (high - low + 1) / 2;
+            if (totalXpAtLevel(middle) <= points)
+                low = middle;
+            else
+                high = middle - 1;
         }
-        double diff = totalXpAtFractionalLevel(toLevel) - totalXpAtFractionalLevel(fromLevel);
-        return Math.round(diff);
+        float progress = (float) ((points - totalXpAtLevel(low)) / xpCostToNextLevel(low));
+        if (progress >= 1f)
+        {
+            low++;
+            progress = 0f;
+        }
+
+        player.increaseScore(change);
+        player.experienceLevel = low;
+        player.experienceProgress = progress;
+        player.totalExperience = (int) Math.clamp((long) player.totalExperience + change, 0L, (long) Integer.MAX_VALUE);
+        // The server sends XP on its own only when totalExperience changes, which stays 0 for levels given by a command
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null)
+            serverPlayer.connection.send(new ClientboundSetExperiencePacket(progress, player.totalExperience, low));
+        // Same sound as in vanilla every five levels
+        if (low / 5 > oldLevel / 5)
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, player.getSoundSource(),
+                    Math.min(1f, low / 30f) * 0.75f, 1f);
     }
 
     // ---- Internal helpers ----
 
     /**
-     * Total XP needed from level 0 to reach integer level L. L >= 0
+     * All XP points of the player. The float progress cannot hold every whole number of points, so a value right next to one counts as that number.
      */
-    private static long totalXpAtIntegerLevel(int L)
+    private static double points(Player player)
     {
-        if (L <= 0) return 0L;
+        double points = pointsAt(player.experienceLevel, progress(player));
+        double whole = Math.rint(points);
+        return Math.abs(points - whole) <= Math.max(0.001, xpCostToNextLevel(player.experienceLevel) * 2e-7) ? whole : points;
+    }
 
-        if (L <= 16)
-        {
-            // T(L) = L^2 + 6L
-            return (long) L * L + 6L * L;
-        }
-        else if (L <= 31)
-        {
-            // T(L) = (5L^2 - 81L + 720) / 2; use integer arithmetic to avoid floating-point error
-            long num = 5L * L * L - 81L * L + 720L;
-            return num / 2L;
-        }
-        else
-        {
-            // T(L) = (9L^2 - 325L + 4440) / 2
-            long num = 9L * L * L - 325L * L + 4440L;
-            return num / 2L;
-        }
+    private static double pointsAt(int level, double progress)
+    {
+        return totalXpAtLevel(level) + progress * xpCostToNextLevel(level);
+    }
+
+    private static double progress(Player player)
+    {
+        return Float.isFinite(player.experienceProgress) ? Math.clamp(player.experienceProgress, 0f, 1f) : 0;
     }
 
     /**
-     * XP needed to go from fromLevel to at least targetLevel (integer level, progress >= 0), rounded up.
+     * Total XP needed from level 0 to reach this level
      */
-    public static long xpToReachAtLeast(double fromLevel, int targetLevel)
+    private static long totalXpAtLevel(int level)
     {
-        if (fromLevel < 0 || targetLevel < 0) return 0L;
-        double diff = totalXpAtIntegerLevel(targetLevel) - totalXpAtFractionalLevel(fromLevel);
-        if (diff <= 0) return 0L;
-        return (long) Math.ceil(diff - 1e-9); // Subtract a tiny amount to avoid misclassifying 0.999999
+        long l = Math.clamp(level, 0, MAX_FORMULA_LEVEL);
+        if (l <= 16)
+            return l * l + 6L * l;
+        // Integer arithmetic avoids floating-point error
+        if (l <= 31)
+            return (5L * l * l - 81L * l + 720L) / 2L;
+        return (9L * l * l - 325L * l + 4440L) / 2L;
     }
 
     /**
-     * XP above targetLevel at zero progress, rounded down, for extraction.
+     * XP needed to go from this level to the next
      */
-    public static long xpExcessAbove(double fromLevel, int targetLevel)
+    private static long xpCostToNextLevel(int level)
     {
-        if (fromLevel < 0 || targetLevel < 0) return 0L;
-        double diff = totalXpAtFractionalLevel(fromLevel) - totalXpAtIntegerLevel(targetLevel);
-        if (diff <= 0) return 0L;
-        return (long) Math.floor(diff + 1e-9); // Add a tiny amount to offset floating-point error
-    }
-
-    /**
-     * XP needed to go from level L to L+1 (L is an integer level).
-     */
-    private static int xpCostToNextLevel(int L)
-    {
-        if (L <= 15)
-        {
-            return 2 * L + 7;
-        }
-        else if (L <= 30)
-        {
-            return 5 * L - 38;
-        }
-        else
-        {
-            return 9 * L - 158;
-        }
-    }
-
-    /**
-     * Total XP accumulated to reach fractional level x (x>=0), as a double.
-     */
-    private static double totalXpAtFractionalLevel(double x)
-    {
-        // Split into integer and fractional parts
-        int base = (int) Math.floor(x);
-        double frac = x - base; // [0,1)
-        long baseTotal = totalXpAtIntegerLevel(base);
-        int cost = xpCostToNextLevel(base);
-        // Convert the fractional part linearly using the XP from the current level to the next
-        return baseTotal + frac * cost;
+        long l = Math.clamp(level, 0, MAX_FORMULA_LEVEL);
+        if (l <= 15)
+            return 2L * l + 7L;
+        if (l <= 30)
+            return 5L * l - 38L;
+        return 9L * l - 158L;
     }
 }

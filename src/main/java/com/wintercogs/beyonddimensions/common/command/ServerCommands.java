@@ -248,6 +248,11 @@ public final class ServerCommands
         DimensionsNet net = getNetOrFail(source, netId);
         if (net == null) return 0;
 
+        if (net.isOwner(target) || !net.isManager(target))
+        {
+            source.sendFailure(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a manager of network ") + netId));
+            return 0;
+        }
         net.removeManager(target.getUUID());
 
         source.sendSuccess(
@@ -276,6 +281,11 @@ public final class ServerCommands
         DimensionsNet net = getNetOrFail(source, netId);
         if (net == null) return 0;
 
+        if (net.isOwner(target) || !net.getPlayers().contains(target.getUUID()))
+        {
+            source.sendFailure(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a member of network ") + netId));
+            return 0;
+        }
         net.removePlayer(target.getUUID());
 
         source.sendSuccess(

@@ -1,17 +1,21 @@
 package com.wintercogs.beyonddimensions.common.menu;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.common.block.entity.NetTerminalBlockEntity;
 import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
 import com.wintercogs.beyonddimensions.api.storage.handler.IStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.UnorderedStackHandlerRemoveZero;
+import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
+import com.wintercogs.beyonddimensions.common.item.NetTerminalItem;
 import com.wintercogs.beyonddimensions.common.menu.widget.CraftingWidget;
+import com.wintercogs.beyonddimensions.util.InventoryHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,12 +76,15 @@ public class DimensionsNetTerminalMenu extends DimensionsNetMenu
             return false;
         if (entityPos != null)
         {
-            BlockEntity be = player.level().getBlockEntity(entityPos);
-            return be != null && !be.isRemoved();
+            // A terminal that was unbound or bound to another network no longer gives access to this one
+            return player.level().getBlockEntity(entityPos) instanceof NetTerminalBlockEntity terminal
+                    && terminal.getNet() == serverNet() && canReach(player, terminal);
         }
         else
         {
-            return terminalStack != null && !terminalStack.isEmpty();
+            // The player must still carry a terminal bound to this network, no matter in which slot
+            return terminalStack != null && serverNet() instanceof DimensionsNet net && InventoryHelper.carries(player, stack -> stack.getItem() instanceof NetTerminalItem
+                    && stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) == net.getId());
         }
     }
 }

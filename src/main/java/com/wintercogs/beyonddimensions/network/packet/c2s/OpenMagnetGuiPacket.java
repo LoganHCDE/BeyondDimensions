@@ -1,7 +1,6 @@
 package com.wintercogs.beyonddimensions.network.packet.c2s;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
 import com.wintercogs.beyonddimensions.common.menu.NetMagnetMenu;
 import com.wintercogs.beyonddimensions.util.InventoryHelper;
@@ -41,13 +40,6 @@ public record OpenMagnetGuiPacket() implements CustomPacketPayload
     private void handleInServer(final IPayloadContext context)
     {
         Player player = context.player();
-        DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
-
-        if (net == null)
-        {
-            return;
-        }
-
         ItemStack itemStack = InventoryHelper.findItemInPlayerInventory(player, BDItems.NET_MAGNET_ITEM.get());
         if (itemStack == null)
         {

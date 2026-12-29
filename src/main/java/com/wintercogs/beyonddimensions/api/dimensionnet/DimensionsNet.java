@@ -1036,37 +1036,87 @@ public class DimensionsNet extends SavedData
     /**
      * Merge another network's resources and players; its bound blocks unbind automatically when the other network is marked deleted
      * <p>
-     * Server only
+     * Does nothing if {@link #canMerge} returns false. Server only
      *
      * @param otherNet network to merge
      */
     public void mergeOtherNet(DimensionsNet otherNet)
     {
+        if (otherNet == this || deleted || otherNet.deleted)
+            return;
+        if (!canMerge(otherNet))
+        {
+            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents or another merge is running", id, otherNet.id);
+            return;
+        }
+        merging = true;
+        otherNet.merging = true;
+        try
+        {
+            merge(otherNet);
+        }
+        finally
+        {
+            merging = false;
+            otherNet.merging = false;
+        }
+    }
+
+    // Set during a merge. Listeners hear of new members before it is complete and must not start another merge with either network.
+    private boolean merging;
+
+    private void merge(DimensionsNet otherNet)
+    {
+        // Attachments first: the code of another mod may fail here, and nothing has moved yet
+        absorbAttachments(otherNet);
+        // Merge unified storage as-is, without capacity or type limits. Listeners hear of it at the end, because they may use either network.
+        List<KeyAmount> contents = unifiedStorage.takeAll(otherNet.unifiedStorage);
+        setDirty();
+        otherNet.setDirty();
         // Merge players and administrators
+        PlayerNetIndex index = PlayerNetIndex.get(ServerLifecycleHooks.getCurrentServer());
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(ServerLifecycleHooks.getCurrentServer()).entrySet())
         {
+            int primary = index.getPrimaryNetId(entry.getKey());
             if (entry.getValue().level() == NetPermissionlevel.Owner || entry.getValue().level() == NetPermissionlevel.Manager)
                 addManager(entry.getKey());
             else if (entry.getValue().level() == NetPermissionlevel.Member)
                 addPlayer(entry.getKey());
+            // Joining switches the primary network. Someone who had chosen a third network keeps it.
+            if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
+                index.setPrimary(entry.getKey(), primary);
         }
-        // Merge unified storage as-is, without capacity or type limits
-        for (KeyAmount stack : otherNet.getUnifiedStorage().getStorage())
-        {
-            unifiedStorage.restore(stack.key(), stack.amount());
-        }
-        unifiedStorage.onChange();
-        absorbAttachments(otherNet);
-        setDirty();
 
         // Destroy the other network
-        otherNet.destroySelf();
+        otherNet.destroySelf(contents);
+        unifiedStorage.announce(contents);
+    }
+
+    /**
+     * Whether the contents of both networks fit into one. The amount of a resource cannot exceed {@link Long#MAX_VALUE}.
+     */
+    public boolean canMerge(DimensionsNet otherNet)
+    {
+        if (merging || otherNet.merging)
+            return false;
+        for (KeyAmount stack : otherNet.unifiedStorage.getStorage())
+        {
+            if (unifiedStorage.getStackByKey(stack.key()).amount() > Long.MAX_VALUE - stack.amount())
+                return false;
+        }
+        return true;
     }
 
     /**
      * Destroy the current network
      */
     public void destroySelf()
+    {
+        destroySelf(List.copyOf(this.unifiedStorage.getStorage()));
+    }
+
+    // contents: what the network held, for listeners
+    private void destroySelf(List<KeyAmount> contents)
     {
         if (this.deleted)
         {
@@ -1077,7 +1127,7 @@ public class DimensionsNet extends SavedData
         DimensionsNetEvent.Destroyed destroyedEvent = new DimensionsNetEvent.Destroyed(
                 previousNetId,
                 this.customName,
-                List.copyOf(this.unifiedStorage.getStorage()),
+                contents,
                 this.owner,
                 Set.copyOf(this.managers),
                 Set.copyOf(this.players),
@@ -1097,10 +1147,10 @@ public class DimensionsNet extends SavedData
         this.managers.clear();
         this.players.clear();
         this.id = DELETED_ID; // Use -99 as a special marker for deletion
-        this.unifiedStorage.clearStorage();
-        // Clear capacity and type limits so screens and devices still holding this storage return any further insertions unchanged
+        // Clear capacity and type limits too, so screens and devices still holding this storage return any further insertions unchanged
         this.unifiedStorage.setSlotCapacity(0);
         this.unifiedStorage.setSlotMaxSize(0);
+        this.unifiedStorage.clearStorage();
         this.attachments.clear();
         this.unknownAttachments.clear();
         this.quarantinedAttachments.clear();

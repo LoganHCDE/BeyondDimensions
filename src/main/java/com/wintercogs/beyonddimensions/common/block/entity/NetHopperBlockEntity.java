@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
@@ -16,7 +17,6 @@ import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.WorldPickup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -142,7 +142,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
     @Override
     public void workStart()
     {
-        AABB searchArea = getSearchArea();
+        AABB searchArea = WorldPickup.area(hopperRangeMode(), level, worldPosition);
         if (hopperItemMode() == HopperItemMode.ALLOW)
             refreshItemEntityCache(searchArea);
         if (hopperXpMode() == HopperXpMode.ALLOW)
@@ -159,7 +159,9 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
         {
             for (ItemEntity itemEntity : itemEntities)
             {
-                if (itemEntity != null && !itemEntity.isRemoved())
+                if (!feeds(storage))
+                    return;
+                if (itemEntity != null && !itemEntity.isRemoved() && !itemEntity.getItem().isEmpty())
                 {
                     ItemStack itemStack = itemEntity.getItem();
                     IStackKey<?> itemKey = new ItemStackKey(itemStack);
@@ -167,9 +169,9 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                     {
                         if (storage.insert(itemKey, itemStack.getCount(), true).isEmpty()) // The item can be inserted.
                         {
-                            itemEntity.discard();
-                            // shouldWork already checked that net exists before workContent.
-                            storage.insert(itemKey, itemStack.getCount(), false);
+                            WorldPickup.reserve(itemEntity);
+                            int left = (int) storage.insert(itemKey, itemStack.getCount(), false).amount();
+                            WorldPickup.release(itemEntity, itemStack, itemStack.copyWithCount(left));
                         }
                     }
                 }
@@ -180,57 +182,25 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
         if (hopperXpMode() == HopperXpMode.ALLOW)
         {
             for (ExperienceOrb orb : xpEntities)
+            {
+                if (!feeds(storage))
+                    return;
                 WorldPickup.storeOrb(storage, orb);
+            }
         }
 
         // Start extracting fluid.
         if (hopperFluidMode() == HopperFluidMode.ALLOW)
         {
-            fluidCollect(getSearchArea());
+            fluidCollect(storage, WorldPickup.area(hopperRangeMode(), level, worldPosition));
         }
     }
 
-    private AABB getSearchArea()
+    // Storing something runs rules and listeners, and these may break this hopper or bind it to another network
+    private boolean feeds(UnifiedStorage storage)
     {
-        if (hopperRangeMode() != HopperRangeMode.CHUNK_MODE)
-        {
-            // Correct the radius.
-            int radius = switch (hopperRangeMode())
-            {
-                case RADIUS_LOWEST -> 2;
-                case RADIUS_LOW -> 3;
-                case RADIUS_MID -> 5;
-                case RADIUS_HIGH -> 7;
-                case RADIUS_HIGHEST -> 10;
-                default -> 1;
-            };
-            // Calculate the search area (AABB, axis-aligned bounding box).
-            return new AABB(
-                    worldPosition.getX() - radius,
-                    worldPosition.getY() - radius,
-                    worldPosition.getZ() - radius,
-                    worldPosition.getX() + radius,
-                    worldPosition.getY() + radius,
-                    worldPosition.getZ() + radius
-            );
-
-        }
-        else // Collect across the whole chunk.
-        {
-            // Get the current chunk coordinates.
-            int chunkX = SectionPos.blockToSectionCoord(worldPosition.getX());
-            int chunkZ = SectionPos.blockToSectionCoord(worldPosition.getZ());
-            // Get the entire chunk area (16x16).
-            int minX = chunkX << 4;       // Chunk minimum X = chunk coordinate * 16
-            int maxX = minX + 15;         // Chunk maximum X = minimum X + 15
-            int minZ = chunkZ << 4;       // Chunk minimum Z
-            int maxZ = minZ + 15;         // Chunk maximum Z
-            // Get the world's entire Y range.
-            int minY = level.getMinY();
-            int maxY = level.getMaxY() + 1;
-            // Create the chunk bounding box.
-            return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-        }
+        DimensionsNet net = isRemoved() ? null : getNet();
+        return net != null && net.getUnifiedStorage() == storage;
     }
 
     // Update the dropped item list for the given search area.
@@ -241,6 +211,8 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                 ItemEntity.class,
                 searchArea,
                 itemEntity -> {
+                    if (WorldPickup.isDisplayOnly(itemEntity))
+                        return false;
                     // NBT filtering
                     if (hopperNBTMode() == HopperNBTMode.DENY)
                     {
@@ -264,7 +236,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
     }
 
     // Collect fluid in the area.
-    private void fluidCollect(AABB searchArea)
+    private void fluidCollect(UnifiedStorage storage, AABB searchArea)
     {
         if (level == null || level.isClientSide())
         {
@@ -275,9 +247,9 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
         int minX = Mth.floor(searchArea.minX);
         int minY = Mth.floor(searchArea.minY);
         int minZ = Mth.floor(searchArea.minZ);
-        int maxX = Mth.floor(searchArea.maxX);
-        int maxY = Mth.floor(searchArea.maxY);
-        int maxZ = Mth.floor(searchArea.maxZ);
+        int maxX = Mth.floor(searchArea.maxX) - 1;
+        int maxY = Mth.floor(searchArea.maxY) - 1;
+        int maxZ = Mth.floor(searchArea.maxZ) - 1;
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -297,15 +269,14 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                             ? FluidInstance.BUCKET_VOLUME
                             : 0;
 
-                    FluidStack extracted = new FluidStack(fluidState.getType(), amount);
-
                     // Fluid collection
-                    UnifiedStorage storage = getNet().getUnifiedStorage();
-                    FluidStackKey fluidKey = new FluidStackKey(extracted);
+                    if (!feeds(storage))
+                        return;
+                    FluidStackKey fluidKey = WorldPickup.fluidOf(fluidState);
                     if (matchesFilter(fluidKey))
                     {
-                        if (storage.insert(fluidKey, extracted.getAmount(), true).isEmpty() && WorldPickup.takeFluid(level, pos))
-                            storage.insert(fluidKey, extracted.getAmount(), false);
+                        if (storage.insert(fluidKey, amount, true).isEmpty() && WorldPickup.takeFluid(level, pos))
+                            storage.insert(fluidKey, amount, false);
                     }
                 }
             }

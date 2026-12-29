@@ -20,7 +20,8 @@ public class ErrorDataItem extends Item
 {
     public ErrorDataItem(Properties properties)
     {
-        super(properties);
+        // The largest stack an item can have, so a wrapped stack keeps its whole count
+        super(properties.stacksTo(99));
     }
 
     @Override

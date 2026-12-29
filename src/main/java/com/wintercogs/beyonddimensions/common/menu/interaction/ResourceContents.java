@@ -29,11 +29,14 @@ public final class ResourceContents
         for (var entry : CapabilityHelper.ItemCapabilityMap.entrySet())
         {
             IStackHandlerWrapper<Object> handler = held.wrapper(entry.getKey());
-            if (handler == null || handler.getSlots() <= 0)
+            if (handler == null)
                 continue;
-            KeyAmount contents = StackKeyRegistry.getType(entry.getKey()).fromStackObject(handler.getStackInSlot(0));
-            if (contents != null && !contents.key().isEmpty())
-                return contents.key();
+            for (int slot = 0; slot < handler.getSlots(); slot++)
+            {
+                KeyAmount contents = StackKeyRegistry.getType(entry.getKey()).fromStackObject(handler.getStackInSlot(slot));
+                if (contents != null && !contents.key().isEmpty())
+                    return contents.key();
+            }
         }
         return null;
     }

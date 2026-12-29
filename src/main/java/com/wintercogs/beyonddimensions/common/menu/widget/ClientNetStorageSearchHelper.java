@@ -133,7 +133,9 @@ public class ClientNetStorageSearchHelper
                     parts.add(Part.of(current, escaped, start, i));
                 start = i + 1;
             }
-            terms.add(List.copyOf(parts));
+            // A | with nothing beside it has no effect
+            if (!parts.isEmpty())
+                terms.add(List.copyOf(parts));
             current.setLength(0);
             escaped.clear();
         }
