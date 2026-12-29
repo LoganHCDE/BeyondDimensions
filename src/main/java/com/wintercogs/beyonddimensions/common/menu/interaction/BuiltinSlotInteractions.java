@@ -238,7 +238,8 @@ public final class BuiltinSlotInteractions
         IStackHandlerWrapper<Object> handler = new HeldContainer(c.carried()).wrapper(key.getTypeId());
         long amount = bundleLimit(c.carried(), key, roundLimit(key.getVanillaMaxStackSize()));
         // 不看槽位数：空的收纳袋没有槽位，但放得进东西
-        return amount > 0L && handler != null && handler.insert(key.copyStackWithCount(amount), true) < amount;
+        return amount > 0L && handler != null && handler.insert(key.copyStackWithCount(amount), true) < amount
+                || DropletTransfer.canFill(c, key);
     }
 
     // 手上的容器里有没有东西
@@ -339,6 +340,8 @@ public final class BuiltinSlotInteractions
         KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
                 taken -> handler.insert(taken.key().copyStackWithCount(taken.amount()), false));
+        if (moved.isEmpty() && key instanceof FluidStackKey fluid)
+            return DropletTransfer.fill(c, held, fluid, amount, (k, n) -> restore(c, k, n));
         return moved.amount();
     }
 
@@ -371,7 +374,7 @@ public final class BuiltinSlotInteractions
                     return moved.amount() + given[0];
             }
         }
-        return 0L;
+        return DropletTransfer.drain(c, held, all, (key, n) -> giveLeftover(c, key, n));
     }
 
     // —— 丢弃、取出、存入、交换 ——

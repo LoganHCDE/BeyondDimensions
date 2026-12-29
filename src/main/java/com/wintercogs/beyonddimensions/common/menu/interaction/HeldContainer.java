@@ -5,7 +5,10 @@ import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.IStackHandl
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
 import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
@@ -50,5 +53,13 @@ final class HeldContainer
             return null;
         Object handler = access.find(lookup);
         return handler == null ? null : (IStackHandlerWrapper<Object>) getter.apply(handler);
+    }
+
+    /**
+     * The container's fluids counted in droplets, or null when it cannot hold any
+     */
+    @Nullable Storage<FluidVariant> fluids()
+    {
+        return slot.isEmpty() ? null : access.find(FluidStorage.ITEM);
     }
 }

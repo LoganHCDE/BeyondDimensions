@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions.common.init;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
+import com.wintercogs.beyonddimensions.common.menu.interaction.FluidRemainders;
 import com.wintercogs.beyonddimensions.common.menu.state.EnergyHistory;
 import com.wintercogs.beyonddimensions.platform.DeferredHolder;
 import com.wintercogs.beyonddimensions.platform.DeferredRegister;
@@ -19,6 +20,12 @@ public final class BDNetDataTypes
      */
     public static final DeferredHolder<NetDataType<?>, NetDataType<EnergyHistory>> ENERGY_HISTORY = TYPES.register("energy_history",
             () -> NetDataType.builder(EnergyHistory::new).merge((kept, absorbed) -> kept).build());
+
+    /**
+     * Fluid amounts below one millibucket, left over from bottles and similar containers. Saved with the network.
+     */
+    public static final DeferredHolder<NetDataType<?>, NetDataType<FluidRemainders>> FLUID_REMAINDERS = TYPES.register("fluid_remainders",
+            () -> NetDataType.builder(() -> FluidRemainders.EMPTY).codec(FluidRemainders.CODEC).merge(FluidRemainders::merge).build());
 
     private BDNetDataTypes()
     {
