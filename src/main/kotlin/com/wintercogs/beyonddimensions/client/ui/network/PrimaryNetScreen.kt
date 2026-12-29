@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet
@@ -134,6 +135,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                     ) {
                         OreText(
                             if (options.isEmpty() && query.isBlank()) text.noNetwork else text.empty,
+                            textAlign = TextAlign.Center,
                             color = colors[OreColors.mutedText],
                             style = OreTheme.typography.caption,
                         )
