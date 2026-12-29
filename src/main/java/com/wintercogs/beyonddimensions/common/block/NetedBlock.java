@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.common.block;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.block.entity.NetedBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -59,7 +60,9 @@ public class NetedBlock extends Block
         {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide())
+        if (level.isClientSide())
+            BDShortKeys.consumeBindingPress();
+        else
         {
             if (level.getBlockEntity(pos) instanceof NetedBlockEntity blockEntity)
             {
