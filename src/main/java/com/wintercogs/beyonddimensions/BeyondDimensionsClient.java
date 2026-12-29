@@ -12,16 +12,12 @@ import com.wintercogs.beyonddimensions.common.init.BDPackets;
 import com.wintercogs.beyonddimensions.integration.IntegrationManager;
 import com.wintercogs.beyonddimensions.util.TooltipHelper;
 import fuzs.forgeconfigapiport.fabric.api.v6.client.ConfigScreenFactoryRegistry;
-import io.netty.buffer.Unpooled;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-
-import java.util.concurrent.CompletableFuture;
 
 public class BeyondDimensionsClient implements ClientModInitializer
 {
@@ -29,8 +25,8 @@ public class BeyondDimensionsClient implements ClientModInitializer
     public void onInitializeClient()
     {
         ConfigScreenFactoryRegistry.INSTANCE.register(BDConstants.MODID);
-        ClientLoginNetworking.registerGlobalReceiver(BDPackets.PROTOCOL, (client, handler, buf, callbacks) ->
-                CompletableFuture.completedFuture(new FriendlyByteBuf(Unpooled.buffer())));
+        // Advertising this receiver is enough for the server to recognize the protocol.
+        ClientConfigurationNetworking.registerGlobalReceiver(BDPackets.Protocol.TYPE, (packet, context) -> {});
         // Older servers advertise the original hand packet. Servers without the mod advertise neither.
         ServerboundPlayChannelEvents.REGISTER.register((handler, sender, client, channels) -> {
             if (channels.contains(BeyondDimensions.makeId("put_hand_item_to_net_packet")))

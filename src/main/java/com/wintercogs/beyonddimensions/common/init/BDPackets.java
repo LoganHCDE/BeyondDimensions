@@ -12,24 +12,30 @@ import com.wintercogs.beyonddimensions.network.packet.c2s.PutHandItemToNetPacket
 import com.wintercogs.beyonddimensions.network.packet.c2s.RenameNetPacket;
 import com.wintercogs.beyonddimensions.network.packet.c2s.ToggleMagnetPacket;
 import com.wintercogs.beyonddimensions.platform.PayloadContext;
-import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 
 import java.util.function.BiConsumer;
 
 public final class BDPackets
 {
-    public static final Identifier PROTOCOL = BeyondDimensions.makeId("protocol_v2");
+    public record Protocol() implements CustomPacketPayload
+    {
+        public static final Type<Protocol> TYPE = new Type<>(BeyondDimensions.makeId("protocol_v2"));
+
+        @Override
+        public Type<Protocol> type()
+        {
+            return TYPE;
+        }
+    }
 
     public static String version()
     {
@@ -42,10 +48,10 @@ public final class BDPackets
 
     public static void register()
     {
-        ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, sync) ->
-                sender.sendPacket(PROTOCOL, new FriendlyByteBuf(Unpooled.buffer())));
-        ServerLoginNetworking.registerGlobalReceiver(PROTOCOL, (server, handler, understood, buf, sync, sender) -> {
-            if (!understood)
+        // Proxies can answer login queries themselves. Check the client's channels during configuration.
+        PayloadTypeRegistry.clientboundConfiguration().register(Protocol.TYPE, StreamCodec.unit(new Protocol()));
+        ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> {
+            if (!ServerConfigurationNetworking.canSend(handler, Protocol.TYPE))
                 handler.disconnect(Component.translatableWithFallback("msg.beyonddimensions.update_client",
                         "This server requires Beyond Dimensions %s. Install the same version on your client.", version()));
         });

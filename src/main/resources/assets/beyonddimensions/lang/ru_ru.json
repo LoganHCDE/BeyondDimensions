@@ -113,8 +113,6 @@
   "creativetab.beyonddimensions.items": "За Гранью Измерений - Предметы",
   "creativetab.beyonddimensions.blocks": "За Гранью Измерений - Блоки",
 
-  "beyonddimensions.message.insufficient_materials": "Недостаточно материалов",
-
   "msg.beyonddimensions.network_created": "Вы прорвали брешь в космосе...",
   "msg.beyonddimensions.item_net_bound": "Предмет привязан к сети №%d",
   "msg.beyonddimensions.item_net_unbound": "Предмет отвязан от сети №%d",

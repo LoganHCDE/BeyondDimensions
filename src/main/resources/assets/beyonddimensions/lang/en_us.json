@@ -113,8 +113,6 @@
   "creativetab.beyonddimensions.items": "Beyond Dimensions - Items",
   "creativetab.beyonddimensions.blocks": "Beyond Dimensions - Blocks",
 
-  "beyonddimensions.message.insufficient_materials": "Not enough materials",
-
   "msg.beyonddimensions.network_created": "You tore open a rift in the cosmos...",
   "msg.beyonddimensions.item_net_bound": "Item bound to network #%d",
   "msg.beyonddimensions.item_net_unbound": "Item unbound from network #%d",

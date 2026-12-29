@@ -416,8 +416,10 @@ public final class BuiltinSlotInteractions
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         long limit = c.ctrl() ? key.getVanillaMaxStackSize() : 1;
         extractInto(c, key, limit, KeyAmount::amount,
-                taken -> c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY) == null
-                        ? taken.amount() : 0L);
+                taken -> {
+                    var dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
+                    return dropped == null || c.player().level().getEntity(dropped.getUUID()) != dropped ? taken.amount() : 0L;
+                });
         return true;
     }
 

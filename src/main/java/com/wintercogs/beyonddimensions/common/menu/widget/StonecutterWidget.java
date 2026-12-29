@@ -90,9 +90,16 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
             Identifier previous = index >= 0 && index < entries.size()
                     ? entries.get(index).recipe().recipe().map(holder -> holder.id().identifier()).orElse(null)
                     : null;
+            ItemStack result = vanilla.getSlot(1).getItem();
             input.set(ItemStack.EMPTY);
             input.set(stack);
-            if (previous != null)
+            if (menu.player.level().isClientSide())
+            {
+                // Clients only have recipe displays. Keep the server's selection and result while rebuilding the list.
+                vanilla.setData(0, index);
+                vanilla.getSlot(1).set(result);
+            }
+            else if (previous != null)
                 filled(previous);
         }
     }
