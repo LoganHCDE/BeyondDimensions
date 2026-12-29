@@ -4,22 +4,29 @@
 
 ### Machines and items
 
+- Network Blast Furnaces and Smokers burn each item fuel for the same time as their vanilla counterparts.
+- Network blocks now show up on maps.
+- The Network Terminal block now looks the right size in your hand and on the ground.
+- A Network Pathway reuses its list of resources when a hopper checks it again and the list has not changed.
 - The Network Restocker now shows templates in the same order as the slots they fill.
 - A Stock Emitter in fuzzy mode stops counting as soon as it reaches the threshold.
 - The Stock Emitter shows the full threshold and stored amount even for very large numbers.
 - A container stays on the cursor if another mod fails while filling or emptying it.
 - Drying a wet sponge in a Network Furnace fills the empty bucket if it is still alone in the fuel return slot.
 - Binding or unbinding an item no longer uses the item in your other hand.
-- Holding Shift and right-click now changes the binding only once per press.
+- Holding Shift and right-click now changes the binding only once per press, even with Use Item set to Toggle or bound to a keyboard key.
 
 ### Storage transfers
 
+- The terminal accepts a short burst of clicks after a lag spike.
+- If you lose access to a network, the work area returns your items to you or drops them at your feet.
 - Clicks and recipe transfers can still identify a resource that just ran out.
 - Storage rules only charge for the amount the destination actually accepts.
 - The network saves changes and updates open terminals even if the destination throws an error.
 
 ### Access
 
+- Member and Manager Connectors let you join another network without changing your primary one.
 - An item with thousands of nested bundles in a filter slot is refused and can no longer stop the server.
 - The controller, generator, connectors and terminals now explain when a network is missing, gone or already set.
 - Binding without a network now tells you to create or join one first.
@@ -29,18 +36,25 @@
 
 ### Interface
 
-- The default portable terminal key moves from P to M to avoid Social Interactions, and saved bindings stay unchanged.
+- The portable terminal now defaults to N, and existing bindings stay unchanged.
+- The network switcher keeps Clear and Open terminal visible even with a long list.
+- Renaming a network no longer cuts an emoji in half at the 48-character limit.
+- The Network Interface, Magnet and Restocker show the whole hotbar at 320 by 240.
+- Filter tooltips no longer claim that a sample is in storage.
+- JEI highlights furnace filters that match the dragged ingredient.
+- The scale menu stops at the largest setting you can save.
+- The terminal keeps two storage rows when they fit above the work area.
 - Shift double-clicking a stack in your inventory no longer sends extra clicks for every matching stack.
 - The terminal resumes showing new resources when you release Shift in the color editor.
 - A damaged categories file no longer disconnects you when you open storage.
 - Long setting names now fit in Mod Menu.
 - Tooltip searches ignore the stored amount instead of matching a count of one.
-- Clicking a category suggestion adds an alternative to the whole rule, even when it has several terms.
+- Clicking a category suggestion adds an alternative to the whole rule, even with empty quotes or a stray vertical bar.
 - Durability searches now work on tools with very high maximum durability.
 - Long setting names wrap in the Network Hopper and Network Magnet.
 - The category editor fits beside the storage grid in narrow windows.
 - The hotbar stays visible with the work area open at 320 by 240.
-- An open terminal refreshes its labels and search results when you reload resources or change language.
+- An open terminal refreshes its labels, clear buttons and search results when you reload resources or change language.
 
 ## 0.9.1.2 for Minecraft 26.4
 
