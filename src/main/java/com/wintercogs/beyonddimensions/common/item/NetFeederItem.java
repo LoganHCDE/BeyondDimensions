@@ -145,7 +145,8 @@ public class NetFeederItem extends BaseMachineItem
     {
         // Food without an edible component cannot be eaten and would keep occupying the selection.
         FoodProperties food = key.getReadOnlyStack().get(DataComponents.FOOD);
-        if (food == null || !key.getReadOnlyStack().has(DataComponents.CONSUMABLE))
+        if (food == null || !key.getReadOnlyStack().has(DataComponents.CONSUMABLE)
+                || player.getCooldowns().isOnCooldown(key.getReadOnlyStack()))
             return false;
         return switch (feederMode)
         {

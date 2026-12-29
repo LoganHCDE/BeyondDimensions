@@ -58,7 +58,7 @@ client only.
 
 ## 3. Registration
 
-In common setup:
+Register the type in `ModInitializer.onInitialize()`.
 
 ```java
 StackKeyRegistry.registerType(HeatStackKey.INSTANCE);

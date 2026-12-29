@@ -260,6 +260,9 @@ public final class BuiltinSlotInteractions
     private static boolean fillContainer(SlotClick c)
     {
         IStackKey<?> key = c.clicked().key();
+        // Consume the click without depositing the empty bucket or stripping fluid components.
+        if (key instanceof FluidStackKey fluid && c.carried().is(Items.BUCKET) && bucketOf(fluid).isEmpty())
+            return true;
         long amount = roundLimit(c.shift() ? Long.MAX_VALUE : key.getVanillaMaxStackSize());
         for (int round = 0; round < rounds(c); round++)
             if (useOneContainer(c, held -> fillRound(c, held, key, amount)) <= 0)

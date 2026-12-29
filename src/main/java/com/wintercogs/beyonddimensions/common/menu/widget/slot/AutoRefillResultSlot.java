@@ -39,6 +39,11 @@ public class AutoRefillResultSlot extends ResultSlot
     {
         if (player.level().isClientSide()) return;
 
+        crafting.consumeIngredients(() -> finishCraft(player, craftedStack));
+    }
+
+    private void finishCraft(Player player, ItemStack craftedStack)
+    {
         // Vanilla clears the recipe recorded in the result slot when awarding advancements; save it first to calculate remaining items
         RecipeHolder<?> recipe = resultSlots.getRecipeUsed();
         this.checkTakeAchievements(craftedStack);
@@ -49,7 +54,7 @@ public class AutoRefillResultSlot extends ResultSlot
 
         NonNullList<ItemStack> remainingItems = crafting.remainingItems(recipe, craftingGrid);
 
-        crafting.consumeIngredients(() -> consumeIngredients(player, craftingGrid, gridStartX, gridStartY, remainingItems));
+        consumeIngredients(player, craftingGrid, gridStartX, gridStartY, remainingItems);
     }
 
     // Consume ingredients for one craft and return remaining items

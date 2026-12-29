@@ -13,12 +13,16 @@ import java.nio.file.StandardCopyOption
 import java.util.*
 
 /** A category tab in the storage screen: resources matching [search] or in [keys] belong to it; if neither is present, it contains all resources. */
-data class StorageCategory(
+data class StorageCategory @JvmOverloads constructor(
     val name: String,
     val icon: IStackKey<*>? = null,
     val search: String = "",
     val keys: List<IStackKey<*>> = emptyList(),
-)
+    val defaultName: Boolean = false,
+) {
+    val displayName: String
+        get() = if (defaultName) I18n.get("ui.beyonddimensions.storage.all") else name
+}
 
 /**
  * Category tabs are saved on the client, one set per player, and are available when opening storage on any network.
@@ -26,6 +30,8 @@ data class StorageCategory(
  */
 object StorageCategories {
     private const val FORMAT = 1
+    // Older clients saved the translated label of the first, unfiltered tab as a literal name.
+    private val legacyNames = setOf("All", "Alle", "Todo", "Tout", "Tudo", "Все", "すべて", "전체", "全部")
     private val logger = LogUtils.getLogger()
     private val gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
     private val file
@@ -43,8 +49,8 @@ object StorageCategories {
     fun load(player: UUID, registries: HolderLookup.Provider): List<StorageCategory> =
         loaded[player]?.takeIf { it.registries === registries }?.categories ?: run {
             val saved = read()?.getAsJsonObject("players")?.get(player.toString())
-            if (saved is JsonArray) saved.mapNotNull { decode(it, registries) }
-            else listOf(StorageCategory(I18n.get("ui.beyonddimensions.storage.all")))
+            if (saved is JsonArray) saved.mapIndexedNotNull { index, tab -> decode(tab, registries, index == 0) }
+            else listOf(StorageCategory("", defaultName = true))
         }.also { loaded[player] = Loaded(registries, it) }
 
     /** Change a player's categories; call [save] separately to write them to the file. */
@@ -105,16 +111,22 @@ object StorageCategories {
     private fun encode(category: StorageCategory, registries: HolderLookup.Provider) =
         JsonObject().apply {
             addProperty("name", category.name)
+            if (category.defaultName || category.name in legacyNames) addProperty("default_name", category.defaultName)
             category.icon?.let { icon -> encodeKey(icon, registries)?.let { add("icon", it) } }
             addProperty("search", category.search)
             add("keys", JsonArray().apply { category.keys.forEach { key -> encodeKey(key, registries)?.let(::add) } })
         }
 
-    private fun decode(element: JsonElement, registries: HolderLookup.Provider): StorageCategory? {
+    private fun decode(element: JsonElement, registries: HolderLookup.Provider, first: Boolean): StorageCategory? {
         val json = element as? JsonObject ?: return null
         fun text(field: String) = (json.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.asString
+        val name = text("name") ?: return null
+        val defaultName = (json.get("default_name") as? JsonPrimitive)?.takeIf { it.isBoolean }?.asBoolean
+            ?: (first && name in legacyNames && !json.has("icon") && text("search").isNullOrEmpty() &&
+                    (json.get("keys") as? JsonArray)?.size() == 0)
         return StorageCategory(
-            name = text("name") ?: return null,
+            name = if (defaultName) "" else name,
+            defaultName = defaultName,
             icon = json.get("icon")?.let { decodeKey(it, registries) },
             search = text("search").orEmpty(),
             keys = (json.get("keys") as? JsonArray)?.mapNotNull { decodeKey(it, registries) }.orEmpty(),

@@ -14,11 +14,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -112,6 +109,20 @@ public class BDShortKeys
             BDShortCutKeyCategory
     );
 
+    // Vanilla pick can switch hotbar slots before our end-of-tick key handler runs.
+    public static boolean consumeSneakStore()
+    {
+        Minecraft client = Minecraft.getInstance();
+        Player player = client.player;
+        if (player == null || !player.isAlive() || player.isCreative() || player.isSpectator()
+                || !player.isShiftKeyDown() || player.getMainHandItem().isEmpty()
+                || !MAIN_HAND_ITEM_TRANSFER_KEY.same(client.options.keyPickItem) || !MAIN_HAND_ITEM_TRANSFER_KEY.consumeClick())
+            return false;
+
+        ClientPlayNetworking.send(new PutHandItemToNetPacket(player, client.hitResult));
+        return true;
+    }
+
     public static void processKeyInput()
     {
         for (KeyMappingHandler handler : KEY_MAPPINGS_WITH_CALLBACK)
@@ -167,7 +178,7 @@ public class BDShortKeys
             {
                 if (player.isShiftKeyDown())
                 {
-                    ClientPlayNetworking.send(new PutHandItemToNetPacket(InteractionHand.MAIN_HAND));
+                    ClientPlayNetworking.send(new PutHandItemToNetPacket(player, null));
                 }
                 return;
             }
@@ -178,10 +189,10 @@ public class BDShortKeys
                 return;
             }
 
-            Block targetBlock = player.level().getBlockState(((BlockHitResult) hit).getBlockPos()).getBlock();
-            Item targetBlockItem = targetBlock.asItem();
-            ItemStack targetStack = new ItemStack(targetBlockItem);
-            ClientPlayNetworking.send(new PickBlockFromNetPacket(targetStack));
+            var pos = ((BlockHitResult) hit).getBlockPos();
+            ItemStack targetStack = player.level().getBlockState(pos).getCloneItemStack(player.level(), pos, false);
+            if (!targetStack.isEmpty())
+                ClientPlayNetworking.send(new PickBlockFromNetPacket(targetStack));
         });
         BDShortKeys.registerKey(TOGGLE_MAGNET_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;

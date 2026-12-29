@@ -68,7 +68,7 @@ Commit effects receive the amount delivered. A destination that accepts nothing 
 New rules go to the end of the table. To place one elsewhere, pass a fourth argument: `UnifiedStorageRules.first()`,
 `last()`, `before(id)` or `after(id)`. Each ID can be registered once per table.
 
-Register rules during mod setup, for example in `FMLCommonSetupEvent`:
+Register rules in `ModInitializer.onInitialize()`.
 
 ```java
 // A water bucket becomes an empty bucket and 1,000 mB of water
