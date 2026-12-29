@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.1.3 for Minecraft 26.4
+
+### Machines and items
+
+- Drying a wet sponge in a Network Furnace fills the empty bucket if it is still alone in the fuel return slot.
+- Binding or unbinding an item no longer uses the item in your other hand.
+- Holding Shift and right-click now changes the binding only once per press.
+
+### Access
+
+- The Network Controller clears the selection when a member disappears, so clicking Remove twice cannot make you leave.
+- The controller closes when you move out of reach or the block disappears.
+- Offline members with no cached name show the last eight digits of their UUID, with the full UUID on hover.
+
+### Interface
+
+- Tooltip searches ignore the stored amount instead of matching a count of one.
+- Clicking a category suggestion adds an alternative to the whole rule, even when it has several terms.
+- Durability searches now work on tools with very high maximum durability.
+- Long setting names wrap in the Network Hopper and Network Magnet.
+- The category editor fits beside the storage grid in narrow windows.
+- The hotbar stays visible with the work area open at 320 by 240.
+- An open terminal refreshes its labels and search results when you reload resources or change language.
+
 ## 0.9.1.2 for Minecraft 26.4
 
 This version fixes bugs found in a test of all three loaders. Some of them already existed in earlier versions.
