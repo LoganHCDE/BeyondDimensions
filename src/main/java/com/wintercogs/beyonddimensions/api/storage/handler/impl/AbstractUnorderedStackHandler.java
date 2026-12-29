@@ -547,6 +547,11 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         insert(key, amount, false);
     }
 
+    protected long insertionLimit(IStackKey<?> key)
+    {
+        return slotCapacity;
+    }
+
     @Override
     public @NotNull KeyAmount insert(int slot, IStackKey<?> key, long amount, boolean simulate)
     {
@@ -567,7 +572,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
             return new KeyAmount(key, add);
         }
 
-        long cap = slotCapacity;
+        long cap = insertionLimit(key);
         long room = cap <= current ? 0L : (cap - current);
         if (room <= 0L) return new KeyAmount(key, add);
 
