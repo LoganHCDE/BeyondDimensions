@@ -39,6 +39,8 @@ import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.navigation.OreNavigationRail
 import dev.compixel.ui.ore.navigation.OreNavigationRailItem
 import dev.compixel.ui.ore.navigation.OreNavigationRailStyle
+import dev.compixel.ui.ore.overlay.OreTooltip
+import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.LocalColorEditor
@@ -158,14 +160,15 @@ fun BdHeader(
         if (icon != null) {
             MinecraftItemIcon(icon, Modifier.size(11.dp))
         }
-        OreText(
-            title,
-            Modifier.weight(1f),
-            style = OreTheme.typography.title,
-            color = colors[OreColors.text],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        OreTooltip(title, Modifier.weight(1f), mode = OreTooltipMode.Immediate) {
+            OreText(
+                title,
+                style = OreTheme.typography.title,
+                color = colors[OreColors.text],
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (tag != null) {
             OreBadge(tag, tone = OreTone.Neutral)
         }

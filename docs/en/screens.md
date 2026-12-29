@@ -14,7 +14,7 @@ menu class and appears on every screen of that menu or its subclasses:
 
 | Member of `BdPage<M>` | Does |
 | --- | --- |
-| `icon` | The tab's 10×10 pixel icon, such as `BdIcons.Info`, or your own `BdPixelIcon` |
+| `Icon()` | A composable that draws the tab icon, such as `OreIcon(BdIcons.Storage)` |
 | `title(context)` | The tab's tooltip, read once when the screen opens |
 | `appliesTo(context)` | Whether this screen shows the page; `true` by default |
 | `size(context)` | The page's size; the main page's size by default, see [Page size](#page-size) |
@@ -29,7 +29,8 @@ the menu's slots with `BdSlot`.
 object NetworkInfoPage : BdPage<DimensionsNetMenu> {
     data class Info(val name: String, val id: Int)
 
-    override val icon = BdIcons.Info
+    @Composable
+    override fun Icon() = OreIcon(BdIcons.Storage)
 
     override fun title(context: BdPageContext<DimensionsNetMenu>) = Component.literal("Network info")
 
@@ -37,10 +38,8 @@ object NetworkInfoPage : BdPage<DimensionsNetMenu> {
     override fun ColumnScope.Content(context: BdPageContext<DimensionsNetMenu>, scope: BdPageScope) {
         val info by gameState { Info(context.menu.networkName().string, context.menu.networkId()) }
         BdSectionLabel("Network")
-        OreText("${info.name} #${info.id}", color = Bd.colors[BdColors.text])
-        BdChip({ scope.gameThread.post { context.request(PING, 3) } }, enabled = scope.shown) {
-            OreText("Ping", color = Bd.colors[BdColors.text])
-        }
+        OreText("${info.name} #${info.id}", color = OreTheme.colors[OreColors.text])
+        OreButton(text = "Ping", onClick = { scope.gameThread.post { context.request(PING, 3) } }, enabled = scope.shown)
     }
 }
 ```
@@ -98,10 +97,8 @@ object DetailsSidePanel : StorageSidePanel {
     override fun ColumnScope.Content(context: StorageSidePanelContext, scope: StorageSidePanelScope) {
         val name by gameState { context.menu.networkName().string }
         BdSectionLabel("Details")
-        OreText(name, color = Bd.colors[BdColors.text])
-        BdChip({ scope.closePanel() }, enabled = scope.shown) {
-            OreText("Close", color = Bd.colors[BdColors.text])
-        }
+        OreText(name, color = OreTheme.colors[OreColors.text])
+        OreButton(text = "Close", onClick = { scope.closePanel() }, enabled = scope.shown)
     }
 }
 ```
@@ -133,7 +130,11 @@ val PING: MenuAction<DimensionsNetMenu, Int> =
         if (valid) player.sendSystemMessage(Component.literal("Ping x$times"))
         valid
     }
+```
 
+Register the action during common initialization on both sides.
+
+```kotlin
 BdMenuActions.register(DimensionsNetMenu::class.java, PING)
 ```
 
