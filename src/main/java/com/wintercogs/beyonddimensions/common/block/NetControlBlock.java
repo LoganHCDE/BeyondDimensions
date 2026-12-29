@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +29,7 @@ public class NetControlBlock extends Block
             if (DimensionsNet.getPrimaryNetFromPlayer(player) != null)
             {
                 player.openMenu(new SimpleMenuProvider(
-                        (containerId, playerInventory, _player) -> new NetControlMenu(containerId, playerInventory),
+                        (containerId, playerInventory, _player) -> new NetControlMenu(containerId, playerInventory, ContainerLevelAccess.create(level, pos)),
                         Component.translatable("menu.title.beyonddimensions.net_control_menu")
                 ));
             }
