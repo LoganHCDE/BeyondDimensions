@@ -50,6 +50,8 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
     public static final class Pool
     {
         private static final int MAX_ASSIGN_STEPS = 20_000;
+        // The search calls itself once per input, so skip it for recipes far larger than any grid
+        private static final int MAX_ASSIGN_INPUTS = 256;
 
         private final Map<ItemStackKey, Long> totals = new LinkedHashMap<>();
         private final Map<Item, List<ItemStackKey>> byItem = new HashMap<>();
@@ -131,7 +133,7 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
 
             // The largest stock is not always the right choice when inputs share ingredients
             var chosen = new ItemStackKey[order.size()];
-            if (!missing.isEmpty() && assign(inputs, order, 0, chosen, new HashMap<>(totals), new int[]{MAX_ASSIGN_STEPS}))
+            if (!missing.isEmpty() && assign(inputs, order, 1, 0, chosen, new HashMap<>(totals), new int[]{MAX_ASSIGN_STEPS}))
             {
                 missing.clear();
                 for (int i = 0; i < chosen.length; i++)
@@ -141,28 +143,68 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
                 }
             }
 
-            return scale(inputs, keys, amounts, missing, requestedBatches);
+            RecipeFillPlan plan = scale(inputs, keys, amounts, missing, requestedBatches);
+            return missing.isEmpty() ? moreBatches(inputs, order, plan, requestedBatches) : plan;
+        }
+
+        /**
+         * Other choices may cover more batches than the ones that suit a single batch
+         */
+        private RecipeFillPlan moreBatches(List<Input> inputs, List<Integer> order, RecipeFillPlan plan, int requestedBatches)
+        {
+            int batches = order.stream().filter(i -> !inputs.get(i).catalyst())
+                    .mapToInt(i -> (int) (plan.amounts().get(i) / inputs.get(i).count())).min().orElse(requestedBatches);
+            int upper = requestedBatches;
+            RecipeFillPlan best = plan;
+            while (batches < upper)
+            {
+                int trial = batches + (upper - batches + 1) / 2;
+                var chosen = new ItemStackKey[order.size()];
+                if (!assign(inputs, order, trial, 0, chosen, new HashMap<>(totals), new int[]{MAX_ASSIGN_STEPS}))
+                {
+                    upper = trial - 1;
+                    continue;
+                }
+                batches = trial;
+                var keys = new ArrayList<>(plan.keys());
+                var amounts = new ArrayList<>(plan.amounts());
+                for (int i = 0; i < chosen.length; i++)
+                {
+                    keys.set(order.get(i), chosen[i]);
+                    amounts.set(order.get(i), needed(inputs.get(order.get(i)), trial));
+                }
+                best = new RecipeFillPlan(keys, amounts, plan.missing());
+            }
+            return best;
+        }
+
+        private static long needed(Input input, int batches)
+        {
+            return input.catalyst() ? input.count() : Math.multiplyExact(input.count(), batches);
         }
 
         /**
          * Try the choices of each input in turn until every input is covered, giving up after a fixed number of steps
          */
-        private static boolean assign(List<Input> inputs, List<Integer> order, int depth, ItemStackKey[] chosen,
+        private static boolean assign(List<Input> inputs, List<Integer> order, int batches, int depth, ItemStackKey[] chosen,
                                       Map<ItemStackKey, Long> remaining, int[] steps)
         {
+            if (order.size() > MAX_ASSIGN_INPUTS)
+                return false;
             if (depth == order.size())
                 return true;
             Input input = inputs.get(order.get(depth));
+            long needed = needed(input, batches);
             for (ItemStackKey candidate : input.choices())
             {
                 long amount = remaining.getOrDefault(candidate, 0L);
-                if (amount < input.count() || input.count() > candidate.getVanillaMaxStackSize())
+                if (amount < needed || needed > candidate.getVanillaMaxStackSize())
                     continue;
                 if (steps[0]-- <= 0)
                     return false;
                 chosen[depth] = candidate;
-                remaining.put(candidate, amount - input.count());
-                if (assign(inputs, order, depth + 1, chosen, remaining, steps))
+                remaining.put(candidate, amount - needed);
+                if (assign(inputs, order, batches, depth + 1, chosen, remaining, steps))
                     return true;
                 remaining.put(candidate, amount);
             }

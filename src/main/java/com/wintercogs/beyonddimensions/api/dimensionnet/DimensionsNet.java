@@ -1036,12 +1036,17 @@ public class DimensionsNet extends SavedData
     /**
      * Merge another network's resources and players; its bound blocks unbind automatically when the other network is marked deleted
      * <p>
-     * Server only
+     * Does nothing if {@link #canMerge} returns false. Server only
      *
      * @param otherNet network to merge
      */
     public void mergeOtherNet(DimensionsNet otherNet)
     {
+        if (!canMerge(otherNet))
+        {
+            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents", id, otherNet.id);
+            return;
+        }
         // Merge players and administrators
         PlayerNetIndex index = PlayerNetIndex.get(ServerLifecycleHooks.getCurrentServer());
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(ServerLifecycleHooks.getCurrentServer()).entrySet())
@@ -1055,8 +1060,9 @@ public class DimensionsNet extends SavedData
             if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
                 index.setPrimary(entry.getKey(), primary);
         }
-        // Merge unified storage as-is, without capacity or type limits
-        for (KeyAmount stack : otherNet.getUnifiedStorage().getStorage())
+        // Merge unified storage as-is, without capacity or type limits. Empty the other network first, so that nobody told about the new contents can still take the old ones.
+        List<KeyAmount> contents = otherNet.closeStorage();
+        for (KeyAmount stack : contents)
         {
             unifiedStorage.restore(stack.key(), stack.amount());
         }
@@ -1065,13 +1071,42 @@ public class DimensionsNet extends SavedData
         setDirty();
 
         // Destroy the other network
-        otherNet.destroySelf();
+        otherNet.destroySelf(contents);
+    }
+
+    /**
+     * Whether the contents of both networks fit into one. The amount of a resource cannot exceed {@link Long#MAX_VALUE}.
+     */
+    public boolean canMerge(DimensionsNet otherNet)
+    {
+        for (KeyAmount stack : otherNet.unifiedStorage.getStorage())
+        {
+            if (unifiedStorage.getStackByKey(stack.key()).amount() > Long.MAX_VALUE - stack.amount())
+                return false;
+        }
+        return true;
+    }
+
+    // Clear capacity and type limits too, so screens and devices still holding this storage return any further insertions unchanged. Return what it held.
+    private List<KeyAmount> closeStorage()
+    {
+        unifiedStorage.setSlotCapacity(0);
+        unifiedStorage.setSlotMaxSize(0);
+        List<KeyAmount> contents = List.copyOf(unifiedStorage.getStorage());
+        unifiedStorage.clearStorage();
+        return contents;
     }
 
     /**
      * Destroy the current network
      */
     public void destroySelf()
+    {
+        destroySelf(List.copyOf(this.unifiedStorage.getStorage()));
+    }
+
+    // contents: what the network held, for listeners
+    private void destroySelf(List<KeyAmount> contents)
     {
         if (this.deleted)
         {
@@ -1082,7 +1117,7 @@ public class DimensionsNet extends SavedData
         DimensionsNetEvent.Destroyed destroyedEvent = new DimensionsNetEvent.Destroyed(
                 previousNetId,
                 this.customName,
-                List.copyOf(this.unifiedStorage.getStorage()),
+                contents,
                 this.owner,
                 Set.copyOf(this.managers),
                 Set.copyOf(this.players),
@@ -1102,10 +1137,7 @@ public class DimensionsNet extends SavedData
         this.managers.clear();
         this.players.clear();
         this.id = DELETED_ID; // Use -99 as a special marker for deletion
-        this.unifiedStorage.clearStorage();
-        // Clear capacity and type limits so screens and devices still holding this storage return any further insertions unchanged
-        this.unifiedStorage.setSlotCapacity(0);
-        this.unifiedStorage.setSlotMaxSize(0);
+        closeStorage();
         this.attachments.clear();
         this.unknownAttachments.clear();
         this.quarantinedAttachments.clear();

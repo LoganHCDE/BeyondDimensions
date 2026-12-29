@@ -103,6 +103,11 @@ final class StorageTransaction
     private int slotsInUse;
     // After a failed attempt, the units for which the change that fell short would have been complete
     private long supportedUnits;
+    // After an attempt, the units must be a multiple of this so that the rules further down get whole units
+    private long unitStep = 1L;
+    // The amount last accepted or given is always a multiple of this
+    private long amountStep = 1L;
+    private static final int MAX_DIRECT_ATTEMPTS = 64;
 
     /**
      * @param admits accepts only portions whose final added resources all satisfy this predicate; null means unrestricted
@@ -165,6 +170,7 @@ final class StorageTransaction
             if (plan != null)
                 return apply(entry, plan, request, new Path(entry, path));
         }
+        amountStep = 1L;
         return add(key, amount);
     }
 
@@ -193,6 +199,7 @@ final class StorageTransaction
             if (plan != null)
                 return apply(entry, plan, request, new Path(entry, path));
         }
+        amountStep = 1L;
         return remove(key, amount);
     }
 
@@ -201,13 +208,16 @@ final class StorageTransaction
      */
     private long apply(UnifiedStorageRules.Entry<?> entry, StoragePlan plan, Request request, Path path)
     {
+        amountStep = 1L;
         if (plan.rejected())
             return 0L;
         long unit = plan.unit();
         long units = request.amount() / unit;
+        unitStep = 1L;
         if (plan.limit() >= 0L)
             units = Math.min(units, plan.limit() / unit);
         long done = fit(units, k -> applyUnits(plan, request, k, path)) * unit;
+        amountStep = multiply(unit, unitStep);
         if (done > 0L)
             for (StorageEffect effect : plan.effects())
                 effects.add(new Effect(entry, effect, request, done));
@@ -219,18 +229,15 @@ final class StorageTransaction
      */
     private boolean applyUnits(StoragePlan plan, Request request, long k, Path path)
     {
-        supportedUnits = 0L;
         long amount = k * plan.unit();
         // This rule alone decides the requested resource, which is stored or deducted directly; planned changes go through rules again
-        if (plan instanceof InsertPlan insertPlan)
+        if (!(plan instanceof InsertPlan insertPlan) || insertPlan.keepsInput())
         {
-            if (insertPlan.keepsInput() && add(request.key(), amount) < amount)
-                return false;
+            long done = plan instanceof InsertPlan ? add(request.key(), amount) : remove(request.key(), amount);
+            if (done < amount)
+                return fellShort(done / plan.unit(), 1L);
         }
-        else if (remove(request.key(), amount) < amount)
-        {
-            return false;
-        }
+        long step = 1L;
         for (StoragePlan.Change change : plan.changes())
         {
             long total;
@@ -240,16 +247,40 @@ final class StorageTransaction
             }
             catch (ArithmeticException overflow)
             {
-                return false;
+                return fellShort(Long.MAX_VALUE / change.amount(), step);
             }
             long done = change.add() ? insert(change.key(), total, path) : extract(change.key(), total, path);
+            long needed = amountStep / gcd(amountStep, change.amount());
+            step = multiply(step / gcd(step, needed), needed);
             if (done < total)
-            {
-                supportedUnits = done / change.amount();
-                return false;
-            }
+                return fellShort(done / change.amount(), step);
         }
+        unitStep = step;
         return true;
+    }
+
+    private boolean fellShort(long supported, long step)
+    {
+        supportedUnits = supported;
+        unitStep = step;
+        return false;
+    }
+
+    private static long gcd(long a, long b)
+    {
+        while (b != 0L)
+        {
+            long rest = a % b;
+            a = b;
+            b = rest;
+        }
+        return a;
+    }
+
+    // Product of two positive numbers, at most Long.MAX_VALUE
+    private static long multiply(long a, long b)
+    {
+        return a > Long.MAX_VALUE / b ? Long.MAX_VALUE : a * b;
     }
 
     /**
@@ -265,10 +296,12 @@ final class StorageTransaction
             return units;
         rollback(mark, effectMark);
         long fits = 0L, fails = units;
-        // A rule further down may take only whole multiples, so more units can fit than fewer. Try what it took before searching.
-        while (fits == 0L && supportedUnits > 0L && supportedUnits < fails)
+        // A rule further down may take only whole multiples, so more units can fit than fewer. Try what it took, rounded to such a multiple, before searching.
+        for (int attempt = 0; attempt < MAX_DIRECT_ATTEMPTS && fits == 0L; attempt++)
         {
-            long supported = supportedUnits;
+            long supported = supportedUnits - supportedUnits % unitStep;
+            if (supported <= 0L || supported >= fails)
+                break;
             boolean ok = apply.test(supported);
             rollback(mark, effectMark);
             if (ok)
@@ -276,16 +309,10 @@ final class StorageTransaction
             else
                 fails = supported;
         }
-        while (fails - fits > 1L)
-        {
-            long middle = fits + (fails - fits) / 2;
-            boolean ok = apply.test(middle);
-            rollback(mark, effectMark);
-            if (ok)
-                fits = middle;
-            else
-                fails = middle;
-        }
+        long step = unitStep;
+        fits = search(fits, fails, step, mark, effectMark, apply);
+        if (fits == 0L && step > 1L)
+            fits = search(0L, fails, 1L, mark, effectMark, apply);
         if (fits > 0L && !apply.test(fits))
         {
             // The same state produced a different plan, so abandon this step
@@ -293,6 +320,24 @@ final class StorageTransaction
             return 0L;
         }
         return fits;
+    }
+
+    // Binary search over the multiples of step between fits, which works, and fails, which does not
+    private long search(long fits, long fails, long step, int mark, int effectMark, LongPredicate apply)
+    {
+        long low = fits / step;
+        long high = (fails - 1L) / step + 1L;
+        while (high - low > 1L)
+        {
+            long middle = low + (high - low) / 2;
+            boolean ok = apply.test(middle * step);
+            rollback(mark, effectMark);
+            if (ok)
+                low = middle;
+            else
+                high = middle;
+        }
+        return Math.max(fits, low * step);
     }
 
     private long add(IStackKey<?> key, long amount)

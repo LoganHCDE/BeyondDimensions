@@ -335,7 +335,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
         List<KeyAmount> dropList = new ArrayList<>();
         List<KeyAmount> contents = new ArrayList<>(stackHandler.getStorage());
-        contents.addAll(stackHandler.hiddenStacks(level.registryAccess()));
+        contents.addAll(stackHandler.takeHiddenStacks(level.registryAccess()));
         // A transfer may still be running, so the slots must not keep what drops.
         stackHandler.clearStorage();
         for (KeyAmount stack : contents)

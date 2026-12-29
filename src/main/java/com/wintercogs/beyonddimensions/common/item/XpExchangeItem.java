@@ -57,7 +57,7 @@ public class XpExchangeItem extends NetedItem
         XpExchangeSettings.ensureComponents(stack);
         if (xpFluids.isEmpty())
             xpFluids = getExperienceFluids(level);
-        if (entity instanceof Player player && !player.isSpectator() && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false))
+        if (entity instanceof Player player && player.isAlive() && !player.isSpectator() && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false))
             keepXpLevel(stack, player, level);
     }
 
@@ -96,8 +96,15 @@ public class XpExchangeItem extends NetedItem
         long requestedXp = Math.min((long) maxXp, available.amount() / conversionRate);
         if (requestedXp <= 0)
             return 0;
-        KeyAmount offer = extract(storage, key, slot, requestedXp * conversionRate, true);
-        long gainedXp = Math.min(requestedXp, offer.amount() / conversionRate);
+        // A rule may allow less for the rounded amount than for the full one, so repeat until it gives out all of it.
+        long gainedXp = requestedXp;
+        while (gainedXp > 0)
+        {
+            long offered = extract(storage, key, slot, gainedXp * conversionRate, true).amount() / conversionRate;
+            if (offered >= gainedXp)
+                break;
+            gainedXp = offered;
+        }
         if (gainedXp <= 0)
             return 0;
         KeyAmount extracted = extract(storage, key, slot, gainedXp * conversionRate, false);
@@ -105,21 +112,22 @@ public class XpExchangeItem extends NetedItem
     }
 
     /**
-     * Store XP as fluid in whole points. A point that fits only in part stays with the player.
+     * Store XP of the player as fluid in whole points. A point that fits only in part stays with the player.
      *
      * @param insert inserts this much XP fluid, simulated or not, and returns what did not fit
-     * @return the points stored, to be taken from the player
      */
-    public static int storeExperience(ToLongBiFunction<Long, Boolean> insert, int xp)
+    public static void storeExperience(Player player, ToLongBiFunction<Long, Boolean> insert, int xp)
     {
         if (xp <= 0)
-            return 0;
+            return;
         long rate = getConversionRate();
         long points = (xp * rate - insert.applyAsLong(xp * rate, true)) / rate;
         // Rules may accept only fixed multiples, so check again after rounding
         if (points <= 0 || insert.applyAsLong(points * rate, true) > 0)
-            return 0;
-        return (int) (points - insert.applyAsLong(points * rate, false) / rate);
+            return;
+        // Take the points first: a storage rule may use the rod again while the network accepts the fluid.
+        XpUtil.changeExperience(player, (int) -points);
+        XpUtil.changeExperience(player, (int) (insert.applyAsLong(points * rate, false) / rate));
     }
 
     private static KeyAmount extract(IStackHandler storage, FluidStackKey key, int slot, long amount, boolean simulate)
@@ -168,9 +176,7 @@ public class XpExchangeItem extends NetedItem
         {
             // Store excess XP as XP fluid.
             FluidStackKey xpFluid = new FluidStackKey(new FluidStack(canonicalXp, 1));
-            int stored = storeExperience((amount, simulate) -> storage.insert(xpFluid, amount, simulate).amount(), BDMath.clampLongToInt(needRemoveXp));
-            if (stored > 0)
-                XpUtil.changeExperience(player, -stored);
+            storeExperience(player, (amount, simulate) -> storage.insert(xpFluid, amount, simulate).amount(), BDMath.clampLongToInt(needRemoveXp));
         }
         else if (needAddXp > 0)
         {

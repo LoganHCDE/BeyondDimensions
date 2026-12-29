@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
@@ -158,7 +159,9 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
         {
             for (ItemEntity itemEntity : itemEntities)
             {
-                if (itemEntity != null && !itemEntity.isRemoved())
+                if (!feeds(storage))
+                    return;
+                if (itemEntity != null && !itemEntity.isRemoved() && !itemEntity.getItem().isEmpty())
                 {
                     ItemStack itemStack = itemEntity.getItem();
                     IStackKey<?> itemKey = new ItemStackKey(itemStack);
@@ -166,9 +169,9 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                     {
                         if (storage.insert(itemKey, itemStack.getCount(), true).isEmpty()) // The item can be inserted.
                         {
-                            itemEntity.discard();
-                            // shouldWork already checked that net exists before workContent.
-                            storage.insert(itemKey, itemStack.getCount(), false);
+                            WorldPickup.reserve(itemEntity);
+                            int left = (int) storage.insert(itemKey, itemStack.getCount(), false).amount();
+                            WorldPickup.release(itemEntity, itemStack, itemStack.copyWithCount(left));
                         }
                     }
                 }
@@ -179,14 +182,25 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
         if (hopperXpMode() == HopperXpMode.ALLOW)
         {
             for (ExperienceOrb orb : xpEntities)
+            {
+                if (!feeds(storage))
+                    return;
                 WorldPickup.storeOrb(storage, orb);
+            }
         }
 
         // Start extracting fluid.
         if (hopperFluidMode() == HopperFluidMode.ALLOW)
         {
-            fluidCollect(WorldPickup.area(hopperRangeMode(), level, worldPosition));
+            fluidCollect(storage, WorldPickup.area(hopperRangeMode(), level, worldPosition));
         }
+    }
+
+    // Storing something runs rules and listeners, and these may break this hopper or bind it to another network
+    private boolean feeds(UnifiedStorage storage)
+    {
+        DimensionsNet net = isRemoved() ? null : getNet();
+        return net != null && net.getUnifiedStorage() == storage;
     }
 
     // Update the dropped item list for the given search area.
@@ -222,7 +236,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
     }
 
     // Collect fluid in the area.
-    private void fluidCollect(AABB searchArea)
+    private void fluidCollect(UnifiedStorage storage, AABB searchArea)
     {
         if (level == null || level.isClientSide())
         {
@@ -256,7 +270,8 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                             : 0;
 
                     // Fluid collection
-                    UnifiedStorage storage = getNet().getUnifiedStorage();
+                    if (!feeds(storage))
+                        return;
                     FluidStackKey fluidKey = WorldPickup.fluidOf(fluidState);
                     if (matchesFilter(fluidKey))
                     {

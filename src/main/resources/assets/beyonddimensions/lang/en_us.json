@@ -120,6 +120,7 @@
   "msg.beyonddimensions.item_need_bound": "Item must be bound before use",
   "msg.beyonddimensions.error_item_net": "The network this item is bound to is no longer available",
   "msg.beyonddimensions.cant_merge_net": "Cannot merge the target network. You must be a network owner to merge other networks",
+  "msg.beyonddimensions.merge_too_large": "Cannot merge the networks. Together they would hold more of a resource than one network can store",
   "msg.beyonddimensions.no_right_to_bound_item": "You are not allowed to change this item's network binding",
   "msg.beyonddimensions.no_right_to_bound_block": "You are not allowed to change this block's network binding",
   "msg.beyonddimensions.cant_delete_net": "Cannot delete the network. You must be its owner to do this",
