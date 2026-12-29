@@ -18,12 +18,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.wintercogs.beyonddimensions.common.init.BDBlocks.NET_CONTROL;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Control_Menu;
 
 /**
@@ -94,6 +96,7 @@ public class NetControlMenu extends BDBaseMenu
 
     // The player's network on the server, null on the client.
     private final DimensionsNet net;
+    private final ContainerLevelAccess controller;
     private final MenuSync<NetControlMenu> synchronization;
     private int networkId = -1;
     private String networkName = "";
@@ -112,7 +115,13 @@ public class NetControlMenu extends BDBaseMenu
 
     public NetControlMenu(int id, Inventory playerInventory)
     {
+        this(id, playerInventory, ContainerLevelAccess.NULL);
+    }
+
+    public NetControlMenu(int id, Inventory playerInventory, ContainerLevelAccess controller)
+    {
         super(Net_Control_Menu.get(), id, playerInventory);
+        this.controller = controller;
         net = player.level().isClientSide() ? null : DimensionsNet.getPrimaryNetFromPlayer(player);
         if (net != null)
         {
@@ -249,7 +258,10 @@ public class NetControlMenu extends BDBaseMenu
     {
         if (viewer.level().isClientSide())
             return true;
-        return net != null && !net.deleted && net.getPlayers().contains(viewer.getUUID()) && viewer == player;
+        return net != null && !net.deleted && net.getPlayers().contains(viewer.getUUID()) && viewer == player
+                && controller.evaluate((level, pos) -> level == viewer.level()
+                        && viewer.isWithinBlockInteractionRange(pos, 4.0)
+                        && level.getBlockState(pos).is(NET_CONTROL.get()), true);
     }
 
     // Refresh all players viewing this page when network membership changes.
