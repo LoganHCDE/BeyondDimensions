@@ -502,7 +502,7 @@
   "beyonddimensions.configuration.space_time.tooltip": "設定材料的轉換與生成時間。",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "轉換一個碎片所需的秒數。",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "生成晶體的間隔秒數。0 表示停止生成。",
-  "beyonddimensions.configuration.integrations.tooltip": "重新啟動遊戲後生效。",
+  "beyonddimensions.configuration.integrations.tooltip": "重新啟動遊戲後變更才會生效。新增方塊、物品或儲存類型的模組整合功能，在用戶端和伺服器上的設定必須一致。停用整合功能期間，既有世界中對應的內容將不會載入。",
   "beyonddimensions.configuration.enable_all.tooltip": "關閉此項可停用所有整合。",
   "beyonddimensions.configuration.disabled_modules.tooltip": "填入要停用的模組 ID，* 表示全部。",
   "beyonddimensions.configuration.modules.tooltip": "依賴此模組的模組也會停用。",

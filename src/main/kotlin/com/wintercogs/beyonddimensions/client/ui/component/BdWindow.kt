@@ -177,7 +177,7 @@ fun BdHeader(
             OreIconButton(
                 contentDescription = paletteLabel,
                 onClick = colorEditor,
-                modifier = Modifier.size(13.dp),
+                modifier = Modifier.size(13.dp).narrate(paletteLabel),
                 style = OreButtonStyle.Ghost,
             ) {
                 OreIcon(BdIcons.Palette, Modifier.size(9.dp), shadowColor = Color.Transparent)
@@ -200,7 +200,7 @@ fun BdRailTab(
         label = label,
         selected = selected,
         onClick = { if (!selected) onClick() },
-        modifier = Modifier.height(20.dp),
+        modifier = Modifier.height(20.dp).narrate(label, selected),
     )
 }
 
@@ -215,7 +215,7 @@ fun BdRailAction(
         OreIconButton(
             contentDescription = label,
             onClick = onClick,
-            modifier = Modifier.size(width = SIDE_RAIL_WIDTH.dp, height = 20.dp),
+            modifier = Modifier.size(width = SIDE_RAIL_WIDTH.dp, height = 20.dp).narrate(label),
             style = OreButtonStyle.Ghost,
             icon = icon,
         )

@@ -1204,9 +1204,14 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
 
                 try
                 {
-                    IStackKey.CODEC.parse(ops, keyTag)
-                            .resultOrPartial(err -> BeyondDimensions.LOGGER.warn("Failed to decode IStackKey: {}", err))
-                            .ifPresent(key -> acceptLoaded(key, amount, keyTag));
+                    IStackKey<?> key = IStackKey.CODEC.parse(ops, keyTag).getOrThrow();
+                    Tag overflow = ErrorData.overflowKey(key);
+                    if (overflow != null)
+                    {
+                        keyTag = overflow;
+                        key = IStackKey.CODEC.parse(ops, keyTag).getOrThrow();
+                    }
+                    acceptLoaded(key, amount, keyTag);
                 }
                 catch (Throwable t)
                 {
@@ -1219,6 +1224,22 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     // Write loaded entries as usual and record each key's original saved data
     private void acceptLoaded(IStackKey<?> key, long amount, Tag raw)
     {
+        // Data fixes can turn several distinct variants into one key.
+        long room = Long.MAX_VALUE - storage.getOrDefault(key, 0L);
+        if (amount > room)
+        {
+            long excess = amount - room;
+            int part = 0;
+            IStackKey<?> wrapped;
+            do
+            {
+                wrapped = ErrorData.overflow(key, raw, part++);
+            }
+            while (storage.containsKey(wrapped));
+            acceptEntry(wrapped, excess);
+            ErrorData.reportOverflow(key, excess);
+            amount = room;
+        }
         acceptEntry(key, amount);
         if (key != null && !key.isEmpty()) loadedKeys.put(key, raw);
     }

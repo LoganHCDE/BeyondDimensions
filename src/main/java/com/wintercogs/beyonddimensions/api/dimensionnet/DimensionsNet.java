@@ -16,6 +16,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.platform.Platform;
+import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import com.wintercogs.beyonddimensions.util.PlayerNameHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
@@ -421,7 +422,7 @@ public class DimensionsNet extends SavedData
     // Put converted old save data into the world save as a network; return true if the network is not deleted
     static boolean restore(MinecraftServer server, int id, CompoundTag tag)
     {
-        DimensionsNet net = fromTag(tag);
+        DimensionsNet net = parse(tag).getOrThrow();
         server.getDataStorage().set(savedDataType(buildNetDataName(id)), net);
         return !net.deleted;
     }
@@ -435,14 +436,27 @@ public class DimensionsNet extends SavedData
 
     private static boolean hasStorage(CompoundTag tag)
     {
-        return tag.getCompoundOrEmpty(SAVE_KEY_UNIFIED_STORAGE).getList("stacks").isPresent();
+        if (tag.getBooleanOr(SAVE_KEY_DELETED, false) && !tag.contains(SAVE_KEY_UNIFIED_STORAGE))
+            return true;
+        ListTag entries = tag.getCompoundOrEmpty(SAVE_KEY_UNIFIED_STORAGE).getList("stacks").orElse(null);
+        if (entries == null)
+            return false;
+        for (Tag entry : entries)
+        {
+            if (!(entry instanceof CompoundTag slot) || !slot.contains("key") || slot.getLongOr("amount", -1L) < 0)
+                return false;
+        }
+        return true;
     }
 
-    // Do not read a network with a broken storage structure: read it as empty and overwrite the file on the next save
+    // Validate after converting older slot layouts, before a deposit can overwrite a damaged file.
     private static DataResult<DimensionsNet> parse(CompoundTag tag)
     {
-        if (tag.contains(SAVE_KEY_UNIFIED_STORAGE) && !hasStorage(tag))
-            return DataResult.error(() -> "Damaged storage of dimensional network #" + tag.getIntOr(SAVE_KEY_ID, DELETED_ID) + ", the file is left as it is");
+        int id = tag.getIntOr(SAVE_KEY_ID, DELETED_ID);
+        tag.getCompound(SAVE_KEY_UNIFIED_STORAGE).ifPresent(LegacyItemData::updateStorage);
+        if (!hasStorage(tag))
+            return DataResult.error(() -> "Damaged storage of dimensional network #" + id + " in " + buildNetDataName(id)
+                    + ".dat. The file is unchanged. Restore it from a backup before restarting the server.");
         return DataResult.success(fromTag(tag));
     }
 
@@ -467,7 +481,7 @@ public class DimensionsNet extends SavedData
         }
 
         // Wrap unparseable resources as error data and combine them into one log entry with the network id
-        try (ErrorData.Report ignored = ErrorData.report("dimensional network #" + net.id))
+        try (ErrorData.Report ignored = ErrorData.report("dimensional network #" + net.id + " in " + buildNetDataName(net.id) + ".dat"))
         {
             net.unifiedStorage.deserializeNBT(currentRegistryAccess(), tag.getCompoundOrEmpty(SAVE_KEY_UNIFIED_STORAGE));
         }

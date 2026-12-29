@@ -502,7 +502,7 @@
   "beyonddimensions.configuration.space_time.tooltip": "Set material conversion and generation times.",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "Seconds needed to convert one fragment.",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "Seconds between crystals. Use 0 to stop generation.",
-  "beyonddimensions.configuration.integrations.tooltip": "Changes take effect after restarting the game.",
+  "beyonddimensions.configuration.integrations.tooltip": "Restart the game to apply changes. Integrations that add blocks, items or storage types must have the same setting on the client and server. While an integration is off, its content in existing worlds will not load.",
   "beyonddimensions.configuration.enable_all.tooltip": "Turn off to disable all integrations.",
   "beyonddimensions.configuration.disabled_modules.tooltip": "Enter mod IDs to disable. Use * for all.",
   "beyonddimensions.configuration.modules.tooltip": "Disabling a module also disables modules that need it.",
