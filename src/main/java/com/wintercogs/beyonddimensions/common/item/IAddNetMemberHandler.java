@@ -11,6 +11,11 @@ public interface IAddNetMemberHandler
     {
         DimensionsNet primary = DimensionsNet.getPrimaryNetFromPlayer(player);
         boolean changed = AddPlayerToNet(net, player);
+        if (changed)
+        {
+            String message = net.isManager(player) ? "msg.beyonddimensions.became_manager" : "msg.beyonddimensions.joined_network";
+            player.sendSystemMessage(Component.translatable(message, net.getNetworkName()));
+        }
         if (primary != null && primary != net)
         {
             // Adding a member normally selects the joined network.
