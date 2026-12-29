@@ -1,7 +1,7 @@
 package com.wintercogs.beyonddimensions.common.item;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
-import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -28,9 +28,14 @@ public class NetManagerInviter extends NetedItem implements IAddNetMemberHandler
         {
             if (DimensionsNet.getPrimaryNetFromPlayer(player) == null)
             {
-                if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0)
+                DimensionsNet net = NetedItem.getNet(itemstack);
+                if (net != null && !binderHasRight(itemstack, net::isOwner))
                 {
-                    boolean flag = AddPlayerToNet(DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1)), player);
+                    player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_item"));
+                }
+                else if (net != null)
+                {
+                    boolean flag = AddPlayerToNet(net, player);
                     if (flag)
                     {
                         itemstack.consume(1, player);
@@ -48,12 +53,21 @@ public class NetManagerInviter extends NetedItem implements IAddNetMemberHandler
     }
 
     @Override
+    protected void onBound(ItemStack stack, Player player)
+    {
+        rememberBinder(stack, player);
+    }
+
+    @Override
     public boolean AddPlayerToNet(DimensionsNet net, Player player)
     {
         if (net != null)
         {
+            // Someone who already has this role only gets the network back as the primary one and keeps the item
+            boolean changed = !net.isManager(player);
             net.addManager(player.getUUID());
-            return true;
+            DimensionsNet.setPrimaryNetForPlayer(player, net);
+            return changed;
         }
 
         return false;

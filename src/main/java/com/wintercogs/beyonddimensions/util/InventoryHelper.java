@@ -7,8 +7,21 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 public class InventoryHelper
 {
+    /**
+     * Whether the player has such a stack in the inventory, on the cursor or in an extra equipment slot
+     */
+    public static boolean carries(Player player, Predicate<ItemStack> matches)
+    {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (matches.test(inventory.getItem(i))) return true;
+        return matches.test(player.containerMenu.getCarried());
+    }
+
     /**
      * Compare object identity: another stack of the same device must not keep the old menu valid.
      */

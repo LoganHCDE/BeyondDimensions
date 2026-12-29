@@ -195,13 +195,13 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
     public void transferToNet()
     {
-        NetInterfaceAccess.transferToNet(getNet(), stackHandler, fakeStackHandler, capacity);
+        NetInterfaceAccess.transferToNet(getNet(), stackHandler, fakeStackHandler, capacity, getFuzzyMode(), this::isRemoved);
     }
 
     // Get items from the network and transfer them to slots.
     public void transferFromNet()
     {
-        NetInterfaceAccess.transferFromNet(getNet(), stackHandler, fakeStackHandler, capacity, getFuzzyMode());
+        NetInterfaceAccess.transferFromNet(getNet(), stackHandler, fakeStackHandler, capacity, getFuzzyMode(), this::isRemoved);
     }
 
     public void popStack()
@@ -266,7 +266,11 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         if (level == null) return;
 
         List<KeyAmount> dropList = new ArrayList<>();
-        for (KeyAmount stack : stackHandler.getStorage())
+        List<KeyAmount> contents = new ArrayList<>(stackHandler.getStorage());
+        contents.addAll(stackHandler.takeHiddenStacks(level.registryAccess()));
+        // A transfer may still be running, so the slots must not keep what drops.
+        stackHandler.clearStorage();
+        for (KeyAmount stack : contents)
         {
             if (!stack.isEmpty())
             {

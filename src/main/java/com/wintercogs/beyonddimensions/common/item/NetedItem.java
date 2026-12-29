@@ -18,6 +18,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.UUID;
+import java.util.function.Predicate;
+
 public class NetedItem extends Item
 {
     public NetedItem(Properties properties)
@@ -94,6 +97,7 @@ public class NetedItem extends Item
                 }
 
                 itemstack.set(BDDataComponents.NET_ID_DATA.get(), -1);
+                itemstack.remove(BDDataComponents.NET_BINDER.get());
                 if (player instanceof ServerPlayer serverPlayer)
                 {
                     NetedItemEvent.Unbound.BUS.post(new NetedItemEvent.Unbound(netId, serverPlayer, itemstack, item));
@@ -107,6 +111,7 @@ public class NetedItem extends Item
             if (playerNet != null && item.validToReWrite(playerNet, player))
             {
                 itemstack.set(BDDataComponents.NET_ID_DATA.get(), playerNet.getId());
+                item.onBound(itemstack, player);
                 if (player instanceof ServerPlayer serverPlayer)
                 {
                     NetedItemEvent.Bound.BUS.post(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
@@ -120,6 +125,30 @@ public class NetedItem extends Item
             return false;
         }
         return false;
+    }
+
+    /**
+     * Called on the server after the item was bound to the primary network of this player
+     */
+    protected void onBound(ItemStack stack, Player player)
+    {
+    }
+
+    /**
+     * For items that pass on a right of the player who bound them: remember that player
+     */
+    protected static void rememberBinder(ItemStack stack, Player player)
+    {
+        stack.set(BDDataComponents.NET_BINDER.get(), player.getUUID());
+    }
+
+    /**
+     * Whether the player who bound this item still has the right. Items bound by older versions do not name the player and keep working.
+     */
+    protected static boolean binderHasRight(ItemStack stack, Predicate<UUID> hasRight)
+    {
+        UUID binder = stack.get(BDDataComponents.NET_BINDER.get());
+        return binder == null || hasRight.test(binder);
     }
 
     // Override this method for custom network override rules.

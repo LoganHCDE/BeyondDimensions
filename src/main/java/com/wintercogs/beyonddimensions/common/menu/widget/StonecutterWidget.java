@@ -121,22 +121,18 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         return new RefillingResultSlot(vanillaResult);
     }
 
-    // When one ingredient remains, replenish from storage then inventory, keeping the input and selected recipe
-    private void refillInput(Player player)
+    // Pay for the ingredient lent for the last craft from storage, then inventory. Take it back if neither has one.
+    private void payForInput(Player player, ItemStackKey key)
     {
-        Slot input = menu.slots.get(inputStart());
-        ItemStack stack = input.getItem();
-        if (stack.getCount() != 1 || stack.getMaxStackSize() < 2)
-            return;
-        int missing = CraftingWidget.extractFromStorage(storage, new ItemStackKey(stack), 1);
+        int missing = CraftingWidget.extractFromStorage(storage, key, 1);
         if (missing > 0)
-            missing = CraftingWidget.extractFromInventory(player.getInventory(), stack, missing);
-        if (missing == 0)
-            input.set(stack.copyWithCount(2));
+            missing = CraftingWidget.extractFromInventory(player.getInventory(), key.getReadOnlyStack(), missing);
+        if (missing > 0)
+            menu.slots.get(inputStart()).set(ItemStack.EMPTY);
     }
 
     /**
-     * Result slot: replenish the ingredient before the vanilla slot consumes it. The client waits for server synchronization instead of predicting consumption.
+     * Result slot: replenish the last ingredient, keeping the input and the selected recipe. The client waits for server synchronization instead of predicting consumption.
      */
     private final class RefillingResultSlot extends Slot
     {
@@ -159,8 +155,18 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         {
             if (player.level().isClientSide())
                 return;
-            refillInput(player);
+            Slot input = menu.slots.get(inputStart());
+            ItemStack last = input.getItem();
+            if (last.getCount() != 1 || last.getMaxStackSize() < 2)
+            {
+                vanillaResult.onTake(player, stack);
+                return;
+            }
+            // The vanilla slot forgets the recipe when the input runs out, so lend it one more. Pay after it has consumed one: a storage rule may close the screen then.
+            ItemStackKey key = new ItemStackKey(last);
+            input.set(last.copyWithCount(2));
             vanillaResult.onTake(player, stack);
+            payForInput(player, key);
         }
     }
 

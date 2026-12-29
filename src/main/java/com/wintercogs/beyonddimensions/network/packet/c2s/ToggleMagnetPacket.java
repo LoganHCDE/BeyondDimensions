@@ -75,6 +75,7 @@ public record ToggleMagnetPacket(MagnetToggleType toggleType) implements CustomP
         Player player = context.getSender();
 
         toggleMagnet(player, player.getInventory().getNonEquipmentItems());
+        toggleMagnet(player, List.of(player.getOffhandItem()));
     }
 
     public static void handle(final ToggleMagnetPacket packet, final CustomPayloadEvent.Context context)

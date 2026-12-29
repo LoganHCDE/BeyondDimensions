@@ -32,6 +32,8 @@ minecraft {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
             jvmArgs '-Xms2G', '-Xmx4G'
+            // The jar manifest names this file for players
+            args '--mixin.config', 'beyonddimensions.mixins.json'
         }
         register('client')
         register('server') {
@@ -83,6 +85,9 @@ dependencies {
 
     // Install CompixelUI separately in the mods folder at runtime; it embeds the Kotlin runtime.
     compileOnly "dev.compixel:compixel-forge-26.4:${compixel_version}"
+    // Forge contains both at runtime
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
+    compileOnly 'org.spongepowered:mixin:0.8.7'
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
     compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"
 
@@ -132,6 +137,7 @@ tasks.named('jar', Jar) {
         from nestedLibraries, jarJarMetadata
     }
     manifest.attributes(
+            'MixinConfigs': 'beyonddimensions.mixins.json',
             'Specification-Title': mod_id,
             'Specification-Version': '1',
             'Implementation-Title': mod_name,

@@ -20,12 +20,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
@@ -107,15 +110,22 @@ public class NetRestockerItem extends BaseMachineItem
                 if (receiveMode == ReceiveMode.OPEN
                         && !currentStack.isEmpty()
                         && canRecycle(currentStack)
+                        && !isBoundToWearer(player, templateSlot, currentStack)
                         && !slotMatchesTemplate(currentStack, template, fuzzyMode))
                 {
                     ItemStackKey currentKey = new ItemStackKey(currentStack);
-                    KeyAmount remainder = storage.insert(currentKey, currentStack.getCount(), false);
-                    int accepted = currentStack.getCount() - BDMath.clampLongToInt(remainder.amount());
+                    int accepted = currentStack.getCount() - BDMath.clampLongToInt(storage.insert(currentKey, currentStack.getCount(), true).amount());
                     if (accepted > 0)
                     {
+                        // Take the items out first: storage rules may change the inventory while the network accepts them.
+                        // Shrink the stack itself, as an armor slot refuses to be set to nothing.
                         currentStack.shrink(accepted);
                         setPlayerSlotStack(player, templateSlot, currentStack.isEmpty() ? ItemStack.EMPTY : currentStack);
+                        long left = storage.insert(currentKey, accepted, false).amount();
+                        if (left > 0L)
+                            left = placeInPlayerSlot(player, templateSlot, new KeyAmount(currentKey, left));
+                        if (left > 0L)
+                            inventory.placeItemBackInInventory(currentKey.copyStackWithCount(left), Prediction.SERVER_ONLY);
                         inventoryChanged = true;
                         currentStack = getPlayerSlotStack(player, templateSlot);
                     }
@@ -127,34 +137,19 @@ public class NetRestockerItem extends BaseMachineItem
                 if (currentStack.isEmpty() && !canPlaceInPlayerTemplateSlot(player, templateSlot, targetKey.getReadOnlyStack()))
                     continue;
 
-                int targetCount = BDMath.clampLongToInt(targetKey.getVanillaMaxStackSize());
-                if (targetCount <= 0)
+                // With fuzzy matching, a populated slot is topped up with the variant it already holds.
+                if (!currentStack.isEmpty() && !slotMatchesTemplate(currentStack, template, fuzzyMode))
+                    continue;
+                ItemStackKey wanted = currentStack.isEmpty() ? targetKey : new ItemStackKey(currentStack);
+                long missing = playerSlotLimit(templateSlot, wanted) - currentStack.getCount();
+                if (missing <= 0L)
                     continue;
 
-                int missing;
-                if (currentStack.isEmpty())
-                {
-                    missing = targetCount;
-                }
-                else if (ItemStack.isSameItemSameComponents(currentStack, targetKey.getReadOnlyStack()))
-                {
-                    missing = targetCount - currentStack.getCount();
-                }
-                else
-                {
-                    continue;
-                }
-
-                if (missing <= 0)
-                    continue;
-
-                ItemStack existing = currentStack;
                 int target = templateSlot;
                 // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
-                KeyAmount moved = storage.extractInto(targetKey, missing, existing.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
-                        offer -> playerSlotAccepts(player, target, existing, offer),
-                        taken -> setPlayerSlotStack(player, target, ((ItemStackKey) taken.key()).copyStackWithCount(existing.getCount() + taken.amount()))
-                                ? 0L : taken.amount());
+                KeyAmount moved = storage.extractInto(wanted, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
+                        offer -> playerSlotAccepts(player, target, offer),
+                        taken -> placeInPlayerSlot(player, target, taken));
                 if (!moved.isEmpty())
                     inventoryChanged = true;
             }
@@ -212,30 +207,16 @@ public class NetRestockerItem extends BaseMachineItem
             if (!(template.key() instanceof ItemStackKey targetKey) || template.isEmpty())
                 continue;
 
-            int targetCount = BDMath.clampLongToInt(targetKey.getVanillaMaxStackSize());
-            if (targetCount <= 0)
+            if (!currentStack.isEmpty() && !slotMatchesTemplate(currentStack, template, fuzzyMode))
                 continue;
-
-            int missing;
-            if (currentStack.isEmpty())
-            {
-                missing = targetCount;
-            }
-            else if (ItemStack.isSameItemSameComponents(currentStack, targetKey.getReadOnlyStack()))
-            {
-                missing = targetCount - currentStack.getCount();
-            }
-            else
-            {
-                continue;
-            }
-
-            if (missing <= 0)
+            ItemStackKey wanted = currentStack.isEmpty() ? targetKey : new ItemStackKey(currentStack);
+            long missing = wanted.getVanillaMaxStackSize() - currentStack.getCount();
+            if (missing <= 0L)
                 continue;
 
             int target = templateSlot;
             // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
-            storage.extractInto(targetKey, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
+            storage.extractInto(wanted, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
                     offer -> offer.key() instanceof ItemStackKey key
                             ? offer.amount() - wrappedHandler.insert(target, key.copyStackWithCount(offer.amount()), true) : 0L,
                     taken -> wrappedHandler.insert(target, ((ItemStackKey) taken.key()).copyStackWithCount(taken.amount()), false));
@@ -243,14 +224,31 @@ public class NetRestockerItem extends BaseMachineItem
     }
 
     // Amount a player slot accepts: an empty slot must accept the item; a populated slot accepts only the same item, up to one stack.
-    private long playerSlotAccepts(Player player, int templateSlot, ItemStack existing, KeyAmount offer)
+    private long playerSlotAccepts(Player player, int templateSlot, KeyAmount offer)
     {
         if (!(offer.key() instanceof ItemStackKey key))
             return 0L;
         ItemStack stack = key.getReadOnlyStack();
+        ItemStack existing = getPlayerSlotStack(player, templateSlot);
         if (existing.isEmpty() ? !canPlaceInPlayerTemplateSlot(player, templateSlot, stack) : !ItemStack.isSameItemSameComponents(existing, stack))
             return 0L;
-        return Math.min(offer.amount(), key.getVanillaMaxStackSize() - existing.getCount());
+        return Math.clamp(playerSlotLimit(templateSlot, key) - existing.getCount(), 0L, offer.amount());
+    }
+
+    // An armor slot holds one item
+    private static long playerSlotLimit(int templateSlot, ItemStackKey key)
+    {
+        return templateSlot >= 36 && templateSlot <= 39 ? 1L : key.getVanillaMaxStackSize();
+    }
+
+    // Add to what the slot holds now, which storage rules may have changed since the check; returns the amount that did not fit
+    private long placeInPlayerSlot(Player player, int templateSlot, KeyAmount taken)
+    {
+        long fits = playerSlotAccepts(player, templateSlot, taken);
+        if (fits <= 0L)
+            return taken.amount();
+        ItemStack filled = ((ItemStackKey) taken.key()).copyStackWithCount(getPlayerSlotStack(player, templateSlot).getCount() + fits);
+        return setPlayerSlotStack(player, templateSlot, filled) ? taken.amount() - fits : taken.amount();
     }
 
     private boolean slotMatchesTemplate(ItemStack stackInSlot, KeyAmount template, FuzzyMode fuzzyMode)
@@ -262,6 +260,13 @@ public class NetRestockerItem extends BaseMachineItem
             return templateKey.isSame(new ItemStackKey(stackInSlot));
 
         return ItemStack.isSameItemSameComponents(stackInSlot, templateKey.getReadOnlyStack());
+    }
+
+    // As in a vanilla armor slot, a cursed piece stays on outside creative mode
+    private static boolean isBoundToWearer(Player player, int templateSlot, ItemStack stack)
+    {
+        return templateSlot >= 36 && templateSlot <= 39 && !player.isCreative()
+                && EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
     }
 
     private boolean canRecycle(ItemStack stack)

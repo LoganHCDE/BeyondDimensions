@@ -120,6 +120,7 @@
   "msg.beyonddimensions.item_need_bound": "Gegenstand muss gebunden werden, bevor er verwendet werden kann",
   "msg.beyonddimensions.error_item_net": "Das Netzwerk, an das dieser Gegenstand gebunden ist, ist nicht mehr verfügbar",
   "msg.beyonddimensions.cant_merge_net": "Das Zielnetzwerk kann nicht zusammengeführt werden. Du musst der Netzwerkbesitzer sein, um andere Netzwerke zusammenzuführen",
+  "msg.beyonddimensions.merge_too_large": "Die Netzwerke können nicht zusammengeführt werden. Zusammen würden sie mehr von einer Ressource enthalten, als ein Netzwerk speichern kann",
   "msg.beyonddimensions.no_right_to_bound_item": "Du bist nicht berechtigt, die Netzwerkbindung dieses Gegenstands zu ändern",
   "msg.beyonddimensions.no_right_to_bound_block": "Du bist nicht berechtigt, die Netzwerkbindung dieses Blocks zu ändern",
   "msg.beyonddimensions.cant_delete_net": "Das Netzwerk kann nicht gelöscht werden. Nur der Besitzer kann das tun",
