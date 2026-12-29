@@ -117,6 +117,7 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
     {
         if (level == null || !needsCapabilityUpdate) return;
 
+        needsCapabilityUpdate = false;
         handlerCache.clear();
 
         for (Direction dir : directions)
@@ -126,7 +127,6 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
                 continue;
             BlockPos targetPos = this.getBlockPos().relative(dir);
             BlockEntity neighbor = level.getBlockEntity(targetPos);
-            // Composters and cauldrons have no block entity
             if (!(neighbor instanceof NetedBlockEntity))
             {
 
@@ -136,14 +136,15 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
                             if (handler != null)
                             {
                                 handlerCache.put(resourceLocation, handler);
+                                // A strict block change can remove a composter or cauldron without invalidating its handler.
+                                if (neighbor == null)
+                                    needsCapabilityUpdate = true;
                             }
                         }
                 );
 
             }
         }
-
-        needsCapabilityUpdate = false;
     }
 
     @Override
