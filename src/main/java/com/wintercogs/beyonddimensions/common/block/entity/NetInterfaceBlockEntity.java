@@ -11,6 +11,7 @@ import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.api.util.CapCtx;
 import com.wintercogs.beyonddimensions.api.util.CommonHandler;
@@ -243,6 +244,8 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                             }
 
                             KeyAmount current = stackHandler.getStackBySlot(i);
+                            if (current.key() instanceof FluidStackKey fluid && !fluid.canRepresentInForge())
+                                continue;
                             int slot = i;
                             // Deduct before sending: the recipient may also extract resources from this block while accepting them.
                             ResourceTransfer.move(current.key(), current.amount(),

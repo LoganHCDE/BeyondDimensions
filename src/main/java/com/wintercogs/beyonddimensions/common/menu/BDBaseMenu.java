@@ -252,7 +252,12 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
                 ? new KeyAmount(clickedStack.key(), maxStack)
                 : clickedStack;
         long clampedRequested = requested > maxStack ? maxStack : requested;
+        ItemStack before = getCarried().copy();
         SlotInteractions.dispatch(SlotClick.of(this, player, slots.get(slotIndex), clamped, button, modifiers, clampedRequested));
+        // Slot updates advance the state ID, but vanilla cursor packets do not. A click sent
+        // before this cursor arrived must trigger vanilla's full resync, even on a matching prediction.
+        if (!ItemStack.matches(before, getCarried()))
+            incrementStateId();
     }
 
     // Marker only; override as needed.
@@ -388,9 +393,9 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();
         for (MenuWidget widget : widgets) widget.removed(player);
-        // A closed menu ignores late updates. Send the changes through menu zero before vanilla copies this menu's
-        // sync state. Resending unchanged slots too would undo drops the client already predicted.
+        // The client ignores late slot updates for this menu. Even a slot back at its opening
+        // value may have looked empty at close. Start a new inventory revision including the cursor.
         if (!player.level().isClientSide())
-            player.inventoryMenu.broadcastChanges();
+            player.inventoryMenu.sendAllDataToRemote();
     }
 }

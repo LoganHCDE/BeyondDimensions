@@ -22,6 +22,7 @@ import net.minecraft.util.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
+import net.minecraft.locale.Language
 import com.wintercogs.beyonddimensions.common.init.BDPackets
 
 /** Appearance of a category tab in the UI: name and icon */
@@ -89,6 +90,7 @@ class StorageController(
 
     // Reuse the last tab list while categories remain unchanged to avoid rebuilding it every tick.
     private var tabsVersion = -1
+    private var tabsLanguage: Language? = null
     private var cachedTabs: List<CategoryTab> = emptyList()
 
     // Time of the last category change not yet written to the file; 0 means all changes are saved.
@@ -136,9 +138,10 @@ class StorageController(
 
     val categoryTabs: List<CategoryTab>
         get() {
-            if (tabsVersion != version) {
+            if (tabsVersion != version || tabsLanguage !== Language.getInstance()) {
+                tabsLanguage = Language.getInstance()
                 tabsVersion = version
-                cachedTabs = categories.map { CategoryTab(it.name, it.icon?.let(::iconOf)) }
+                cachedTabs = categories.map { CategoryTab(it.displayName, it.icon?.let(::iconOf)) }
             }
             return cachedTabs
         }
@@ -292,7 +295,7 @@ class StorageController(
 
     fun moveCategory(from: Int, to: Int) = move(from, to)
 
-    fun renameCategory(name: String) = edit { it.copy(name = name) }
+    fun renameCategory(name: String) = edit { it.copy(name = name, defaultName = false) }
 
     fun setCategorySearch(text: String) = edit { it.copy(search = text) }
 
@@ -486,7 +489,7 @@ class StorageController(
                 Int.MAX_VALUE.toLong()
             ).toInt() else 0
         if (takeable <= 0 && categories.isEmpty()) return null
-        return SlotMenu(menuSerial, takeable, categories.map { it.name })
+        return SlotMenu(menuSerial, takeable, categories.map { it.displayName })
     }
 
     /** Editor: the category being edited is independent of the open category. Recount matching types on category or storage type count changes, otherwise at most once per second. */
@@ -505,7 +508,7 @@ class StorageController(
         val inspectedKey = category.keys.getOrNull(inspected) ?: category.icon
         return CategoryEditor(
             index = editing,
-            name = category.name,
+            name = category.displayName,
             icon = category.icon?.let(::iconOf),
             search = category.search,
             matches = matches,

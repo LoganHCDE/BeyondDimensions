@@ -107,6 +107,12 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         return patch;
     }
 
+    /** Whether converting to a native Forge stack and back preserves every component. */
+    public boolean canRepresentInForge()
+    {
+        return patch.isEmpty() || patch.equals(patchOf(tagOf(patch)));
+    }
+
     // Forge FluidStack uses NBT tags to distinguish contents. Put them in the custom_data component so saves match other loaders.
     private static DataComponentPatch patchOf(@Nullable CompoundTag tag)
     {

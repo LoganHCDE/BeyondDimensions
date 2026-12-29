@@ -72,7 +72,8 @@ copies and pastes their settings in a few clicks.
 
 ### Tools
 
-The portable terminal has no default shortcut. Assign one in Controls to open a bound terminal. Existing bindings stay as saved.
+The portable terminal shortcut starts unbound on new installations. Minecraft saves default keys too, so an upgrade
+from 0.9.1.2 may keep P, which also opens Social Interactions. You can change the shortcut in Controls.
 
 | Item | What it does |
 | --- | --- |
