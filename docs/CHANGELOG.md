@@ -35,7 +35,8 @@
 ### Storage transfers
 
 - Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
-- Items dropped just after closing the terminal no longer reappear on a slow connection, even after an inventory click or a return from the cursor.
+- After you drop items just after closing a terminal, the server corrects the count even on slow connections.
+- Opening the creative inventory right after a terminal closes no longer clears your cursor or undoes your edits.
 - When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
 - Picking a potted flower with an empty hand now takes the flower from storage.
 - Storing the held stack no longer duplicates it or deletes another item when an add-on switches hotbar slots.
@@ -45,7 +46,7 @@
 - Reloading data packs updates open work areas before they can spend ingredients on disabled recipes.
 - Deleting a network no longer lets add-ons collect its contents twice.
 - A deposit can no longer use the space needed for a refund at the storage limit.
-- Closing a screen right after a transfer no longer leaves ghost items or hides items in your inventory.
+- Closing a terminal after returning a stack to its original slot now restores its count.
 - The terminal accepts a short burst of clicks after a lag spike.
 - If you lose access to a network, the work area returns your items to you or drops them at your feet.
 - Clicks and recipe transfers can still identify a resource that just ran out.
@@ -54,6 +55,7 @@
 
 ### Access
 
+- Guests who keep items in a public terminal now find them in the work area when they log back in.
 - When you lose your last network, you get your saved work area items back right away or the next time you log in.
 - Connectors tell you when you join a network or become a manager.
 - The delete-by-player command now tells you when a player has no primary network.
@@ -70,6 +72,8 @@
 
 ### Interface
 
+- The German feeder hint and the French, Japanese and Korean binding instructions now match the names used in the game.
+- The network switcher centers the message for players without a network, even when it wraps.
 - The network switcher tells new players to create or join a network.
 - The screen guide now uses the current controls for pages and side panels.
 - The storage guide now shows how to register rules without crashing at startup.
@@ -93,7 +97,6 @@
 - Machine settings use a dropdown when translated choices would be too wide for separate buttons.
 - The Network Hopper and Magnet leave room for the check box beside each collection option.
 - Sorting storage by creative tab no longer breaks search in the creative inventory.
-- Dropping an item just after closing a screen now leaves the right count even in a slot you filled while the screen was open.
 - Two quick presses of Shift and Enter now move matching stacks together like a Shift-double-click.
 - The Take menu closes if a different resource moves into its slot.
 - Creative tab sorting works in survival before you open the creative inventory.
