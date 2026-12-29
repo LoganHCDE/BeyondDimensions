@@ -36,7 +36,7 @@ public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPac
     private void handleInServer(final IPayloadContext context)
     {
         Player player = context.player();
-        if (!player.getMainHandItem().isEmpty()) return;
+        if (!player.isAlive() || player.isSpectator() || !player.getMainHandItem().isEmpty()) return;
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
         if (net == null) return;
         UnifiedStorage storage = net.getUnifiedStorage();

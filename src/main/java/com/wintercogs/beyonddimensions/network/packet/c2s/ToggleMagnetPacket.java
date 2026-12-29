@@ -84,6 +84,7 @@ public record ToggleMagnetPacket(MagnetToggleType toggleType) implements CustomP
         Player player = context.player();
 
         toggleMagnet(player, player.getInventory().getNonEquipmentItems());
+        toggleMagnet(player, List.of(player.getOffhandItem()));
 
         if (ModPresence.isLoaded(OtherModIds.CURIOS))
             toggleMagnet(player, CuriosAccess.findAll(player, stack -> !stack.isEmpty()));

@@ -103,11 +103,13 @@ public class MachineConfigCardItem extends Item
             return false;
         }
         CompoundTag config = contents.config();
-        for (Machine machine : machines)
+        // The caller's list may hold other machine types; the configuration only fits its own.
+        List<? extends Machine> matching = machines.stream().filter(machine -> machine.machineType() == type).toList();
+        for (Machine machine : matching)
             machine.applyConfig(config.copy(), player.registryAccess());
-        feedback(player, machines.size() == 1
+        feedback(player, matching.size() == 1
                 ? Component.translatable("msg.beyonddimensions.machine_config_card.pasted", type.displayName())
-                : Component.translatable("msg.beyonddimensions.machine_config_card.pasted_connected", machines.size(), type.displayName()));
+                : Component.translatable("msg.beyonddimensions.machine_config_card.pasted_connected", matching.size(), type.displayName()));
         return true;
     }
 

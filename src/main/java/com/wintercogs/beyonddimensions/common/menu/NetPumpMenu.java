@@ -124,6 +124,6 @@ public class NetPumpMenu extends BDBaseMenu implements MachineMenu
     @Override
     public boolean stillValid(@NotNull Player player)
     {
-        return be != null && !be.isRemoved();
+        return canReach(player, be);
     }
 }

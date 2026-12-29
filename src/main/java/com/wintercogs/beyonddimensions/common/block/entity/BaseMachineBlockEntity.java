@@ -8,6 +8,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.item.MatterCompressionBall;
 import com.wintercogs.beyonddimensions.common.machine.BaseMachine;
+import com.wintercogs.beyonddimensions.common.machine.MachineSides;
 import com.wintercogs.beyonddimensions.common.machine.setting.RedStoneControlMode;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -46,6 +49,13 @@ public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements
     public MachineSettings settings()
     {
         return settings;
+    }
+
+    @Override
+    public void applyStructureRotation(@NotNull Mirror mirror, @NotNull Rotation rotation)
+    {
+        super.applyStructureRotation(mirror, rotation);
+        MachineSides.structurePlaced(this, mirror);
     }
 
     @Override

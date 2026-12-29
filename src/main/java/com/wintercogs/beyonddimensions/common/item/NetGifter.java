@@ -34,7 +34,8 @@ public class NetGifter extends NetedItem
             if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
             {
                 DimensionsNet itemNet = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
-                if (itemNet != null)
+                // Only the owner may give a network away, so a gifter bound by a former owner no longer works
+                if (itemNet != null && binderHasRight(itemstack, itemNet::isOwner))
                 {
                     DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);
                     // Only the network owner can merge another player's network.
@@ -58,6 +59,12 @@ public class NetGifter extends NetedItem
 
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void onBound(ItemStack stack, Player player)
+    {
+        rememberBinder(stack, player);
     }
 
     @Override

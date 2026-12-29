@@ -40,7 +40,8 @@ public class NetStorageCell implements StorageCell
     @Override
     public CellState getStatus()
     {
-        return CellState.NOT_EMPTY;
+        // An IO Port moves a cell on once it is empty
+        return snapshot.isEmpty() ? CellState.EMPTY : CellState.NOT_EMPTY;
     }
 
     @Override

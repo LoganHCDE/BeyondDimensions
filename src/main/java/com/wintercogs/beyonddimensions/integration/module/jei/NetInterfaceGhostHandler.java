@@ -101,7 +101,8 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
                 }
             }
 
-            if (menu != null) menu.commands().ghost(slot.index, new KeyAmount(dragging, 1));
+            // An ingredient the mod does not store must not clear the slot
+            if (menu != null && !dragging.isEmpty()) menu.commands().ghost(slot.index, new KeyAmount(dragging, 1));
 
         }
     }

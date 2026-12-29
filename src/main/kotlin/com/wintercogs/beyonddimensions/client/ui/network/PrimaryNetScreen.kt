@@ -118,7 +118,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                     options.filter {
                         query.isBlank() ||
                                 it.displayName().contains(query, ignoreCase = true) ||
-                                it.netId().toString().contains(needle)
+                                "%04d".format(it.netId()).contains(needle)
                     }
                 }
             OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
@@ -252,18 +252,20 @@ private fun NetworkRow(
 @Composable
 private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
     var value by remember { mutableStateOf(initial) }
+    // The default name is translated, so saving it unchanged would fix it in this player's language for everyone
+    val done = { onCommit(value.takeUnless { it == initial }) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     OreTextField(
         value = value,
         onValueChange = { value = it.take(DimensionsNet.MAX_NETWORK_NAME_LENGTH) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onCommit(value) }),
+        keyboardActions = KeyboardActions(onDone = { done() }),
         modifier = Modifier.weight(1f).focusRequester(focus),
     )
     OreIconButton(
         contentDescription = remember { tr("gui.done") },
-        onClick = { onCommit(value) },
+        onClick = done,
         style = OreButtonStyle.InlinePrimary,
     ) {
         OreIcon(OreGlyph.Checkmark)

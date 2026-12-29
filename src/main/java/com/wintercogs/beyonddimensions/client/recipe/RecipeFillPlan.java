@@ -49,6 +49,8 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
 
     public static final class Pool
     {
+        private static final int MAX_ASSIGN_STEPS = 20_000;
+
         private final Map<ItemStackKey, Long> totals = new LinkedHashMap<>();
         private final Map<Item, List<ItemStackKey>> byItem = new HashMap<>();
 
@@ -127,7 +129,44 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
                 }
             }
 
+            // The largest stock is not always the right choice when inputs share ingredients
+            var chosen = new ItemStackKey[order.size()];
+            if (!missing.isEmpty() && assign(inputs, order, 0, chosen, new HashMap<>(totals), new int[]{MAX_ASSIGN_STEPS}))
+            {
+                missing.clear();
+                for (int i = 0; i < chosen.length; i++)
+                {
+                    keys.set(order.get(i), chosen[i]);
+                    amounts.set(order.get(i), inputs.get(order.get(i)).count());
+                }
+            }
+
             return scale(inputs, keys, amounts, missing, requestedBatches);
+        }
+
+        /**
+         * Try the choices of each input in turn until every input is covered, giving up after a fixed number of steps
+         */
+        private static boolean assign(List<Input> inputs, List<Integer> order, int depth, ItemStackKey[] chosen,
+                                      Map<ItemStackKey, Long> remaining, int[] steps)
+        {
+            if (depth == order.size())
+                return true;
+            Input input = inputs.get(order.get(depth));
+            for (ItemStackKey candidate : input.choices())
+            {
+                long amount = remaining.getOrDefault(candidate, 0L);
+                if (amount < input.count() || input.count() > candidate.getVanillaMaxStackSize())
+                    continue;
+                if (steps[0]-- <= 0)
+                    return false;
+                chosen[depth] = candidate;
+                remaining.put(candidate, amount - input.count());
+                if (assign(inputs, order, depth + 1, chosen, remaining, steps))
+                    return true;
+                remaining.put(candidate, amount);
+            }
+            return false;
         }
 
         /**
