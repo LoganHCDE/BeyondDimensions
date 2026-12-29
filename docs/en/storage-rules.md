@@ -68,19 +68,22 @@ Commit effects receive the amount delivered. A destination that accepts nothing 
 New rules go to the end of the table. To place one elsewhere, pass a fourth argument: `UnifiedStorageRules.first()`,
 `last()`, `before(id)` or `after(id)`. Each ID can be registered once per table.
 
-Register rules during mod setup, for example in `FMLCommonSetupEvent`:
+Register rules during mod setup, for example in `FMLCommonSetupEvent`. Minecraft binds item components later.
+Creating an `ItemStack` during setup can crash the game. The matchers below check for plain items when a request arrives.
 
 ```java
 // A water bucket becomes an empty bucket and 1,000 mB of water
-UnifiedStorageRules.insert(Identifier.fromNamespaceAndPath("examplemod", "unpack_water_bucket"),
-        new ItemStackKey(new ItemStack(Items.WATER_BUCKET)),
+UnifiedStorageRules.insertMatching(Identifier.fromNamespaceAndPath("examplemod", "unpack_water_bucket"),
+        key -> key instanceof ItemStackKey item && item.getSource() == Items.WATER_BUCKET
+                && item.getReadOnlyStack().getComponentsPatch().isEmpty(),
         request -> InsertPlan.convert(1)
                 .add(new ItemStackKey(new ItemStack(Items.BUCKET)), 1)
                 .add(new FluidStackKey(new FluidStack(Fluids.WATER, 1)), 1000));
 
 // The last 1,000 cobblestone stay in the network
-UnifiedStorageRules.extract(Identifier.fromNamespaceAndPath("examplemod", "keep_cobblestone"),
-        new ItemStackKey(new ItemStack(Items.COBBLESTONE)),
+UnifiedStorageRules.extractMatching(Identifier.fromNamespaceAndPath("examplemod", "keep_cobblestone"),
+        key -> key instanceof ItemStackKey item && item.getSource() == Items.COBBLESTONE
+                && item.getReadOnlyStack().getComponentsPatch().isEmpty(),
         request -> ExtractPlan.allow().limit(request.stored(request.key()) - 1000));
 
 // Nothing from Create goes into networks

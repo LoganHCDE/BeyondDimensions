@@ -396,6 +396,13 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         // The client ignores late slot updates for this menu. Even a slot back at its opening
         // value may have looked empty at close. Start a new inventory revision including the cursor.
         if (!player.level().isClientSide())
+        {
+            // Vanilla copies our remote slots into the inventory menu after removed(). Keep
+            // them in sync so it won't resend returned items over a later drop.
+            for (var slot : slots)
+                if (slot.container == player.getInventory())
+                    setRemoteSlot(slot.index, slot.getItem());
             player.inventoryMenu.sendAllDataToRemote();
+        }
     }
 }

@@ -42,7 +42,8 @@ def forgeRuntime = tasks.register('forgeRuntime', Jar) {
         list.parentFile.mkdirs(); list.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: jars]))
     }
     from(list) { into 'META-INF/jarjar' }
-    manifest.attributes 'FMLModType': 'LIBRARY', 'Automatic-Module-Name': 'dev.compixel.runtime', 'Multi-Release': 'true'
+    // The GAME layer can see Kotlin even if another mod supplies the selected copy without FMLModType.
+    manifest.attributes 'Automatic-Module-Name': 'dev.compixel.runtime', 'Multi-Release': 'true'
 }
 dependencies {
     implementation minecraft.dependency('net.minecraftforge:forge:26.4.1-68.0.2')
@@ -57,7 +58,7 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2', 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-// Forge puts embedded packages without FMLModType in the GAME layer, whose classes are invisible to Compose in the PLUGIN layer; rewrite the manifest to put Kotlin in the same layer.
+// Keep the bundled Kotlin libraries visible to plugins as well as the game.
 def nestedLibraries = tasks.register('nestedLibraries') {
     def out = layout.buildDirectory.dir('nested'); outputs.dir out; inputs.files configurations.nested
     doLast {

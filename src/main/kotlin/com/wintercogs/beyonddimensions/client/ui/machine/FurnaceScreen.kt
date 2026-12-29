@@ -79,6 +79,7 @@ private class FurnaceText(val title: String) {
     val input = tr("ui.beyonddimensions.furnace.input")
     val fuel = tr("ui.beyonddimensions.furnace.fuel")
     val smelting = tr("ui.beyonddimensions.furnace.smelting")
+    val smeltingHint = tr("ui.beyonddimensions.furnace.smelting_hint")
 }
 
 @Composable
@@ -94,7 +95,7 @@ private fun FurnaceBody(
         FlagColumn(text.input, ids.inputFilters, ids.fuelReturn, slots)
         Spacer(Modifier.width(COLUMN_GAP.dp))
         Column(Modifier.width(LANES_WIDTH.dp)) {
-            BdSectionLabel(text.smelting, Modifier.height(LABEL_HEIGHT.dp))
+            BdSectionLabel(text.smelting, Modifier.height(LABEL_HEIGHT.dp), hint = text.smeltingHint)
             Spacer(Modifier.height(3.dp))
             BdSlotGrid(slots, ids.inputs, 9)
             Spacer(Modifier.height(CONDUIT_GAP.dp))

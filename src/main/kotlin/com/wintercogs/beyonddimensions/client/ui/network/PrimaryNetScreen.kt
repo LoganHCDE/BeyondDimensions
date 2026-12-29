@@ -45,6 +45,8 @@ import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.navigation.OreListItem
+import dev.compixel.ui.ore.overlay.OreTooltip
+import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import net.minecraft.network.chat.Component
@@ -130,7 +132,11 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                         Modifier.fillMaxWidth().padding(2.dp).height(NETWORK_LIST_MIN_HEIGHT.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        OreText(text.empty, color = colors[OreColors.mutedText], style = OreTheme.typography.caption)
+                        OreText(
+                            if (options.isEmpty() && query.isBlank()) text.noNetwork else text.empty,
+                            color = colors[OreColors.mutedText],
+                            style = OreTheme.typography.caption,
+                        )
                     }
                 } else {
                     BdScrollColumn(Modifier.padding(2.dp).heightIn(min = NETWORK_LIST_MIN_HEIGHT.dp, max = 168.dp)) {
@@ -158,20 +164,19 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                OreText(
-                    text.primary,
-                    color = colors[OreColors.mutedText],
-                    style = OreTheme.typography.caption,
-                    maxLines = 1
-                )
-                OreText(
-                    current?.displayName() ?: text.none,
-                    Modifier.weight(1f),
-                    color = colors[OreColors.text],
-                    style = OreTheme.typography.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val name = current?.displayName() ?: text.none
+                OreTooltip(name, Modifier.weight(1f), mode = OreTooltipMode.Immediate) {
+                    Column {
+                        OreText(text.primary, color = colors[OreColors.mutedText], style = OreTheme.typography.caption, maxLines = 1)
+                        OreText(
+                            name,
+                            color = colors[OreColors.text],
+                            style = OreTheme.typography.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 OreButton(
                     text = text.clear,
                     onClick = { gameThread.post { clearPrimary() } },
@@ -195,6 +200,7 @@ private class PrimaryNetText(val title: String) {
     val search = tr("ui.beyonddimensions.primary.search")
     val primary = tr("ui.beyonddimensions.primary.current")
     val none = tr("ui.beyonddimensions.primary.none")
+    val noNetwork = tr("msg.beyonddimensions.network_required")
     val empty = tr("ui.beyonddimensions.primary.empty")
     val rename = tr("ui.beyonddimensions.primary.rename")
     val clear = tr("ui.beyonddimensions.primary.clear")

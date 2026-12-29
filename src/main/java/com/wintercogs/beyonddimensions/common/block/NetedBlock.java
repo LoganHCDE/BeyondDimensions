@@ -28,27 +28,19 @@ public class NetedBlock extends Block
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack)
     {
-        if (placer instanceof Player player)
+        if (level.isClientSide() || !(placer instanceof Player player)
+                || !(level.getBlockEntity(pos) instanceof NetedBlockEntity blockEntity) || blockEntity.getNetId() != -1)
+            return;
+
+        DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
+        if (net == null)
+            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+        else if (!net.isManager(player))
+            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_block"));
+        else
         {
-            if (!level.isClientSide())
-            {
-                if (level.getBlockEntity(pos) instanceof NetedBlockEntity blockEntity)
-                {
-                    if (blockEntity.getNetId() == -1)
-                    {
-                        DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
-                        if (net != null)
-                        {
-                            if (net.isManager(player))
-                            {
-                                // Network id set successfully
-                                blockEntity.setNetId(net.getId());
-                                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_bound", net.getId()));
-                            }
-                        }
-                    }
-                }
-            }
+            blockEntity.setNetId(net.getId());
+            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_bound", net.getId()));
         }
     }
 
