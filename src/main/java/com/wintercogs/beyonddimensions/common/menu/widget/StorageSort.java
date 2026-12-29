@@ -1,9 +1,14 @@
 package com.wintercogs.beyonddimensions.common.menu.widget;
 
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.common.TranslatableEnum;
+
+import java.util.Locale;
+
 /**
- * 存储界面的排序方式；声明顺序就是界面里的排列顺序
+ * The sort orders of the storage screen, in the order the screen lists them
  */
-public enum StorageSort
+public enum StorageSort implements TranslatableEnum
 {
     NAME,
     QUANTITY,
@@ -11,5 +16,14 @@ public enum StorageSort
     CREATIVE_TAB,
     MAX_STACK,
     INSERTED_TIME,
-    MODIFIED_TIME,
+    MODIFIED_TIME;
+
+    /**
+     * The name on the config screen, the same as on the storage screen
+     */
+    @Override
+    public Component getTranslatedName()
+    {
+        return Component.translatable("ui.beyonddimensions.storage.sort." + name().toLowerCase(Locale.ROOT));
+    }
 }
