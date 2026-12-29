@@ -4,10 +4,12 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "SavedDataStorageMixin",
+    "ServerSyncSessionsMixin",
     "ServerPlayerMixin",
     "StructureTemplateMixin"
   ],
   "client": [
+    "KeyboardHandlerMixin",
     "MinecraftMixin"
   ],
   "injectors": {

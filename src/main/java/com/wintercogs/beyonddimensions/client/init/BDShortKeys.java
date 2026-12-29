@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -34,6 +35,28 @@ public class BDShortKeys
     private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
     public static final KeyMapping.Category BDShortCutKeyCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BDConstants.MODID, "short_keys"));
 
+    private static boolean bindingPress;
+
+    public static void consumeBindingPress()
+    {
+        bindingPress = true;
+        var use = Minecraft.getInstance().options.keyUse;
+        use.setDown(false);
+        // In toggle mode only a second press releases the key.
+        if (use.isDown())
+            use.setDown(true);
+    }
+
+    public static boolean ignoreBindingRepeat(KeyEvent event)
+    {
+        var client = Minecraft.getInstance();
+        if (!bindingPress || !client.options.keyUse.matches(event))
+            return false;
+        if (!event.repeat())
+            bindingPress = false;
+        return bindingPress && client.gui.screen() == null;
+    }
+
     public static final KeyMapping OPEN_GUI_KEY = new KeyMapping(
             "key.beyonddimensions.open_gui", // Key binding description
             InputConstants.KEY_Y,                 // Default key "Y"
@@ -42,7 +65,7 @@ public class BDShortKeys
 
     public static final KeyMapping OPEN_TERMINAL_QUICK_KEY = new KeyMapping(
             "key.beyonddimensions.open_terminal_quick_key",
-            InputConstants.KEY_M,
+            InputConstants.KEY_N,
             BDShortCutKeyCategory
     );
 
