@@ -736,6 +736,12 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     public void restore(IStackKey<?> key, long amount)
     {
         if (key == null || key.isEmpty() || amount <= 0L) return;
+        add(key, amount);
+        fireDelta(key, amount, true);
+    }
+
+    private void add(IStackKey<?> key, long amount)
+    {
         long current = storage.getOrDefault(key, 0L);
         long next = current + amount;
         storage.put(key, next < 0L ? Long.MAX_VALUE : next);
@@ -744,7 +750,31 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             lastModifiedTimeMap.put(key, nowMillis());
         }
-        fireDelta(key, amount, true);
+    }
+
+    /**
+     * Move everything from another storage here in one step, for merging networks. Bypasses insert hooks and limits, and the other storage accepts nothing afterwards.
+     * Tells nobody, so the caller must call {@link #announce} with the returned resources when both networks are in their final state.
+     */
+    public List<KeyAmount> takeAll(AbstractUnorderedStackHandler other)
+    {
+        List<KeyAmount> contents = List.copyOf(other.getStorage());
+        other.slotCapacity = 0L;
+        other.slotMaxSize = 0;
+        other.resetContents();
+        for (KeyAmount stack : contents)
+            add(stack.key(), stack.amount());
+        return contents;
+    }
+
+    /**
+     * Tell listeners about resources that {@link #takeAll} added
+     */
+    public void announce(List<KeyAmount> added)
+    {
+        for (KeyAmount stack : added)
+            fireDelta(stack.key(), stack.amount(), true);
+        onChange();
     }
 
     @Override
@@ -794,7 +824,8 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     {
         IStackKey<?> key = before.key();
         long current = storage.getOrDefault(key, 0L);
-        long target = Math.max(0L, current - change);
+        // Something else may have filled the space that a withdrawal left, so stop at the largest amount instead of overflowing
+        long target = change < 0L && current > Long.MAX_VALUE + change ? Long.MAX_VALUE : Math.max(0L, current - change);
         if (target == 0L && (before.slot() < 0 || zeroPolicy == ZeroPolicy.REMOVE_ON_ZERO))
         {
             storage.remove(key);

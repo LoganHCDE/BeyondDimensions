@@ -13,4 +13,5 @@ mutable field net/minecraft/world/inventory/Slot x I
 mutable field net/minecraft/world/inventory/Slot y I
 accessible method net/minecraft/world/inventory/TransientCraftingContainer <init> (Lnet/minecraft/world/inventory/AbstractContainerMenu;IILnet/minecraft/core/NonNullList;)V
 accessible field net/minecraft/world/entity/ExperienceOrb count I
+accessible field net/minecraft/world/entity/item/ItemEntity pickupDelay I
 extendable method net/minecraft/world/level/block/entity/BlockEntity loadWithComponents (Lnet/minecraft/world/level/storage/ValueInput;)V

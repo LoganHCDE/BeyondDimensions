@@ -18,8 +18,6 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
@@ -125,7 +123,7 @@ public class NetMagnetItem extends BaseMachineItem
         List<KeyAmount> filterSlots = slots.subList(0, Math.min(FILTER_SLOTS, slots.size()));
         List<KeyAmount> exceptionSlots = slots.subList(Math.min(FILTER_SLOTS, slots.size()), Math.min(capacity, slots.size()));
 
-        AABB searchArea = getSearchArea(hopperRangeMode, level, entity.getOnPos());
+        AABB searchArea = WorldPickup.area(hopperRangeMode, level, entity.getOnPos());
 
         List<ItemEntity> itemEntities = hopperItemMode == HopperItemMode.ALLOW ? refreshItemEntityCache(hopperNBTMode, level, searchArea) : new ArrayList<>();
         List<ExperienceOrb> xpEntities = hopperXpMode == HopperXpMode.ALLOW ? refreshXpEntityCache(level, searchArea) : new ArrayList<>();
@@ -139,7 +137,7 @@ public class NetMagnetItem extends BaseMachineItem
             Player player = entity instanceof Player p ? p : null;
             for (ItemEntity itemEntity : itemEntities)
             {
-                if (itemEntity == null || itemEntity.isRemoved())
+                if (itemEntity == null || itemEntity.isRemoved() || itemEntity.getItem().isEmpty())
                     continue;
                 ItemStackKey itemKey = new ItemStackKey(itemEntity.getItem());
                 if (filterMode.passes(filterSlots, itemKey, fuzzy))
@@ -159,7 +157,7 @@ public class NetMagnetItem extends BaseMachineItem
         // Start extracting fluid.
         if (hopperFluidMode == HopperFluidMode.ALLOW)
         {
-            fluidCollect(filterMode, filterSlots, fuzzy, storage, level, searchArea);
+            fluidCollect(filterMode, filterSlots, fuzzy, storage, level, searchArea, entity instanceof Player player ? player : null);
         }
     }
 
@@ -173,40 +171,45 @@ public class NetMagnetItem extends BaseMachineItem
         ItemStack left = original.copy();
         // The inventory accepts drops only after their pickup cooldown, so newly dropped items do not immediately return.
         boolean inventoryOpen = player != null && !itemEntity.hasPickUpDelay();
-        switch (target)
+        // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
+        if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST && player != null))
+            return;
+        // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
+        boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(new ItemStackKey(original), original.getCount(), true).amount() < original.getCount()
+                || inventoryOpen && target != PickupTarget.NETWORK_ONLY
+                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(original) >= 0);
+        if (!fits)
+            return;
+        WorldPickup.reserve(itemEntity);
+        try
         {
-            case NETWORK_ONLY -> left = intoNetwork(storage, left);
-            case NETWORK_FIRST ->
+            switch (target)
             {
-                left = intoNetwork(storage, left);
-                if (inventoryOpen)
-                    left = intoInventory(player, left);
-            }
-            case INVENTORY_FIRST ->
-            {
-                // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
-                if (player != null && !inventoryOpen)
-                    return;
-                if (inventoryOpen)
-                    left = intoInventory(player, left);
-                left = intoNetwork(storage, left);
-            }
-            case INVENTORY_ONLY ->
-            {
-                if (!inventoryOpen)
-                    return;
-                left = intoInventory(player, left);
+                case NETWORK_ONLY -> left = intoNetwork(storage, left);
+                case NETWORK_FIRST ->
+                {
+                    left = intoNetwork(storage, left);
+                    if (inventoryOpen)
+                        left = intoInventory(player, left);
+                }
+                case INVENTORY_FIRST ->
+                {
+                    if (inventoryOpen)
+                        left = intoInventory(player, left);
+                    left = intoNetwork(storage, left);
+                }
+                case INVENTORY_ONLY -> left = intoInventory(player, left);
             }
         }
-
+        finally
+        {
+            // A transfer can fail, for example when another transfer is running
+            WorldPickup.release(itemEntity, original, left);
+        }
         int taken = original.getCount() - left.getCount();
         if (taken <= 0)
             return;
         ItemStack picked = original.copyWithCount(taken);
-        if (left.isEmpty())
-            itemEntity.discard();
-        else
-            itemEntity.setItem(left);
         if (player != null)
         {
             // Same statistics and advancements as vanilla item pickup.
@@ -268,49 +271,6 @@ public class NetMagnetItem extends BaseMachineItem
         }
     }
 
-    private AABB getSearchArea(HopperRangeMode hopperRangeMode, Level level, Vec3i pos)
-    {
-        if (hopperRangeMode != HopperRangeMode.CHUNK_MODE)
-        {
-            // Correct the radius.
-            int radius = switch (hopperRangeMode)
-            {
-                case RADIUS_LOWEST -> 2;
-                case RADIUS_LOW -> 3;
-                case RADIUS_MID -> 5;
-                case RADIUS_HIGH -> 7;
-                case RADIUS_HIGHEST -> 10;
-                default -> 1;
-            };
-            // Calculate the search area (AABB, axis-aligned bounding box).
-            return new AABB(
-                    pos.getX() - radius,
-                    pos.getY() - radius,
-                    pos.getZ() - radius,
-                    pos.getX() + radius,
-                    pos.getY() + radius,
-                    pos.getZ() + radius
-            );
-
-        }
-        else // Collect across the whole chunk.
-        {
-            // Get the current chunk coordinates.
-            int chunkX = SectionPos.blockToSectionCoord(pos.getX());
-            int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
-            // Get the entire chunk area (16x16).
-            int minX = chunkX << 4;       // Chunk minimum X = chunk coordinate * 16
-            int maxX = minX + 15;         // Chunk maximum X = minimum X + 15
-            int minZ = chunkZ << 4;       // Chunk minimum Z
-            int maxZ = minZ + 15;         // Chunk maximum Z
-            // Get the world's entire Y range.
-            int minY = level.getMinY();
-            int maxY = level.getMaxY() + 1;
-            // Create the chunk bounding box.
-            return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-        }
-    }
-
     // Update the dropped item list for the given search area.
     // After refresh, itemEntities contains item entities filtered according to whether NBT is accepted.
     private List<ItemEntity> refreshItemEntityCache(HopperNBTMode hopperNBTMode, Level level, AABB searchArea)
@@ -319,6 +279,8 @@ public class NetMagnetItem extends BaseMachineItem
                 ItemEntity.class,
                 searchArea,
                 itemEntity -> {
+                    if (WorldPickup.isDisplayOnly(itemEntity))
+                        return false;
                     // NBT filtering
                     if (hopperNBTMode == HopperNBTMode.DENY)
                     {
@@ -342,15 +304,15 @@ public class NetMagnetItem extends BaseMachineItem
     }
 
     // Collect fluid in the area.
-    private void fluidCollect(FilterMode filterMode, List<KeyAmount> filterSlots, boolean fuzzy, UnifiedStorage storage, Level level, AABB searchArea)
+    private void fluidCollect(FilterMode filterMode, List<KeyAmount> filterSlots, boolean fuzzy, UnifiedStorage storage, Level level, AABB searchArea, @Nullable Player player)
     {
 
         int minX = Mth.floor(searchArea.minX);
         int minY = Mth.floor(searchArea.minY);
         int minZ = Mth.floor(searchArea.minZ);
-        int maxX = Mth.floor(searchArea.maxX);
-        int maxY = Mth.floor(searchArea.maxY);
-        int maxZ = Mth.floor(searchArea.maxZ);
+        int maxX = Mth.floor(searchArea.maxX) - 1;
+        int maxY = Mth.floor(searchArea.maxY) - 1;
+        int maxZ = Mth.floor(searchArea.maxZ) - 1;
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -365,17 +327,16 @@ public class NetMagnetItem extends BaseMachineItem
                     // Calculate extraction amount from the original data.
                     FluidState fluidState = level.getFluidState(pos);
                     if (fluidState.isEmpty()) continue;
+                    // As with a bucket, the holder must be allowed to change this block
+                    if (player != null && (!player.mayBuild() || !level.mayInteract(player, pos))) continue;
 
                     // Calculate the extraction amount (mB).
                     int amount = fluidState.isSource()
                             ? FluidStack.BUCKET_VOLUME
                             : 0;
 
-                    // Normalize fluid to a 1mb copy before the actual interaction.
-                    FluidStack extracted = new FluidStack(fluidState.getType(), 1);
-
                     // Interact with storage.
-                    FluidStackKey fluidKey = new FluidStackKey(extracted);
+                    FluidStackKey fluidKey = WorldPickup.fluidOf(fluidState);
                     if (filterMode.passes(filterSlots, fluidKey, fuzzy))
                     {
                         if (storage.insert(fluidKey, amount, true).isEmpty() && WorldPickup.takeFluid(level, pos))

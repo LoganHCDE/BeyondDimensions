@@ -3,19 +3,23 @@ package com.wintercogs.beyonddimensions.common.menu;
 import com.google.common.base.Suppliers;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotClick;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotInteractions;
+import com.wintercogs.beyonddimensions.api.menu.widget.BatchCraftWidget;
 import com.wintercogs.beyonddimensions.api.menu.widget.MenuWidget;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.menu.sync.BDMenuCommands;
 import com.wintercogs.beyonddimensions.common.menu.sync.BDMenuResources;
+import com.wintercogs.beyonddimensions.common.menu.widget.CraftingWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedSlotGroupSync;
 import dev.compixel.slots.SlotTransferRoutes;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import org.anti_ad.mc.ipn.api.IPNIgnore;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -269,6 +273,9 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         }
     }
 
+    // The slot of the double-click in progress, or -1
+    private int pickAllFrom = -1;
+
     /**
      * Vanilla container clicks do not affect BD slots; {@link #customClickHandler} handles their clicks.
      * Vanilla clicks give the player the item and clear the slot, but BD slot contents are in storage and would not be cleared.
@@ -278,7 +285,32 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     {
         if (slotId >= 0 && slotId < slots.size() && slots.get(slotId) instanceof AbstractStackTypedSlot)
             return;
+        if (clickType == ContainerInput.THROW && button == 1 && isRefillingResult(slotId))
+        {
+            throwResults(slotId, player);
+            return;
+        }
+        pickAllFrom = clickType == ContainerInput.PICKUP_ALL ? slotId : -1;
         super.clicked(slotId, button, clickType, player);
+    }
+
+    private boolean isRefillingResult(int slotId)
+    {
+        for (MenuWidget widget : widgets)
+        {
+            if (widget instanceof BatchCraftWidget batch && batch.isResultSlot(slotId))
+                return true;
+        }
+        return false;
+    }
+
+    // Vanilla throws results until the inputs run out, but these inputs refill from the network. Stop after one stack.
+    private void throwResults(int slotId, Player player)
+    {
+        ItemStack first = slots.get(slotId).getItem().copy();
+        int times = first.isEmpty() ? 0 : Math.max(1, first.getMaxStackSize() / first.getCount());
+        for (int i = 0; i < times && ItemStack.isSameItem(slots.get(slotId).getItem(), first); i++)
+            super.clicked(slotId, 0, ContainerInput.THROW, player);
     }
 
     // Fully override quick move behavior.
@@ -298,6 +330,16 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public abstract boolean stillValid(@NotNull Player player);
 
+    /**
+     * Whether the block of this screen still exists and the player is near enough, with the same tolerance as vanilla containers
+     */
+    protected static boolean canReach(Player player, @Nullable BlockEntity be)
+    {
+        if (be == null || be.isRemoved())
+            return false;
+        return player.level().isClientSide() || be.getLevel() == player.level() && player.isWithinBlockInteractionRange(be.getBlockPos(), 4.0);
+    }
+
     @Override
     public boolean canTakeItemForPickAll(@NotNull ItemStack stack, @NotNull Slot slot)
     {
@@ -305,7 +347,8 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
             return false;
         for (MenuWidget widget : widgets)
         {
-            if (widget.owns(slot.index) && !widget.canTakeForPickAll(slot))
+            // The screen shows one workstation at a time, so a double-click outside a widget leaves its slots alone
+            if (widget.owns(slot.index) && (!widget.owns(pickAllFrom) || !widget.canTakeForPickAll(slot)))
                 return false;
         }
         return super.canTakeItemForPickAll(stack, slot);
@@ -314,6 +357,13 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public void removed(@NotNull Player player)
     {
+        // A device screen closes as soon as the device drops at death. Vanilla would then put the cursor stack into the inventory that the respawn discards.
+        if (!player.level().isClientSide() && !getCarried().isEmpty() && !CraftingWidget.canReceive(player))
+        {
+            ItemStack carried = getCarried();
+            setCarried(ItemStack.EMPTY);
+            player.drop(carried, false, Prediction.SERVER_ONLY);
+        }
         super.removed(player);
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();

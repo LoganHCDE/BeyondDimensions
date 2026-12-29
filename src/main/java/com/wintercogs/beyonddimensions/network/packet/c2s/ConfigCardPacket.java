@@ -6,14 +6,19 @@ import com.wintercogs.beyonddimensions.api.machine.MachineItem;
 import com.wintercogs.beyonddimensions.common.item.MachineConfigCardItem;
 import com.wintercogs.beyonddimensions.platform.PayloadContext;
 import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,13 +84,22 @@ public record ConfigCardPacket(Operation operation, Optional<BlockPos> pos) impl
             MachineConfigCardItem.paste(player, List.of(machine), card);
     }
 
+    /**
+     * Ask other mods, such as land claims, as for any other right-click on this block: this packet replaces the vanilla one
+     */
+    private static boolean allowed(Player player, BlockPos target)
+    {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(target), Direction.UP, target, false);
+        return UseBlockCallback.EVENT.invoker().interact(player, player.level(), InteractionHand.MAIN_HAND, hit) == InteractionResult.PASS;
+    }
+
     private void useOnBlock(Player player, BlockPos target)
     {
         ItemStack card = player.getItemInHand(InteractionHand.MAIN_HAND);
         Level level = player.level();
         if (!(card.getItem() instanceof MachineConfigCardItem)
                 || !level.isLoaded(target) || !player.isWithinBlockInteractionRange(target, 1.0) || !level.mayInteract(player, target)
-                || !(level.getBlockEntity(target) instanceof Machine machine))
+                || !(level.getBlockEntity(target) instanceof Machine machine) || !allowed(player, target))
             return;
         switch (operation)
         {
@@ -95,7 +109,8 @@ public record ConfigCardPacket(Operation operation, Optional<BlockPos> pos) impl
             {
                 List<Machine> machines = new ArrayList<>();
                 for (BlockPos pos : MachineConfigCardItem.connected(level, target))
-                    if (level.mayInteract(player, pos) && level.getBlockEntity(pos) instanceof Machine connected)
+                    if (level.mayInteract(player, pos) && level.getBlockEntity(pos) instanceof Machine connected
+                            && (pos.equals(target) || allowed(player, pos)))
                         machines.add(connected);
                 MachineConfigCardItem.paste(player, machines, card);
             }

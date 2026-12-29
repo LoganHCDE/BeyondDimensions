@@ -35,7 +35,7 @@ public class UnstableSpaceTimeFragment extends Item
         {
             tooltipAdder.accept(Component.translatable(
                     "tooltip.item.unstable_space_time.long_data",
-                    longData / 10
+                    Math.ceilDiv(longData, 10L) // The last cycle may be shorter
             ));
         }
         else
@@ -44,7 +44,7 @@ public class UnstableSpaceTimeFragment extends Item
             long def = ServerConfigRuntime.fragmentTransferTime;
             tooltipAdder.accept(Component.translatable(
                     "tooltip.item.unstable_space_time.long_data",
-                    def / 10
+                    Math.ceilDiv(def, 10L)
             ));
         }
     }
@@ -67,24 +67,32 @@ public class UnstableSpaceTimeFragment extends Item
         }
 
         final long currentTick = level.getGameTime();
-        final long lastProcessed = stack.getOrDefault(BDDataComponents.TIME_LINE, currentTick);
+        final long lastProcessed = stack.getOrDefault(BDDataComponents.TIME_LINE, 0L);
 
-        // Process every 200 tick (10 seconds) to avoid frequent synchronization.
-        if (currentTick - lastProcessed <= 200L)
+        // The timer starts on the first tick in an inventory, not at the start of the world.
+        if (lastProcessed <= 0L || lastProcessed > currentTick)
         {
+            stack.set(BDDataComponents.TIME_LINE, currentTick);
             return;
         }
 
         long longData = longDataObj;
 
-        if (longData > 10L)
+        // Process every 200 ticks (10 seconds) to avoid frequent synchronization; the last step may be shorter.
+        long step = Math.clamp(longData, 0L, 10L);
+        if (currentTick - lastProcessed < step * 20L)
         {
-            stack.set(BDDataComponents.LONG_DATA, longData - 10L);
+            return;
+        }
+
+        if (longData > step)
+        {
+            stack.set(BDDataComponents.LONG_DATA, longData - step);
             stack.set(BDDataComponents.TIME_LINE, currentTick);
             return;
         }
 
-        // Convert immediately when fewer than 10 remain.
+        // The time is up.
         ItemStack stable = new ItemStack(BDItems.STABLE_SPACE_TIME_FRAGMENT.get(), stack.getCount());
         if (slot != null)
         {

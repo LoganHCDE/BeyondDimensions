@@ -344,7 +344,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     // Server: dimensional network owning the storage; returns null for temporary or networkless storage.
-    private @Nullable DimensionsNet serverNet()
+    protected @Nullable DimensionsNet serverNet()
     {
         return storage instanceof UnifiedStorage unified ? unified.getNet() : null;
     }

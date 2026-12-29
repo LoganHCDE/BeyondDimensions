@@ -129,7 +129,7 @@ chemicals in them are kept as Error Data items. The [changelog](docs/CHANGELOG.m
 
 ## Installation
 
-This port is not on CurseForge. Download `beyonddimensions-26.4.1-fabric-0.9.1.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-fabric-0.9.1.2.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 and
   [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4, or newer versions for 26.4;
@@ -179,7 +179,7 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1.2`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
 
 The files in `src/generated/resources` come from the data generators on the [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) branch. Change

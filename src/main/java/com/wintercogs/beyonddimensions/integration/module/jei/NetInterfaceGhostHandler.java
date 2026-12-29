@@ -6,6 +6,8 @@ import com.wintercogs.beyonddimensions.api.storage.key.StackKeyRegistry;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.ui.InventoryScreenAccess;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
+import mezz.jei.api.fabric.ingredients.fluids.IJeiFluidIngredient;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import net.minecraft.client.gui.screens.Screen;
@@ -66,13 +68,14 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
         @Override // I is a type like ItemStack
         public void accept(@NotNull I ingredient)
         {
-            Object stackKey = ingredient;
+            // JEI for Fabric has its own fluid type
+            Object stackKey = ingredient instanceof IJeiFluidIngredient fluid ? new FluidStack(fluid.getFluidVariant(), 1) : ingredient;
             IStackKey<?> dragging = ItemStackKey.EMPTY;
             for (IStackKey<?> type : StackKeyRegistry.getAllTypes())
             {
                 if (type.getStackClass().isAssignableFrom(stackKey.getClass()))
                 {
-                    KeyAmount ka = type.fromStackObject(ingredient);
+                    KeyAmount ka = type.fromStackObject(stackKey);
                     if (ka != null)
                     {
                         dragging = ka.key();
@@ -82,7 +85,8 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
                 }
             }
 
-            if (menu != null) menu.commands().ghost(slot.index, new KeyAmount(dragging, 1));
+            // An ingredient the mod does not store must not clear the slot
+            if (menu != null && !dragging.isEmpty()) menu.commands().ghost(slot.index, new KeyAmount(dragging, 1));
 
         }
     }

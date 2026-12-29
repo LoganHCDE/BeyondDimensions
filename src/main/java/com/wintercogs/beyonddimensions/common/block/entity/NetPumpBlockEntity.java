@@ -122,7 +122,8 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
                 continue;
             BlockPos targetPos = this.getBlockPos().relative(dir);
             BlockEntity neighbor = level.getBlockEntity(targetPos);
-            if (neighbor != null && !(neighbor instanceof NetedBlockEntity))
+            // Composters and cauldrons have no block entity
+            if (!(neighbor instanceof NetedBlockEntity))
             {
 
                 CapabilityHelper.BlockCapabilityMap.forEach(
