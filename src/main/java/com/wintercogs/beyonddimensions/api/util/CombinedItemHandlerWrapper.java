@@ -4,7 +4,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.EmptyHandler;
 
-// 模仿CombinedInvWrapper，但是使用IItemHandler而非IItemHandlerModifiable
+// Like CombinedInvWrapper, but uses IItemHandler instead of IItemHandlerModifiable.
 public class CombinedItemHandlerWrapper implements IItemHandler
 {
     protected final IItemHandler[] itemHandler;

@@ -27,7 +27,7 @@ public final class OtherModIds
     public static final String CREATE = "create";
 
     /**
-     * Forge 26.4 上可用的内置联动模块的 modid 列表，用于生成启动配置中的独立开关；目前一个都没有，有了对应版本后再加回来。
+     * Built-in Forge 26.4 integration modids for separate startup config switches. None exist yet; add them back when corresponding versions are available.
      */
     public static final List<String> ALL_MODULES = List.of();
 

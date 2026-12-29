@@ -48,7 +48,7 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
 
     private void handleInServer(final CustomPayloadEvent.Context context)
     {
-        //获取玩家上下文
+        // Get player context
         Player player = context.getSender();
 
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);

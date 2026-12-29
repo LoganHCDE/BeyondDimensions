@@ -49,7 +49,7 @@ data class MemberView(
     val self: Boolean,
 )
 
-/** 网络控制器：无边框斑马纹成员列表 + 右侧权限管理面板 */
+/** Network controller: borderless striped member list + permissions panel on the right */
 class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Component) :
     BdMenuScreen<NetControlMenu>(menu, title) {
     private val text = NetControlText(title.string)

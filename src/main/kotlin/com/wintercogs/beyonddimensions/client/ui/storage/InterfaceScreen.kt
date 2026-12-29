@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络接口：每行标记槽下方是对应的缓存槽，标记决定从网络中保持哪些资源 */
+/** Network Interface: each row of flag slots has corresponding buffer slots below it; flags determine which resources to keep from the network. */
 class InterfaceScreen(menu: NetInterfaceBaseMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetInterfaceBaseMenu>(menu, title) {
     override val minFitHeightDp: Int = 260

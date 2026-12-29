@@ -13,8 +13,8 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * 一类机器，注册到 {@link BDRegistries#MACHINE_TYPE_KEY}：列出它的设置，设置页按这个顺序生成，可以用 {@link Builder#section} 分组。
- * 配置卡记下复制时的机器类型，只能粘贴到同一类型的机器上
+ * A machine type registered in {@link BDRegistries#MACHINE_TYPE_KEY}. Its settings page follows the listed order; {@link Builder#section} groups settings.
+ * A configuration card records the copied machine type and can only paste onto machines of the same type.
  * <pre>{@code
  * MachineType.builder(MyBlocks.PRESS)
  *         .setting(BDMachineSettings.REDSTONE)
@@ -34,7 +34,7 @@ public final class MachineType
     }
 
     /**
-     * @param icon 代表这类机器的物品，用于显示名称与图标
+     * @param icon item representing this machine type, used for its name and icon
      */
     public static Builder builder(Supplier<? extends ItemLike> icon)
     {
@@ -42,7 +42,7 @@ public final class MachineType
     }
 
     /**
-     * 这类机器的全部设置，按设置页的顺序
+     * All settings for this machine type, in settings page order
      */
     public List<Entry<?>> settings()
     {
@@ -80,7 +80,7 @@ public final class MachineType
     }
 
     /**
-     * 机器类型里的一项设置；可以替换设置自带的文字、编辑方式与默认值
+     * A setting in a machine type; its text, editor and default can be overridden
      */
     public static final class Entry<T>
     {
@@ -120,7 +120,7 @@ public final class MachineType
         }
 
         /**
-         * 这项设置在某台机器上不可修改时显示的说明，没有时沿用 {@link #hintKey()}
+         * Description shown when this setting cannot be changed on a machine; falls back to {@link #hintKey()} if absent
          */
         public @Nullable String lockedHintKey()
         {
@@ -128,7 +128,7 @@ public final class MachineType
         }
 
         /**
-         * 所在分组的标题，见 {@link Builder#section}；没有分组时为空
+         * Title of the containing section, see {@link Builder#section}; empty if ungrouped
          */
         public @Nullable String sectionKey()
         {
@@ -152,7 +152,7 @@ public final class MachineType
         }
 
         /**
-         * 这类机器上这项设置没有存过时的值
+         * Value used when this setting has never been stored on this machine type
          */
         public T defaultValue()
         {
@@ -160,7 +160,7 @@ public final class MachineType
         }
 
         /**
-         * 这项设置在 settings 里的值，没有存过时为 {@link #defaultValue()}
+         * Value of this setting in settings, or {@link #defaultValue()} if never stored
          */
         public T valueIn(MachineSettings settings)
         {
@@ -201,7 +201,7 @@ public final class MachineType
         }
 
         /**
-         * 替换编辑方式，例如把开关换成短按钮
+         * Override the editor, for example replacing a toggle with a chip
          */
         public EntryBuilder<T> editor(SettingEditor<T> editor)
         {
@@ -210,7 +210,7 @@ public final class MachineType
         }
 
         /**
-         * 在设置自带的编辑方式上修改，例如只开放部分选项；首次用到时才调用
+         * Modify the default editor, for example to restrict options; called only on first use
          */
         public EntryBuilder<T> editor(UnaryOperator<SettingEditor<T>> override)
         {
@@ -219,7 +219,7 @@ public final class MachineType
         }
 
         /**
-         * 替换设置自带的默认值，只对这类机器生效
+         * Override the default value for this machine type only
          */
         public EntryBuilder<T> defaultValue(T value)
         {
@@ -240,7 +240,7 @@ public final class MachineType
         }
 
         /**
-         * 之后声明的设置归入一组：设置页在组前显示 labelKey 的标题，组与组之间有分隔线
+         * Group subsequent settings: the settings page shows the labelKey title before the group and separators between groups
          */
         public Builder section(String labelKey)
         {

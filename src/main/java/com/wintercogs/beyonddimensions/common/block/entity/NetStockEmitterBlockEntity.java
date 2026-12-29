@@ -31,14 +31,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 存量发信器：比较网络里标记资源的数量与设定值，满足发信条件时让方块输出红石信号
+ * Stock Emitter: compare the amount of the flagged resource in the network with the threshold and emit redstone when the condition is met
  */
 public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implements MenuProvider
 {
     private static final String MARK = "mark";
     private static final String THRESHOLD = "threshold";
 
-    // 要监测的资源，只由界面控制
+    // Resource to monitor, controlled only by the UI.
     private final StackHandler markSlot = new StackHandler(1)
     {
         @Override
@@ -49,7 +49,7 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
         }
     };
 
-    // 与网络里的数量比较的设定值
+    // Threshold to compare with the amount in the network.
     private long threshold = 1;
 
     public NetStockEmitterBlockEntity(BlockPos pos, BlockState blockState)
@@ -83,7 +83,7 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
     }
 
     /**
-     * 标记的资源在网络里的数量，没有网络或没有标记时为 0。模糊匹配时把同种的各个变体都算上
+     * Amount of the flagged resource in the network, or 0 without a network or flag. Fuzzy matching includes all variants of the same type.
      */
     public long amount()
     {
@@ -105,7 +105,7 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
     }
 
     /**
-     * 此刻是否满足发信条件；没有网络或没有标记时不发信
+     * Whether the signal condition is currently met; no signal is emitted without a network or flag
      */
     public boolean shouldEmit()
     {
@@ -138,7 +138,7 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
     }
 
     /**
-     * 配置卡连同标记与设定值一起复制
+     * The configuration card also copies the flag and threshold
      */
     @Override
     public void exportConfig(CompoundTag config, HolderLookup.Provider registries)

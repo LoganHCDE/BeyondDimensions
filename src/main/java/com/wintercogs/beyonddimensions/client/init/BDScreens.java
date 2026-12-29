@@ -25,7 +25,7 @@ public class BDScreens
 
     public static void register(BusGroup modBus)
     {
-        // 三种存储菜单共用同一个界面
+        // All three storage menus share one screen
         screen(BDMenus.Dimensions_Net_Menu, StorageScreen::new);
         screen(BDMenus.Dimensions_Net_Terminal_Menu, (MenuScreens.ScreenConstructor<DimensionsNetMenu, StorageScreen>) StorageScreen::new);
         screen(BDMenus.Net_Interface_Menu, InterfaceScreen::new);
@@ -43,7 +43,7 @@ public class BDScreens
         SCREENS.register(modBus);
     }
 
-    // 界面按菜单类型的注册名查找
+    // Look up screens by menu type registry name.
     private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void screen(
             RegistryObject<? extends MenuType<? extends M>> menu, MenuScreens.ScreenConstructor<M, U> constructor)
     {

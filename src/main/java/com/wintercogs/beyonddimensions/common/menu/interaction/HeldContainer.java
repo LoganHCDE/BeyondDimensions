@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Function;
 
 /**
- * 单独放着的一个容器物品（桶、储罐、电池等）。装入与倒出都可能把它换成另一种物品，如空桶变成水桶，
- * 所以操作之后要从 {@link #stack} 取回
+ * A separately held container item (bucket, tank, battery, etc.). Filling or emptying may replace it with another item, such as an empty bucket becoming a water bucket,
+ * so retrieve it from {@link #stack} after the operation.
  */
 final class HeldContainer
 {
@@ -24,7 +24,7 @@ final class HeldContainer
     private @Nullable IStackHandlerWrapper<Object> current;
 
     /**
-     * 只取其中一个，传入的堆叠不会被修改
+     * Take only one; the supplied stack is not modified
      */
     HeldContainer(ItemStack stack)
     {
@@ -32,7 +32,7 @@ final class HeldContainer
     }
 
     /**
-     * 操作之后的容器
+     * Container after the operation
      */
     ItemStack stack()
     {
@@ -40,20 +40,20 @@ final class HeldContainer
     }
 
     /**
-     * 容器存放这种资源的能力；没有时为 null
+     * Capability for the container to store this resource, or null if absent
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Nullable IStackHandlerWrapper<Object> wrapper(Identifier typeId)
     {
         Capability<?> capability = CapabilityHelper.ItemCapabilityMap.get(typeId);
         Function getter = StackHandlerWrapperHelper.stackWrappers.get(typeId);
-        // 上一次操作可能已经换了容器
+        // The previous operation may have replaced the container.
         stack = stack();
         current = null;
         if (capability == null || getter == null || stack.isEmpty())
             return null;
         Object handler = stack.getCapability(capability).orElse(null);
-        // Forge 26.4 的桶自己不提供流体能力。生物桶等子类倒空会丢掉里面的东西，不算容器
+        // Forge 26.4 buckets do not provide a fluid capability. Subclasses such as mob buckets lose their contents when emptied, so they are not treated as containers.
         if (handler == null && capability == ForgeCapabilities.FLUID_HANDLER_ITEM && (stack.getItem().getClass() == BucketItem.class || stack.is(Items.MILK_BUCKET)))
             handler = new FluidBucketWrapper(stack);
         if (handler != null)

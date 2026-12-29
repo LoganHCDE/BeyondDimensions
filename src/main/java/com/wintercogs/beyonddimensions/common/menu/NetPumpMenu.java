@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Pump_Menu;
 
 /**
- * 维度网络泵：过滤槽与玩家背包
+ * Dimensional Network Pump: filter slots and player inventory
  */
 public class NetPumpMenu extends BDBaseMenu implements MachineMenu
 {
@@ -59,7 +59,7 @@ public class NetPumpMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -105,7 +105,7 @@ public class NetPumpMenu extends BDBaseMenu implements MachineMenu
 
     private void addPlayerInv(Inventory playerInventory)
     {
-        // 添加背包以及快捷栏
+        // Add inventory and hotbar.
         inventoryStartIndex = slots.size();
         for (int row = 0; row < 3; ++row)
         {

@@ -1,4 +1,10 @@
-## English
+# Changelog
+
+## 0.9.1.1 for Minecraft 26.4
+
+- The comments in the config files are in English, and so are the source code comments and all documentation. The game itself keeps its ten languages.
+
+## 0.9.1 for Minecraft 26.4
 
 0.9.1 for Minecraft 26.4 is the first Forge version since 1.20.1 and has every feature of 0.8 and 0.9, except integrations with mods that have no Forge version for 26.4. It needs CompixelUI; read "Upgrading" at the end before updating.
 
@@ -54,60 +60,3 @@
 - Network Interfaces, Dimensional Network Energy Pathways and Network Pumps placed on 26.3 or older 26.x versions had no direction, so they now face north. All their sides stay open for input and output, as before.
 - Resource packs: full blocks now use one texture per face (`textures/block/<block>/<face>.png`), and the old screen textures are gone.
 - Add-ons: Forge has no transactions, so `IStackHandlerWrapper` keeps its `sim` parameter, and each event has its own `BUS`.
-
-## 中文
-
-0.9.1 的 Minecraft 26.4 版是 1.20.1 之后的第一个 Forge 版本，包含 0.8 与 0.9 的全部功能，暂无 26.4 Forge 版本的模组联动除外。本版需要 CompixelUI，更新前请先阅读文末的“升级提示”。
-
-### 界面
-
-- 所有界面改用 [CompixelUI](https://www.curseforge.com/projects/1715758) 重做：窗口左侧为页签栏，右侧为主页面和设置页。
-- 新增配色，点击调色板按钮可以修改任意颜色，资源包可以添加配色。
-- 能量网络界面以柱状图显示存量与收支，并显示平均收支。
-
-### 存储界面
-
-- 支持自定义分类标签，可设置图标、名称、搜索式和手动挑选的资源。
-- 新增搜索写法：`~` 匹配资源类型，`%` 匹配耐久，`&` 匹配额外组件。
-- 存储格下方新增工作区，一次显示一个工作台：合成台、铁砧、锻造台或切石机。每个玩家各有一份。
-- 空格 + 左键整批转移；手持容器时，左键装入、右键排出。
-- 存储格可以超过 9 列。
-
-### 机器
-
-- 新增**机器配置符**，用于复制机器的设置并粘贴到其他机器。
-- 新增方块**存量发信器**：网络中某种资源的数量不少于或少于设定值时发出红石信号。
-- 网络接口、网络熔炉、网络高炉、网络烟熏炉、维度网络能量通道和网络泵新增面配置。
-- 过滤槽新增模糊匹配，网络磁铁可以选择物品去向，网络喂食器新增“不浪费”模式。
-
-### 修复
-
-- 暂时无法解析的资源会保存为“错误数据”物品，模组装回后自动还原。资源逐个保存，某个资源无法保存时，其余资源仍正常保存。
-- 已删除的网络不再接收资源。
-- 能量网络界面的页签文字与“无上限”容量在多数语言下不再显示不全。
-- 网络熔炉在进度走满的那一刻就产出物品，与原版熔炉一致，不再晚一刻；输出槽已满时也不再消耗燃料，换入其他物品时重新熔炼，熄火时也一样。拆除时掉落尚未领取的经验。
-- 网络喂食器每半秒检查一次食物，不再每刻检查。
-- 存档中损坏的所有者或玩家条目不再使整个网络无法读取，工作台中无法解析的物品保存为“错误数据”物品。
-- 修复在机器槽位上用容器装入或排出时复制物品的问题，以及通过原版点击数据包从虚拟槽位凭空取出物品的漏洞。
-- 修复网络接口向相邻方块输出时，对方同时从接口取走物品导致物品被复制的问题。
-- 网络漏斗与网络磁铁会收取合并后的经验球的全部经验，此前只收取其中一个，其余的直接消失。
-- 物品的配方不再存在时，网络熔炉会保留它们，此前自动整理或与手上物品互换时会丢失。
-
-### 模组联动
-
-- 应用能源 2、通用机械、Curios、JEI、Jade、EMI、精致存储、机械动力、植物魔法、新生魔艺、工业先锋：灵魂涌动、通用拼音搜索、Polymorph 和 KubeJS 尚无 26.4 的 Forge 版本，因此本版不含这些联动。
-
-### 升级提示
-
-- 需要安装 **CompixelUI 0.3.4 及以上版本**（`[0.3.4,0.4)`），它的 Forge 版已内含 Kotlin。
-- 请先备份存档，升级后不能再用旧版本打开。26.x 版本的网络会在加载时转换。
-- 最后由 0.9 保存的 Minecraft 1.21.1 存档也可以打开：网络、成员、主网络、机器和已绑定的物品保留原有内容与设置，其中的物品会转换为 26.4 的格式。缺少对应模组的资源（如通用机械的化学品）会变为“错误数据”物品。
-- 在 NeoForge 26.4 上保存的存档也可以用 Forge 打开，玩家留在工作台中的物品也会保留。
-- 导入在这类存档首次用 26.4 启动时进行。如果文件被占用、网络无法写入磁盘、旧的网络编号记录损坏或不完整，或网络文件的位置上有其他文件，存档不会启动，错误信息会说明处理方法，下次启动时会重试。
-- 已用其他 26.x 版本打开过的存档不会导入，日志会给出提示。这类存档中，同一个编号可能对应新旧两个网络，因此来自 1.21.1 的机器，以及在 26.4 之前绑定的所有物品都会解除绑定。它们的内容和设置保留，潜行并右键即可重新绑定，机器需空手操作。如需保留旧网络，请改用在 1.21.1 上制作的备份。
-- 26.2 及以后的版本中，打开网络的默认按键是 <kbd>Y</kbd>。1.21.1 上的 <kbd>O</kbd> 已被 Minecraft 用于好友列表。
-- 旧的网络文件只读取，不会改动。损坏的网络会跳过并写入日志，它的编号也不会分给新网络。如需重试，请在 1.21.1 的备份上修复该文件，再用 26.4 启动这份备份。
-- 配置已重新整理，移动或更名的选项会恢复默认值。存储界面的设置位于 `beyonddimensions-client.toml`，网络接口的选项位于服务端配置。
-- 在 26.3 及更早的 26.x 版本中放置的网络接口、维度网络能量通道和网络泵原本没有朝向，现在正面朝北，所有面仍可输入和输出。
-- 资源包：完整方块的贴图改为每个面一个文件（`textures/block/<方块>/<面>.png`），旧的界面贴图已删除。
-- 附属模组：Forge 没有事务，`IStackHandlerWrapper` 仍使用 `sim` 参数，每个事件都有自己的 `BUS`。

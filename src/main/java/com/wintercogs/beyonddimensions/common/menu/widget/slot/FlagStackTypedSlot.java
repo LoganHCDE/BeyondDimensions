@@ -11,15 +11,15 @@ import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import static net.minecraft.world.inventory.AbstractContainerMenu.CONTAINER_CLICK_PRIMARY;
 import static net.minecraft.world.inventory.AbstractContainerMenu.CONTAINER_CLICK_SECONDARY;
 
-// 用于标记性槽位的AbstractStackTypedSlot实现
-// 注意，标记性槽位必须用于有序容器
+// AbstractStackTypedSlot implementation for flag slots
+// Flag slots must use an ordered container
 public class FlagStackTypedSlot extends AbstractStackTypedSlot
 {
 
     public FlagStackTypedSlot(BDBaseMenu menu, IStackHandler storage, int slotIndex, int xPosition, int yPosition)
     {
         super(menu, storage, slotIndex, xPosition, yPosition);
-        setFake(true); // 标记性槽位为假槽位
+        setFake(true); // Flag slots are fake slots
     }
 
     public FlagStackTypedSlot(BDBaseMenu menu, IStackHandler storage, int slotIndex)
@@ -33,8 +33,8 @@ public class FlagStackTypedSlot extends AbstractStackTypedSlot
         return true;
     }
 
-    // 内部会copy这个stack，因此无需再次操作
-    // 直接写入的标记同样要遵守存储对资源类型的限制
+    // The stack is copied internally, so no additional copy is needed
+    // Directly written flags must also obey storage resource type restrictions
     @Override
     public void setStackDirectly(IStackKey<?> key, long amount)
     {
@@ -57,7 +57,7 @@ public class FlagStackTypedSlot extends AbstractStackTypedSlot
     public KeyAmount safeExtract(IStackKey<?> key, long amount)
     {
         setStackDirectly(ItemStackKey.EMPTY, amount);
-        return new KeyAmount(ItemStackKey.EMPTY, amount); // 标记槽永远取出空
+        return new KeyAmount(ItemStackKey.EMPTY, amount); // Flag slots always extract empty
     }
 
 }

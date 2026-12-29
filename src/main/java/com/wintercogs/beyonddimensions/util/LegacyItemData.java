@@ -26,20 +26,20 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 
 /**
- * 把旧版本写下的物品数据转换到当前版本。物品 id 与组件的格式随游戏版本变化，原版只转换它认识的位置，
- * 本模组的网络、机器槽位、过滤和工作台里的物品在这里交给原版的数据修复器
+ * Convert item data written by older versions to the current version. Item id and component formats change between game versions, and vanilla converts only known locations.
+ * This passes items in this mod's network, machine slots, filters and workstations to the vanilla data fixer.
  */
 public final class LegacyItemData
 {
     /**
-     * 1.21.1 的数据版本
+     * Data version for 1.21.1
      */
     public static final int VERSION_1_21_1 = 3955;
 
     private static final String DATA_VERSION = "data_version";
 
     /**
-     * 物品组件里的槽位列表，每个槽位记下数据版本
+     * Slot list in item components, with a data version recorded for each slot
      */
     public static final Codec<List<KeyAmount>> SLOTS = versioned(KeyAmount.CODEC, (slot, version) ->
             slot instanceof CompoundTag tag ? updateSlot(tag, version) : slot).listOf();
@@ -54,8 +54,8 @@ public final class LegacyItemData
     }
 
     /**
-     * 没有记录版本的数据按哪个版本处理。旧数据与新数据的写法可能都能解析，只能依据世界的来历判断：
-     * 由 1.21.1 升级来的世界里，26.4 写下的数据都带有版本，没有版本的就来自 1.21.1
+     * Version to use for data without a recorded version. Both old and new formats may parse, so use the world's origin:
+     * in worlds upgraded from 1.21.1, data written by 26.4 has a version, so unversioned data comes from 1.21.1.
      */
     public static int unrecordedVersion()
     {
@@ -63,9 +63,9 @@ public final class LegacyItemData
     }
 
     /**
-     * 写入时附上数据版本、读取时先用 update 转换到当前版本的 codec。codec 写出的必须是键值结构
+     * Codec that writes a data version and uses update to convert to the current version before reading. The codec must write a key-value structure.
      *
-     * @param update 转换原始数据，可以直接修改传入的 NBT
+     * @param update converts raw data and may modify the supplied NBT directly
      */
     public static <E> Codec<E> versioned(Codec<E> codec, BiFunction<Tag, Integer, Tag> update)
     {
@@ -74,7 +74,7 @@ public final class LegacyItemData
             @Override
             public <T> DataResult<T> encode(E input, DynamicOps<T> ops, T prefix)
             {
-                // 空物品写成空的键值结构，附上版本后就读不出来了
+                // Empty items are written as an empty key-value structure and cannot be read after adding a version
                 return codec.encode(input, ops, prefix).map(result -> result.equals(ops.emptyMap()) ? result : ops.set(result, DATA_VERSION, ops.createInt(currentVersion())));
             }
         }, new Decoder<E>()
@@ -92,7 +92,7 @@ public final class LegacyItemData
     }
 
     /**
-     * 转换一个 {@code {id, count, components}} 写法的物品堆叠；不是物品堆叠或转换不了时原样返回
+     * Convert an item stack in {@code {id, count, components}} format; return it unchanged if it is not an item stack or cannot be converted
      */
     public static Tag updateStack(Tag stack, int version)
     {
@@ -105,13 +105,13 @@ public final class LegacyItemData
         }
         catch (RuntimeException e)
         {
-            // 由调用方按原样解析，解析不了时会封装成错误数据
+            // The caller parses it unchanged and wraps it as error data if parsing fails
             return stack;
         }
     }
 
     /**
-     * 转换一个物品资源键；其他类型的资源键原样返回
+     * Convert an item resource key; return other resource key types unchanged
      */
     public static Tag updateKey(Tag key, int version)
     {
@@ -137,7 +137,7 @@ public final class LegacyItemData
     }
 
     /**
-     * 记下存储处理器 NBT 的数据版本，供 {@link #updateStorage} 读取
+     * Record the storage handler NBT data version for {@link #updateStorage}
      */
     public static void markVersion(CompoundTag handler, int version)
     {
@@ -145,7 +145,7 @@ public final class LegacyItemData
     }
 
     /**
-     * 把存储处理器 NBT 的全部槽位转换到当前版本，直接修改 {@code handler}
+     * Convert every slot in storage handler NBT to the current version, modifying {@code handler} directly
      */
     public static void updateStorage(CompoundTag handler)
     {
@@ -154,7 +154,7 @@ public final class LegacyItemData
             return;
         markVersion(handler, currentVersion());
 
-        // 0.5 以前的列表名是大写的 Stacks
+        // Before 0.5 the list was named Stacks with a capital letter
         ListTag slots = handler.getListOrEmpty(handler.getListOrEmpty("stacks").isEmpty() ? "Stacks" : "stacks");
         if (slots.isEmpty())
             return;
@@ -166,8 +166,8 @@ public final class LegacyItemData
     }
 
     /**
-     * 转换一个 {@code {key, amount}} 槽位。更早的写法也先改成这种写法：
-     * 0.5 以前是 {@code {Type, TypedStack: {Amount, Stack: 完整堆叠}}}，空槽位的 TypedStack 是一个数字
+     * Convert a {@code {key, amount}} slot. First convert older formats to this format too:
+     * before 0.5 it was {@code {Type, TypedStack: {Amount, Stack: full stack}}}, and TypedStack for an empty slot was a number.
      */
     private static CompoundTag updateSlot(CompoundTag slot, int version)
     {
@@ -180,7 +180,7 @@ public final class LegacyItemData
         if (key.isEmpty())
             return slot;
 
-        // 资源 id 的字段名就是类型名：item、fluid、chemical
+        // The resource id field name is the type name: item, fluid, chemical
         String type = key.getStringOr("type", "");
         String field = type.substring(type.lastIndexOf('/') + 1);
         if (!slot.contains("TypedStack") && (key.contains(field) || !type.startsWith(BDConstants.MODID + ":")))
@@ -191,7 +191,7 @@ public final class LegacyItemData
 
         CompoundTag stack = key.getCompoundOrEmpty(key.contains("internal_stack") ? "internal_stack" : "Stack");
         long amount = firstLong(slot, "amount", "Amount").or(() -> firstLong(stack, "count", "Count", "amount", "Amount")).orElse(0L);
-        // 数量曾经写在键里
+        // The amount used to be stored in the key
         if (!slot.contains("amount") && !slot.contains("Amount"))
             amount = firstLong(key, "amount", "Amount").orElse(amount);
 

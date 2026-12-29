@@ -4,8 +4,8 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.AbstractContainerMenu
 
 /**
- * 附属模组注入 BD 界面的页面。每页按菜单类注册，出现在这种菜单（及其子类）的界面上，
- * 页签排在界面自带的页签之后、设置页签之前。在客户端初始化时注册。
+ * Pages injected into BD screens by addons. Register each by menu class; it appears on screens for that menu and its subclasses.
+ * Tabs follow the built-in screen tabs and precede the settings tab. Register during client initialization.
  * ```
  * BdPages.register<NetFurnaceMenu>(
  *     Identifier.fromNamespaceAndPath("example", "fuel_stats"),
@@ -15,10 +15,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu
  * ```
  */
 object BdPages {
-    /** 界面自带的主页面 */
+    /** Built-in main page of the screen */
     const val MAIN = "main"
 
-    /** 界面自带的设置页；没有设置页的界面没有这一页 */
+    /** Built-in settings page; screens without settings do not have this page */
     const val SETTINGS = "settings"
 
     sealed interface Placement
@@ -31,16 +31,16 @@ object BdPages {
 
     private data class After(val id: Identifier) : Placement
 
-    /** 排在所有已注册的注入页之前 */
+    /** Place before all registered injected pages */
     fun first(): Placement = First
 
-    /** 排在所有已注册的注入页之后 */
+    /** Place after all registered injected pages */
     fun last(): Placement = Last
 
-    /** 紧挨着排在 [id] 之前 */
+    /** Place immediately before [id] */
     fun before(id: Identifier): Placement = Before(id)
 
-    /** 紧挨着排在 [id] 之后 */
+    /** Place immediately after [id] */
     fun after(id: Identifier): Placement = After(id)
 
     internal class Entry(val id: Identifier, val menuClass: Class<*>, val page: BdPage<*>)
@@ -75,10 +75,10 @@ object BdPages {
         placement: Placement = last(),
     ) = register(id, M::class.java, page, placement)
 
-    /** 已注册的页面，按顺序 */
+    /** Registered pages in order */
     fun ids(): List<Identifier> = entries.map { it.id }
 
-    /** 出现在 [menu] 界面上的页面，按顺序 */
+    /** Pages shown on the [menu] screen, in order */
     internal fun pagesFor(menu: AbstractContainerMenu): List<Entry> = entries.filter { it.menuClass.isInstance(menu) }
 
     private fun anchor(list: List<Entry>, id: Identifier, anchor: Identifier, relation: String): Int {

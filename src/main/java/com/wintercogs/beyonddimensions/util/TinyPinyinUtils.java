@@ -9,15 +9,15 @@ public class TinyPinyinUtils
 
     static
     {
-        // 初始化TinyPinyin配置
+        // Initialize TinyPinyin configuration
         Pinyin.init(Pinyin.newConfig());
     }
 
     /**
-     * 获取中文汉字的拼音首字母
+     * Get the pinyin initials of Chinese characters
      *
-     * @param hanyu 中文字符串
-     * @return 拼音首字母字符串
+     * @param hanyu Chinese string
+     * @return pinyin initials string
      */
     public static String getFirstPinYin(String hanyu)
     {
@@ -42,11 +42,11 @@ public class TinyPinyinUtils
     }
 
     /**
-     * 将中文汉字转为全拼音
+     * Convert Chinese characters to full pinyin
      *
-     * @param hanzi    中文字符串
-     * @param addSpace 是否用空格分隔拼音
-     * @return 全拼字符串
+     * @param hanzi    Chinese string
+     * @param addSpace whether to separate pinyin with spaces
+     * @return full pinyin string
      */
     public static String getAllPinyin(String hanzi, boolean addSpace)
     {

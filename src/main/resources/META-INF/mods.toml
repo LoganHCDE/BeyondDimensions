@@ -23,7 +23,7 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# Kotlin 运行库由 CompixelUI 的 Forge 版本内嵌，不需要另外安装
+# The Forge version of CompixelUI embeds the Kotlin runtime; no separate installation is needed.
 [[dependencies.${mod_id}]]
 modId="compixel"
 mandatory=true

@@ -18,8 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * 机器设置在菜单里的同步与修改：一个同步字段带上机器类型、设置值与此刻不可修改的设置，
- * 一个动作提交单项修改，服务端按编辑方式校验
+ * Synchronizing and modifying machine settings in a menu: one synchronized field carries the machine type, values, and currently locked settings;
+ * one action submits a single change, which the server validates according to its editing method.
  */
 public final class MachineSettingsSync
 {
@@ -28,9 +28,9 @@ public final class MachineSettingsSync
     private static final Identifier NO_MACHINE = Identifier.fromNamespaceAndPath("beyonddimensions", "none");
 
     /**
-     * 菜单里同步的设置
+     * Settings synchronized in the menu
      *
-     * @param locked 此刻不可修改的设置
+     * @param locked settings that cannot currently be changed
      */
     public record Snapshot(Identifier type, MachineSettings settings, Set<Identifier> locked)
     {
@@ -54,7 +54,7 @@ public final class MachineSettingsSync
     public static final Snapshot EMPTY = new Snapshot(NO_MACHINE, MachineSettings.EMPTY, Set.of());
 
     /**
-     * 客户端提交的单项修改
+     * Single change submitted by the client
      */
     public record Change(Identifier setting, Tag value)
     {
@@ -108,7 +108,7 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 给菜单的同步 schema 加上设置字段
+     * Add the settings field to the menu's synchronization schema
      */
     public static <M extends BDBaseMenu & MachineMenu> SyncSchema.Builder<M> field(SyncSchema.Builder<M> builder)
     {
@@ -118,7 +118,7 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 修改单项设置的动作；每个机器菜单各声明一个并挂到自己的同步上
+     * Action to change one setting; each machine menu declares one and attaches it to its own synchronization
      */
     public static <M extends BDBaseMenu & MachineMenu> MenuAction<M, Change> action()
     {
@@ -126,7 +126,7 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 服务端：一台机器此刻的设置；旁观者不能修改任何设置
+     * Server: a machine's current settings; observers cannot change any settings
      */
     public static Snapshot snapshot(@Nullable Machine machine, boolean spectator)
     {
@@ -167,7 +167,7 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link #valueAt}
+     * Client: change a setting using the control's value, see {@link #valueAt}
      */
     public static <M extends BDBaseMenu & MachineMenu> boolean request(M menu, MenuSync<M> sync, MenuAction<M, Change> action,
                                                                        Identifier settingId, long pick)
@@ -189,8 +189,8 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 控件给出的值对应的设置值：选择类控件给出第几项，开关与短按钮的 0 为打开、1 为关闭，数值框给出框里的数；
-     * 不在范围内时为 null
+     * Setting value corresponding to a control value: selection controls provide an index, switches and short buttons use 0 for on and 1 for off, number fields provide their number;
+     * null if out of range
      */
     public static <T> @Nullable T valueAt(SettingEditor<T> editor, long pick)
     {
@@ -205,7 +205,7 @@ public final class MachineSettingsSync
     }
 
     /**
-     * 客户端的设置镜像，由同步写入
+     * Client settings mirror, written by synchronization
      */
     public static final class Mirror
     {

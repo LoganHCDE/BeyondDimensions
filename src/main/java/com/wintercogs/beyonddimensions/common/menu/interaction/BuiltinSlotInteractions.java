@@ -45,7 +45,7 @@ import java.util.function.ToLongFunction;
 import java.util.stream.IntStream;
 
 /**
- * BD 内置的槽位交互，按尝试顺序注册。除标记槽与手上拿着容器外，按住 Shift 的点击只走转移
+ * Built-in BD slot interactions, registered in attempt order. Shift-click only transfers except on flag slots or when carrying a container.
  */
 public final class BuiltinSlotInteractions
 {
@@ -54,7 +54,7 @@ public final class BuiltinSlotInteractions
     }
 
     /**
-     * 由 {@link SlotInteractions} 在第一次使用时调用，联动模组注册交互时 BD 的交互已经在表里
+     * Called by {@link SlotInteractions} on first use; BD interactions are already registered when integration mods register theirs
      */
     public static void register()
     {
@@ -63,31 +63,31 @@ public final class BuiltinSlotInteractions
                 BuiltinSlotInteractions::flagContents);
         add("flag_item", c -> c.kind() == Kind.FLAG && c.clicked().isEmpty() && !c.carried().isEmpty() && c.isLeft(),
                 BuiltinSlotInteractions::flagItem);
-        // 空格左键：背包（不含快捷栏）或快捷栏的全部物品、被点击的那种存储资源、这份有序存储的全部资源
+        // Space-left-click: all items in inventory (excluding hotbar) or hotbar, clicked resource type in storage, or all resources in this ordered storage.
         add("move_all_vanilla", c -> c.space() && c.isLeft() && inPlayerInventory(c), BuiltinSlotInteractions::moveAllVanilla);
         add("move_all_stored", c -> c.space() && c.isLeft() && c.kind() == Kind.STORAGE && !c.clicked().isEmpty(),
                 BuiltinSlotInteractions::moveAll);
         add("move_all_ordered", c -> c.space() && c.isLeft() && c.kind() == Kind.ORDERED, BuiltinSlotInteractions::moveAllOrdered);
-        // 空格左键点能连续制作的工作台（合成台、切石机）的产物：连续制作，直到背包放满或原料用完；
-        // 点它的原料槽：清空原料，物品按玩家的偏好退回
+        // Space-left-click the output of a workstation that supports continuous crafting (crafting table or stonecutter): craft until inventory is full or ingredients run out.
+        // Click its ingredient slot to clear ingredients and return items according to player preference.
         add("craft_all", c -> c.space() && c.isLeft() && isCraftResult(c), BuiltinSlotInteractions::craftAll);
         add("craft_grid_clear", c -> c.space() && c.isLeft() && isCraftInput(c), BuiltinSlotInteractions::clearCraftInputs);
-        // 有序槽里是同一种物品时先合并，桶、经验棒与容器也一样
+        // Merge matching items in ordered slots first; the same applies to buckets, XP rods, and containers.
         add("ordered_merge", c -> click(c) && c.kind() == Kind.ORDERED && !c.clicked().isEmpty() && !c.carried().isEmpty()
                         && (c.isLeft() || c.isRight())
                         && c.clicked().key().isSameTypeSameComponents(new ItemStackKey(c.carried())),
                 BuiltinSlotInteractions::insertCarried);
-        // 经验棒：右键存入经验，左键点到经验流体时取出；左键点其他资源照常放入
+        // XP rod: right-click to deposit XP, left-click XP fluid to withdraw; left-click other resources to insert as usual.
         add("xp_rod", c -> click(c) && c.carried().getItem() instanceof XpExchangeItem
                         && (c.isRight() || c.isLeft() && isXp(c.clicked().key())),
                 BuiltinSlotInteractions::xpRod);
-        // 手上拿着容器（桶、储罐、电池、背包等）：左键把被点击的资源装进去，右键把里面的东西排进存储。
-        // 普通点击转移一个原版堆叠，按住 Shift 一直转移到装满、排空或存储不再收为止
+        // Carrying a container (bucket, tank, battery, backpack and so on): left-click to fill it with the clicked resource, right-click to drain it into storage.
+        // A normal click transfers one vanilla stack; Shift transfers until full, empty, or storage stops accepting.
         add("container_fill", c -> holdsContainer(c) && c.isLeft() && !c.clicked().isEmpty() && fillable(c),
                 BuiltinSlotInteractions::fillContainer);
         add("container_empty", c -> holdsContainer(c) && c.isRight() && drainable(c),
                 BuiltinSlotInteractions::emptyContainer);
-        // Shift 左键双击：背包（含快捷栏）或这份有序存储里，与第一下点到的完全相同的全部资源
+        // Shift-double-left-click: all resources identical to the first clicked one in the inventory (including hotbar) or this ordered storage.
         add("quick_move_same_vanilla", c -> c.shift() && c.doubleClick() && c.isLeft() && inPlayerInventory(c),
                 BuiltinSlotInteractions::quickMoveSameVanilla);
         add("quick_move_same_ordered", c -> c.shift() && c.doubleClick() && c.isLeft() && c.kind() == Kind.ORDERED,
@@ -101,14 +101,14 @@ public final class BuiltinSlotInteractions
         add("ordered_swap", c -> click(c) && c.kind() == Kind.ORDERED && c.isLeft() && !c.carried().isEmpty()
                         && c.clicked().key() instanceof ItemStackKey,
                 BuiltinSlotInteractions::swap);
-        // 存储网格任何时候都能存入；有序槽只在空格存入，有内容时由合并与交换处理
+        // Storage grids always accept insertion; ordered slots accept it only when empty, with merge and swap handling populated slots.
         add("insert", c -> click(c) && !c.carried().isEmpty() && (c.isLeft() || c.isRight())
                         && (c.kind() == Kind.STORAGE || c.clicked().isEmpty())
                         && c.slot().mayPlace(c.carried()),
                 BuiltinSlotInteractions::insertCarried);
         add("quick_move", c -> !c.drop() && c.isResource() && c.shift() && !c.clicked().isEmpty(), BuiltinSlotInteractions::quickMove);
         add("craft_stack", c -> !c.drop() && c.shift() && isCraftResult(c), BuiltinSlotInteractions::craftStack);
-        // Shift 点其余工作台（铁砧、锻造台）的产物：像原版一样连续取出
+        // Shift-click output of other workstations (anvil, smithing table): repeatedly take output as in vanilla.
         add("workstation_result", c -> !c.drop() && c.shift() && isWorkstationResult(c), BuiltinSlotInteractions::takeResults);
         add("quick_move_vanilla", c -> !c.drop() && c.kind() == Kind.VANILLA && c.shift(), BuiltinSlotInteractions::quickMoveVanilla);
     }
@@ -141,19 +141,19 @@ public final class BuiltinSlotInteractions
         }, SlotInteractions.last());
     }
 
-    // 资源槽上不按 Shift 的普通点击
+    // Normal click without Shift on a resource slot.
     private static boolean click(SlotClick c)
     {
         return c.isResource() && !c.shift() && !c.drop();
     }
 
-    // 在资源槽上拿着未列入黑名单的物品；它能不能当容器用，由装入与排出各自判断
+    // Holding an item not on the denylist over a resource slot; filling and draining each decide whether it can be used as a container.
     private static boolean holdsContainer(SlotClick c)
     {
         return c.isResource() && !c.carried().isEmpty() && !ItemCapInteractionBlackList.isInBlackList(c.carried().getItem());
     }
 
-    // —— 标记槽 ——
+    // ---- Flag slots ----
 
     private static boolean clearFlag(SlotClick c)
     {
@@ -161,7 +161,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 经验棒标记经验流体，其他容器标记它的第一份内容物；都不是时什么也不做
+    // An XP rod flags XP fluid, another container flags its first content; otherwise do nothing.
     private static boolean flagContents(SlotClick c)
     {
         IStackKey<?> contents = ResourceContents.of(c.carried());
@@ -176,7 +176,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // —— 经验棒：右键存入、左键从经验流体取出若干级 ——
+    // ---- XP rod: right-click to deposit, left-click XP fluid to withdraw levels ----
 
     private static boolean xpRod(SlotClick c)
     {
@@ -185,7 +185,7 @@ public final class BuiltinSlotInteractions
         int levels = XpExchangeItem.getXpLevelPerAction(c.carried());
         if (c.isRight())
         {
-            // 点到经验流体就存进这一种，点到空位或存储网格里的其他资源就存进 BD 的经验流体
+            // Deposit into the clicked XP fluid, or into BD's XP fluid when clicking an empty slot or another resource in the storage grid.
             if (xp)
                 depositXp(c, clicked, levels);
             else if (c.clicked().isEmpty() || c.kind() == Kind.STORAGE)
@@ -201,7 +201,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 带 c:experience 标签的流体
+    // Fluids tagged c:experience.
     private static boolean isXp(IStackKey<?> key)
     {
         return key instanceof FluidStackKey fluid && fluid.hasTag(BDTags.C_EXPERIENCE);
@@ -223,12 +223,12 @@ public final class BuiltinSlotInteractions
         return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
     }
 
-    // —— 手上的容器 ——
+    // ---- Carried container ----
 
-    // 按住 Shift 时一次点击最多转移的轮数；取之不尽的容器（如创造模式储罐）也会在这里停下
+    // Maximum transfer rounds per Shift-click; even inexhaustible containers (such as creative tanks) stop here.
     private static final int MAX_CONTAINER_ROUNDS = 256;
 
-    // 手上的容器能不能装下被点击的资源
+    // Whether the carried container can hold the clicked resource.
     private static boolean fillable(SlotClick c)
     {
         IStackKey<?> key = c.clicked().key();
@@ -237,7 +237,7 @@ public final class BuiltinSlotInteractions
         return amount > 0L && handler != null && handler.getSlots() > 0 && handler.insert(key.copyStackWithCount(amount), true) < amount;
     }
 
-    // 手上的容器里有没有东西
+    // Whether the carried container has contents.
     private static boolean drainable(SlotClick c)
     {
         HeldContainer held = new HeldContainer(c.carried());
@@ -256,7 +256,7 @@ public final class BuiltinSlotInteractions
         return false;
     }
 
-    // 左键：把被点击的资源装进手上的容器
+    // Left-click: fill the carried container with the clicked resource.
     private static boolean fillContainer(SlotClick c)
     {
         IStackKey<?> key = c.clicked().key();
@@ -267,7 +267,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 右键：把手上容器里的东西排进被点击的存储
+    // Right-click: drain the carried container into the clicked storage.
     private static boolean emptyContainer(SlotClick c)
     {
         for (int round = 0; round < rounds(c); round++)
@@ -281,16 +281,16 @@ public final class BuiltinSlotInteractions
         return c.shift() ? MAX_CONTAINER_ROUNDS : 1;
     }
 
-    // 堆叠对象里的数量多为 int，一轮不超过这个范围
+    // Amounts in stack objects are mostly int, so one round cannot exceed that range.
     private static long roundLimit(long amount)
     {
         return Math.min(amount, Integer.MAX_VALUE);
     }
 
-    // 手上是一叠容器时每轮只处理一个：处理后的容器回到手上，手上还有剩余时放进背包。返回这一轮转移的数量
+    // For a stack of containers, process one per round. Return the processed container to the cursor, or inventory if others remain. Return the transferred amount.
     private static long useOneContainer(SlotClick c, ToLongFunction<HeldContainer> round)
     {
-        // 每一轮都读菜单上此刻的手持物品，上一轮可能已经换过
+        // Read the current carried item from the menu each round, since the previous round may have changed it.
         ItemStack carried = c.menu().getCarried();
         if (carried.isEmpty())
             return 0L;
@@ -310,8 +310,8 @@ public final class BuiltinSlotInteractions
         return moved;
     }
 
-    // 收纳袋把一次放入的物品存成一个堆叠，或并进已有的同种堆叠，都不管堆叠上限，而超过上限的堆叠再也取不出来，
-    // 所以每轮最多装到堆叠上限；不能堆叠的物品不会合并，每轮装一个。其他容器不受限制
+    // A bundle stores each insertion as one stack or merges it with the same type, regardless of stack limits, and oversized stacks cannot be extracted.
+    // Limit each round to the stack limit; non-stackable items do not merge, so insert one per round. Other containers are unrestricted.
     private static long bundleLimit(ItemStack container, IStackKey<?> key, long amount)
     {
         BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
@@ -326,7 +326,7 @@ public final class BuiltinSlotInteractions
         return Math.clamp(stack.getMaxStackSize() - held, 0L, amount);
     }
 
-    // 先模拟存储能给多少、容器能收多少，再只取出收得下的数量
+    // Simulate how much storage can provide and the container can accept, then extract only what fits.
     private static long fillRound(SlotClick c, HeldContainer held, IStackKey<?> key, long amount)
     {
         IStackHandlerWrapper<Object> handler = held.wrapper(key.getTypeId());
@@ -338,7 +338,7 @@ public final class BuiltinSlotInteractions
         return moved.amount();
     }
 
-    // 排出容器里第一份存储收得下的内容物：先模拟容器能倒出多少、存储能收下多少，再只倒出收得下的数量
+    // Drain the first container content storage can accept: simulate both sides, then drain only what fits.
     private static long drainRound(SlotClick c, HeldContainer held, boolean all)
     {
         for (Identifier typeId : CapabilityHelper.ItemCapabilityMap.keySet())
@@ -353,7 +353,7 @@ public final class BuiltinSlotInteractions
                     continue;
                 long amount = roundLimit(all ? Long.MAX_VALUE : Math.min(contents.amount(), contents.key().getVanillaMaxStackSize()));
                 int slot = index;
-                long[] given = {0L}; // 两边都收不下而交给玩家的数量，容器里已经没有这些了，同样算倒出
+                long[] given = {0L}; // Amount neither side can accept and given to the player; it has left the container and counts as drained.
                 KeyAmount moved = ResourceTransfer.move(contents.key(), amount,
                         (key, n, simulate) -> new KeyAmount(key, handler.extract(slot, n, simulate)),
                         (key, n) ->
@@ -370,9 +370,9 @@ public final class BuiltinSlotInteractions
         return 0L;
     }
 
-    // —— 丢弃、取出、存入、交换 ——
+    // ---- Drop, extract, insert, swap ----
 
-    // 丢弃键：从存储格丢出一个，按住 Ctrl 丢出一组；最多一个原版堆叠
+    // Drop key: drop one from storage, or one stack with Ctrl, up to one vanilla stack.
     private static boolean drop(SlotClick c)
     {
         ItemStackKey key = (ItemStackKey) c.clicked().key();
@@ -383,7 +383,7 @@ public final class BuiltinSlotInteractions
         ItemEntity dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
         if (dropped == null || !dropped.isAddedToLevel())
         {
-            // 投掷被取消时归还实际取出的物品，不把手上物品当作暂存
+            // If the drop is cancelled, return the actual extracted items without using the carried item as temporary storage.
             KeyAmount remaining = c.insert(key, taken.amount(), false);
             if (!remaining.isEmpty())
                 c.player().getInventory().placeItemBackInInventory(key.copyStackWithCount(remaining.amount()), Prediction.SERVER_ONLY);
@@ -391,7 +391,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 左键一组，右键一半，右键菜单指定数量；最多一个原版堆叠
+    // Left-click takes a stack, right-click half, and the right-click menu a specified amount, up to one vanilla stack.
     private static boolean take(SlotClick c)
     {
         ItemStackKey key = (ItemStackKey) c.clicked().key();
@@ -403,7 +403,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 左键存入整组，右键存入一个
+    // Left-click inserts the whole stack; right-click inserts one.
     private static boolean insertCarried(SlotClick c)
     {
         ItemStack carried = c.carried();
@@ -413,14 +413,14 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 手上的物品与有序槽里的不同物品互换，双方都能整体放下时才换
+    // Swap the carried item with a different item in an ordered slot only if both fit in full.
     private static boolean swap(SlotClick c)
     {
         ItemStack carried = c.carried();
         KeyAmount inSlot = c.clicked();
         if (carried.getCount() > c.typedSlot().getSlotCap() || inSlot.amount() > inSlot.key().getVanillaMaxStackSize())
             return true;
-        // 这一格不收手上的物品时不动它：格子里的物品可能同样已经不被允许，取出后放不回去
+        // Leave the slot untouched if it rejects the carried item: its contents may also no longer be allowed and could not be returned after extraction.
         if (!c.storage().isStackValid(c.storageSlot(), new ItemStackKey(carried)))
             return true;
         KeyAmount taken = c.extract(inSlot.key(), inSlot.amount(), false);
@@ -436,9 +436,9 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // —— Shift 转移 ——
+    // ---- Shift transfer ----
 
-    // 资源槽的内容按菜单路线移入目标槽位；流体在原版槽位里装成一桶，每次最多一桶
+    // Move resource slot contents to target slots along menu routes; fluids enter vanilla slots as buckets, at most one per transfer.
     private static boolean quickMove(SlotClick c)
     {
         move(c, new KeyAmount(c.clicked().key(), Math.min(c.sent().amount(), c.clicked().amount())));
@@ -483,13 +483,13 @@ public final class BuiltinSlotInteractions
         c.typedSlot().setChanged();
     }
 
-    // 从被点击的资源槽取出放进别处：先模拟能给多少、对方能收多少，再只取出收得下的数量
+    // Extract from the clicked resource slot for transfer: simulate supply and acceptance, then extract only what fits.
     private static KeyAmount extractInto(SlotClick c, IStackKey<?> key, long amount, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
         return ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
     }
 
-    // 对方没有收下的资源退回被点击的资源槽
+    // Return resources the recipient did not accept to the clicked resource slot.
     private static void restore(SlotClick c, IStackKey<?> key, long amount)
     {
         if (c.typedSlot().getStorage() instanceof UnifiedStorage storage)
@@ -498,14 +498,14 @@ public final class BuiltinSlotInteractions
             giveLeftover(c, key, c.insert(key, amount, false).amount());
     }
 
-    // 两边都收不下的资源装进物质球交给玩家，不能丢掉
+    // Wrap resources neither side can accept in a matter orb and give it to the player; do not discard them.
     private static void giveLeftover(SlotClick c, IStackKey<?> key, long amount)
     {
         if (amount > 0L)
             c.player().getInventory().placeItemBackInInventory(MatterCompressionBall.holding(key, amount), Prediction.SERVER_ONLY);
     }
 
-    // 原版槽位没有模拟插入：先看槽位是否允许，再按堆叠上限算出能收下的数量
+    // Vanilla slots do not simulate insertion: check whether the slot permits it, then calculate the accepted amount from the stack limit.
     private static long accepts(Slot slot, ItemStack stack)
     {
         if (stack.isEmpty() || !slot.mayPlace(stack))
@@ -518,13 +518,13 @@ public final class BuiltinSlotInteractions
         return Math.clamp(slot.getMaxStackSize(stack) - content.getCount(), 0, stack.getCount());
     }
 
-    // 装着这种流体的桶，没有对应的桶时为空
+    // Bucket containing this fluid, or empty if there is no corresponding bucket.
     private static ItemStack bucketOf(FluidStackKey fluid)
     {
         return BuiltInRegistries.ITEM.getOptional(fluid.getSource().getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
-    // 从存储取一个空桶和一桶流体，装好放进目标槽位；先模拟三者都成立再动手。返回是否装成了
+    // Extract an empty bucket and a bucket of fluid from storage and put the filled bucket in the target slot; simulate all three first. Return whether filling succeeded.
     private static boolean fillBucketInto(SlotClick c, FluidStackKey fluid, Slot target)
     {
         ItemStackKey bucket = new ItemStackKey(new ItemStack(Items.BUCKET));
@@ -537,7 +537,7 @@ public final class BuiltinSlotInteractions
         long buckets = taken < 1000 ? 0L : c.storage().extract(bucket, 1, false, false).amount();
         if (buckets < 1)
         {
-            // 取流体时桶被别处拿走，退回流体
+            // Return the fluid if the bucket was taken elsewhere while extracting it.
             if (taken > 0L)
                 restore(c, fluid, taken);
             return false;
@@ -551,22 +551,22 @@ public final class BuiltinSlotInteractions
     private static List<Integer> quickMoveTargets(SlotClick c)
     {
         AbstractStackTypedSlot slot = c.typedSlot();
-        // 存储网格与网络接口按菜单声明的路线转移，其他有序槽沿用自己的目标区间
+        // Storage grids and Network Interfaces transfer along routes declared by the menu; other ordered slots use their own target ranges.
         if (c.kind() == Kind.STORAGE || c.menu() instanceof NetInterfaceBaseMenu)
             return c.menu().quickMoveRoutes().targets(slot.index);
         int start = slot.quickMoveStart(), end = slot.quickMoveEnd();
         return start >= 0 && start < end ? IntStream.range(start, end).boxed().toList() : List.of();
     }
 
-    // 原版槽位（背包、合成格等）的 Shift 转移。原版槽位都按服务端这一格的物品处理，不看客户端发来的物品：
-    // 客户端那一份可能被其他模组改过数据，如神化显示提示框时补写的宝石孔 UUID
+    // Shift transfer from vanilla slots (inventory, crafting grid, etc.) uses the server slot item, not the client item.
+    // Other mods may have changed client data, such as Apotheosis adding gem socket UUIDs for tooltips.
     private static boolean quickMoveVanilla(SlotClick c)
     {
         moveVanilla(c, c.slot().index);
         return true;
     }
 
-    // 把一格原版槽位里的物品沿它的 Shift 路线送往下一站，只取出放得下的数量
+    // Send items from one vanilla slot to the next stop on its Shift route, extracting only what fits.
     private static void moveVanilla(SlotClick c, int index)
     {
         Slot slot = c.menu().slots.get(index);
@@ -577,7 +577,7 @@ public final class BuiltinSlotInteractions
             putAway(c, slot.safeTake(fits, Integer.MAX_VALUE, c.player()), targets);
     }
 
-    // 依次放进 targets，返回放不下的部分；simulate 时只计算。共用一份存储的无序槽位只放一次
+    // Insert into targets in order and return the excess; simulate only calculates. Insert once for unordered slots sharing storage.
     private static ItemStack insertInto(SlotClick c, ItemStack stack, List<Integer> targets, boolean simulate)
     {
         ItemStack remaining = stack.copy();
@@ -600,7 +600,7 @@ public final class BuiltinSlotInteractions
         return remaining;
     }
 
-    // 放进 targets；模拟与实际不一致而放不下的部分交给玩家
+    // Insert into targets; give the player any excess caused by a mismatch between simulation and actual insertion.
     private static void putAway(SlotClick c, ItemStack stack, List<Integer> targets)
     {
         ItemStack left = insertInto(c, stack, targets, false);
@@ -613,9 +613,9 @@ public final class BuiltinSlotInteractions
         return IntStream.range(c.menu().inventoryStartIndex, c.menu().inventoryEndIndex).boxed().toList();
     }
 
-    // —— 连续制作 ——
+    // ---- Continuous crafting ----
 
-    // 点到的这一格所属的能连续制作的工作台，不属于任何一个时为 null
+    // The continuous crafting workstation containing the clicked slot, or null if it belongs to none.
     private static BatchCraftWidget batchCraft(SlotClick c)
     {
         for (MenuWidget widget : c.menu().widgets())
@@ -636,7 +636,7 @@ public final class BuiltinSlotInteractions
         return batchCraft(c) instanceof BatchCraftWidget batch && !batch.isResultSlot(c.slot().index);
     }
 
-    // Shift 点产物做一组：产物先放进背包，放不下的沿 Shift 路线送走
+    // Shift-click output to craft one stack: insert into inventory first, then send excess along the Shift route.
     private static boolean craftStack(SlotClick c)
     {
         if (batchCraft(c) instanceof BatchCraftWidget batch && !c.clicked().isEmpty())
@@ -649,7 +649,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 空格左键点产物：连续制作，产物只放进背包，直到放满、原料用完或换了配方
+    // Space-left-click output to craft continuously into inventory until full, ingredients run out, or the recipe changes.
     private static boolean craftAll(SlotClick c)
     {
         if (batchCraft(c) instanceof BatchCraftWidget batch && !c.clicked().isEmpty())
@@ -660,7 +660,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 背包（含快捷栏）还能放下多少个这种物品
+    // Number of items of this type that still fit in inventory including hotbar.
     private static int spaceFor(SlotClick c, ItemStack stack)
     {
         ItemStack full = stack.copyWithCount(stack.getMaxStackSize());
@@ -670,7 +670,7 @@ public final class BuiltinSlotInteractions
         return space;
     }
 
-    // 从产物槽制作至多 times 次：产物整份放得进 targets 才取出，取出时制作一份；产物换了或放不下就停
+    // Craft up to times times from the output slot: take and craft one output only if it fits entirely in targets; stop if it changes or does not fit.
     private static void craft(SlotClick c, BatchCraftWidget batch, int times, List<Integer> targets)
     {
         Slot result = c.slot();
@@ -696,7 +696,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // —— 工作台 ——
+    // ---- Workstation ----
 
     private static boolean isWorkstationResult(SlotClick c)
     {
@@ -708,7 +708,7 @@ public final class BuiltinSlotInteractions
         return false;
     }
 
-    // 沿产物槽的 Shift 路线连续取出：每次取出都按原版消耗原料，产物换了、放不下或凑满一组就停
+    // Repeatedly take output along its Shift route, consuming ingredients as in vanilla each time; stop if output changes, does not fit, or reaches a stack.
     private static boolean takeResults(SlotClick c)
     {
         if (c.clicked().isEmpty())
@@ -730,7 +730,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // —— 整批转移：每一格都按它自己的 Shift 转移路线送往下一站 ——
+    // ---- Batch transfer: send each slot to the next stop on its own Shift route ----
 
     private static boolean inPlayerInventory(SlotClick c)
     {
@@ -743,7 +743,7 @@ public final class BuiltinSlotInteractions
         return slot.container instanceof Inventory && Inventory.isHotbarSlot(slot.getContainerSlot());
     }
 
-    // 点在快捷栏就转移整个快捷栏，点在背包其余部分就转移那一部分
+    // Clicking the hotbar transfers the entire hotbar; clicking the rest of inventory transfers that part.
     private static boolean moveAllVanilla(SlotClick c)
     {
         boolean hotbar = inHotbar(c.slot());
@@ -753,8 +753,8 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 背包与快捷栏里和第一下点到的物品完全相同的每一组。第一下已把这一格搬空，只能按客户端带来的第一下的物品找；
-    // 它被其他模组改过数据时找不到完全相同的其他组，只转移第一下那一组
+    // Every stack in inventory and hotbar identical to the first clicked item. The first click already emptied its slot, so use the client-provided item to find matches.
+    // If another mod changed its data, no identical stacks are found and only the first stack transfers.
     private static boolean quickMoveSameVanilla(SlotClick c)
     {
         IStackKey<?> key = c.sent().key();
@@ -766,7 +766,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 把这一格的资源反复转移，直到取空或下一站再也放不下
+    // Repeatedly transfer this slot's resource until empty or the next stop cannot accept more.
     private static boolean moveAll(SlotClick c)
     {
         IStackKey<?> key = c.clicked().key();
@@ -796,7 +796,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 这份有序存储里和第一下点到的资源完全相同的每一格；第一下可能已经把被点击的这一格搬空
+    // Every slot in this ordered storage with a resource identical to the first clicked one; the first click may have emptied that slot.
     private static boolean quickMoveSameOrdered(SlotClick c)
     {
         IStackKey<?> key = c.sent().key().isEmpty() ? c.clicked().key() : c.sent().key();
@@ -808,7 +808,7 @@ public final class BuiltinSlotInteractions
         return true;
     }
 
-    // 与被点击的有序槽属于同一份有序存储的全部槽位
+    // All slots in the same ordered storage as the clicked ordered slot.
     private static List<AbstractStackTypedSlot> orderedStorageSlots(SlotClick c)
     {
         List<AbstractStackTypedSlot> slots = new ArrayList<>();
@@ -819,7 +819,7 @@ public final class BuiltinSlotInteractions
         return slots;
     }
 
-    // 同一次点击落在另一个槽位上
+    // The same click lands on another slot.
     private static SlotClick at(SlotClick c, AbstractStackTypedSlot slot)
     {
         return SlotClick.of(c.menu(), c.player(), slot, slot.getStack(), c.button(), c.modifiers(), -1);

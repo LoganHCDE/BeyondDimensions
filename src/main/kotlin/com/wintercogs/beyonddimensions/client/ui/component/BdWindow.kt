@@ -47,30 +47,30 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** OreSurface(Shell) 左右与上下边框占用 */
+/** Space taken by the horizontal and vertical borders of OreSurface(Shell) */
 const val SHELL_BORDER_X = 4
 const val SHELL_BORDER_Y = 6
 
-/** 精简标题栏高度（不含 1dp 分隔线） */
+/** Compact header height (excluding the 1dp separator) */
 const val HEADER_HEIGHT = 17
 const val HEADER_TOTAL_HEIGHT = HEADER_HEIGHT + 1
 
-/** 共享窄侧栏：底色内宽 20 dp，不含 Docked 栏贴着页面的 1 dp 接缝。 */
+/** Shared narrow side rail: 20 dp inner background width, excluding the 1 dp seam between a Docked rail and the page. */
 private const val RAIL_SEAM = 1
 
-// JEI 的默认角落工具：6 dp 边距、20 dp 按钮、2 dp 间隔，窗口边另留 1 dp。
+// JEI default corner tools: 6 dp margin, 20 dp buttons, 2 dp gap, plus 1 dp at the window edge.
 private const val JEI_CORNER = 6 + 20 + 1
 private const val JEI_LEFT_CORNER = JEI_CORNER + 2 + 20
 const val SIDE_RAIL_WIDTH = 20
 const val RAIL_CHROME_WIDTH = SIDE_RAIL_WIDTH + RAIL_SEAM
 internal const val MACHINE_RAIL_CHROME_WIDTH = RAIL_CHROME_WIDTH
 
-/** 页面内容区留白 */
+/** Page content padding */
 const val PAGE_PADDING_X = 6
 const val PAGE_PADDING_TOP = 5
 const val PAGE_PADDING_BOTTOM = 6
 
-/** 9 列窗口从同一个内容宽度出发，侧栏只增加外壳宽度，不挤压槽位。 */
+/** Nine-column windows share the same content width. The side rail only adds shell width and does not squeeze slots. */
 const val COMPACT_SLOT_WINDOW_WIDTH = SHELL_BORDER_X + PAGE_PADDING_X * 2 + 9 * SLOT_PITCH
 const val SLOT_WINDOW_WIDTH = COMPACT_SLOT_WINDOW_WIDTH + RAIL_CHROME_WIDTH
 internal const val MACHINE_SLOT_WINDOW_WIDTH = SLOT_WINDOW_WIDTH
@@ -84,15 +84,15 @@ private const val RESIZE_MILLIS = 170
 private const val FOLLOW_STEP_DP = 8
 private const val FOLLOW_NANOS = 250_000_000L
 
-/** 全主题统一的半透明深色背景遮罩：仿原版容器界面自上而下压暗渐变（#C0101010 → #D0101010） */
+/** Shared translucent dark backdrop for all themes: a top-to-bottom darkening gradient like vanilla container screens (#C0101010 to #D0101010) */
 internal val BD_BACKDROP_BRUSH: Brush = Brush.verticalGradient(listOf(Color(0xC0101010), Color(0xD0101010)))
 
 /**
- * 所有 BD 界面的进退场容器：统一半透明深色遮罩与居中窗口平滑进退场。
+ * Entry and exit container for all BD screens, with a shared translucent dark backdrop and smooth transitions for the centered window.
  */
 @Composable
 fun BdScreenFrame(window: @Composable BoxScope.(available: DpSize) -> Unit) {
-    // 设置改变时，当前窗口与其中的控件保持不变，下次打开才生效
+    // Changing the setting leaves the current window and its controls unchanged; it takes effect on the next open.
     val animate = remember { ClientConfigRuntime.screenTransitions }
     if (animate) {
         ScreenTransition(
@@ -107,7 +107,7 @@ fun BdScreenFrame(window: @Composable BoxScope.(available: DpSize) -> Unit) {
             }
         }
     } else {
-        // 没有 ScreenTransition 时，关闭后宿主立即释放界面
+        // Without ScreenTransition, the host releases the screen immediately on close.
         BdFrameContents(window)
     }
 }
@@ -125,16 +125,16 @@ private fun BdFrameContents(
     }
 }
 
-/** 标题使用原始自定义名称；仅当玩家没有命名时才使用不带编号的本地化名称。 */
+/** Use the original custom name in the title; use the localized name without a number only if the player has not named it. */
 internal fun networkHeaderTitle(customName: String): String =
     customName.ifBlank { tr("menu.text.beyonddimensions.net.header_name") }
 
-/** 编号有自己的位置，与标题名称无关；未同步到有效编号时不显示。 */
+/** The number has its own position, separate from the title. Do not display it until a valid number is synced. */
 internal fun networkHeaderTag(networkId: Int): String? =
     if (networkId >= 0) "#%04d".format(java.util.Locale.ROOT, networkId) else null
 
 /**
- * 精简一体化标题栏：无关闭叉号，仅呈现物品图标、标题、可选标签（如网络编号）与轻量的配色入口。
+ * Compact integrated header: no close button, only an item icon, title, optional tag (such as network number), and a simple color selector.
  */
 @Composable
 fun BdHeader(
@@ -181,7 +181,7 @@ fun BdHeader(
     }
 }
 
-/** 左侧导航栏中的页面页签（直接复用 [OreNavigationRailItem]） */
+/** Page tab in the left navigation rail (reuses [OreNavigationRailItem]) */
 @Composable
 fun BdRailTab(
     label: String,
@@ -190,7 +190,7 @@ fun BdRailTab(
     icon: @Composable () -> Unit,
 ) {
     OreNavigationRailItem(
-        // Docked 点击区包含接缝；图标只在侧栏底色内居中。
+        // The Docked click area includes the seam; center the icon only within the rail background.
         icon = { Box(Modifier.padding(end = RAIL_SEAM.dp)) { icon() } },
         label = label,
         selected = selected,
@@ -199,7 +199,7 @@ fun BdRailTab(
     )
 }
 
-/** 左侧导航栏中的普通动作按钮（如展开工作区、切换网络），不表示页面选中状态 */
+/** Ordinary action button in the left navigation rail (such as expand work area or switch network), without page selection state */
 @Composable
 fun BdRailAction(
     label: String,
@@ -242,11 +242,11 @@ private val pagePadding =
     )
 
 /**
- * BD 的单壳 Ore UI 窗口：
- * - 单层 `OreSurface(OreSurfaceStyle.Shell)` 外壳（无嵌套机壳与发光屏）
- * - 顶部精简标题栏（无叉号）+ `OreDivider`
- * - 可选左侧扁平导航竖条（仅多页/多动作界面显示，单页界面省去竖条）
- * - 右侧直接在面板底面上渲染页面内容，换页时平滑动画过渡大小
+ * BD single-shell Ore UI window:
+ * - One `OreSurface(OreSurfaceStyle.Shell)` shell (no nested machine shell or glowing screen)
+ * - Compact header without a close button + `OreDivider`
+ * - Optional flat left navigation rail for screens with multiple pages or actions, omitted for single-page screens
+ * - Page content drawn directly on the panel background on the right, with smooth size transitions between pages
  */
 @Suppress("UNUSED_PARAMETER") // Keep the old machineRail argument source/binary-compatible.
 @Composable
@@ -340,7 +340,7 @@ fun BdTabbedWindow(
 }
 
 /**
- * 机器与接口界面的通用脚手架：统一标题栏、按需展示左侧导航条、注入页与设置页，避免各机器界面重复样板。
+ * Shared layout for machine and interface screens: common header, optional left navigation rail, injected pages, and settings page to avoid repeated boilerplate.
  */
 @Composable
 fun BdMachineWindow(
@@ -443,7 +443,7 @@ private fun Modifier.centerContent(railTotal: Dp) = layout { measurable, constra
     val room =
         if (constraints.hasBoundedWidth) ((constraints.maxWidth - placeable.width) / 2).coerceAtLeast(0) else 0
     val centered = room - minOf(railTotal.roundToPx() / 2, room)
-    // 窄窗口下 JEI 左下的两枚固定按钮可能盖住设置页签。仅碰撞时让位，右下仍留一枚。
+    // In a narrow window, JEI's two fixed bottom-left buttons may cover the settings tab. Move only on collision, leaving room for one at bottom right.
     val corner = JEI_CORNER.dp.roundToPx()
     val leftCorner = JEI_LEFT_CORNER.dp.roundToPx()
     val avoidCorner =
@@ -455,7 +455,7 @@ private fun Modifier.centerContent(railTotal: Dp) = layout { measurable, constra
     layout(placeable.width, placeable.height) { placeable.place(left - room, 0) }
 }
 
-/** 页面的显示状态，由 [BdMainPage] 与 [BdTabPage] 提供给其中的内容 */
+/** Page visibility state provided to content by [BdMainPage] and [BdTabPage] */
 @Immutable
 data class BdPageVisibility(val current: Boolean, val visible: Boolean)
 
@@ -480,7 +480,7 @@ fun BoxScope.BdMainPage(shown: Boolean, content: @Composable ColumnScope.() -> U
                 frame?.mainHeight = placeable.height
                 val sizing = shown || frame == null || frame.current == BdPageSize.Main
                 layout(if (sizing) placeable.width else 0, if (sizing) placeable.height else 0) {
-                    // 主页面仍参与测量以稳定窗口尺寸，淡出结束后不再进入命中和键盘焦点遍历。
+                    // The main page still participates in measurement to stabilize window size, but leaves hit testing and keyboard focus traversal after fading out.
                     if (shown || progress.value > 0f) placeable.place(0, 0)
                 }
             }

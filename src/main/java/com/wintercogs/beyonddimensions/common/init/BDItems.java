@@ -16,64 +16,64 @@ public class BDItems
 {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, BDConstants.MODID);
 
-    // 维度创造器
+    // Dimension creator
     public static final RegistryObject<@NotNull Item> NET_CREATER = registerItem(BDItemIds.NET_CREATER, NetCreater::new);
 
-    // 网络成员邀请器
+    // Network member inviter
     public static final RegistryObject<@NotNull Item> NET_MEMBER_INVITER = registerItem(BDItemIds.NET_MEMBER_INVITER, NetMemberInviter::new);
 
-    // 网络管理员邀请器
+    // Network manager inviter
     public static final RegistryObject<@NotNull Item> NET_MANAGER_INVITER = registerItem(BDItemIds.NET_MANAGER_INVITER, NetManagerInviter::new);
 
-    // 不稳定时空碎片
+    // Unstable Space-Time Fragment
     public static final RegistryObject<@NotNull Item> UNSTABLE_SPACE_TIME_FRAGMENT = registerItem(BDItemIds.UNSTABLE_SPACE_TIME_FRAGMENT, UnstableSpaceTimeFragment::new);
 
-    // 稳态时空碎片
+    // Stable Space-Time Fragment
     public static final RegistryObject<@NotNull Item> STABLE_SPACE_TIME_FRAGMENT = registerSimpleItem(BDItemIds.STABLE_SPACE_TIME_FRAGMENT);
 
-    // 时空稳定框架
+    // Stable Space-Time Frame
     public static final RegistryObject<@NotNull Item> SPACE_TIME_STABLE_FRAME = registerSimpleItem(BDItemIds.SPACE_TIME_STABLE_FRAME);
 
-    // 破碎的时空结晶
+    // Shattered Space-Time Crystal
     public static final RegistryObject<@NotNull Item> SHATTERED_SPACE_TIME_CRYSTALLIZATION = registerSimpleItem(BDItemIds.SHATTERED_SPACE_TIME_CRYSTALLIZATION);
 
-    // 时空锭
+    // Space-Time Ingot
     public static final RegistryObject<@NotNull Item> SPACE_TIME_BAR = registerSimpleItem(BDItemIds.SPACE_TIME_BAR);
 
-    // 物品终端
+    // Item terminal
     public static final RegistryObject<@NotNull Item> NET_TERMINAL_ITEM = registerItem(BDItemIds.NET_TERMINAL_ITEM, NetTerminalItem::new);
 
-    // 网络赠送符
+    // Network Gifter
     public static final RegistryObject<@NotNull Item> NET_GIFTER = registerItem(BDItemIds.NET_GIFTER, NetGifter::new);
 
-    // 网络摧毁符
+    // Network Destructor Charm
     public static final RegistryObject<@NotNull Item> NET_DESTROYER = registerItem(BDItemIds.NET_DESTROYER, NetDestroyer::new);
 
-    // 物质压缩球
+    // Compressed Matter Orb
     public static final RegistryObject<@NotNull Item> MATTER_COMPRESS_BALL = registerItem(BDItemIds.MATTER_COMPRESS_BALL, MatterCompressionBall::new);
 
-    // 网络磁铁
+    // Network Magnet
     public static final RegistryObject<@NotNull Item> NET_MAGNET_ITEM = registerItem(BDItemIds.NET_MAGNET_ITEM, NetMagnetItem::new);
 
-    // 网络喂食器
+    // Network Feeder
     public static final RegistryObject<@NotNull Item> NET_FEEDER_ITEM = registerItem(BDItemIds.NET_FEEDER_ITEM, NetFeederItem::new);
 
-    // 网络补货器
+    // Network Restocker
     public static final RegistryObject<@NotNull Item> NET_RESTOCKER_ITEM = registerItem(BDItemIds.NET_RESTOCKER_ITEM, NetRestockerItem::new);
 
-    // 经验交换棒
+    // XP Rod
     public static final RegistryObject<@NotNull Item> XP_EXCHANGE_ITEM = registerItem(BDItemIds.XP_EXCHANGE_ITEM, XpExchangeItem::new);
 
-    // 机器配置卡
+    // Machine Configuration Talisman
     public static final RegistryObject<@NotNull Item> MACHINE_CONFIG_CARD = registerItem(BDItemIds.MACHINE_CONFIG_CARD,
             properties -> new MachineConfigCardItem(properties.stacksTo(1)));
 
-    // 错误数据：封装读不懂的存储资源，不进创造物品栏
+    // Error Data wraps storage resources that cannot be read; it is absent from the creative inventory.
     public static final RegistryObject<@NotNull Item> ERROR_DATA = registerItem(BDItemIds.ERROR_DATA, ErrorDataItem::new);
 
 
-    // 测试物品 -----------------------
-    // 随机物品生成器
+    // ---- Test items ----
+    // Random item generator
     public static final RegistryObject<@NotNull Item> TEST_ITEM_GENERATE = registerItem(BDItemIds.TEST_ITEM_GENERATE, TestItem_ItemGenerate::new);
 
     private static <T extends Item> RegistryObject<T> registerItem(String name, Function<Item.Properties, T> factory)

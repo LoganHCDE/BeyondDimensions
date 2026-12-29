@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 搜索用的资源提示框缓存（仅客户端）。切换世界、玩家、语言或重载资源后，整个缓存进入新的世代
+ * Resource tooltip cache for search (client only). The entire cache enters a new generation when the world, player or language changes or resources reload.
  */
 @Mod.EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public final class TooltipHelper
@@ -68,7 +68,7 @@ public final class TooltipHelper
     }
 
     /**
-     * 当前缓存世代；世代变化说明之前得到的提示框文本已经失效
+     * Current cache generation; a change means previously obtained tooltip text is invalid
      */
     public static long epoch()
     {
@@ -76,7 +76,7 @@ public final class TooltipHelper
         return observedEpoch;
     }
 
-    // 优先级高于默认的 NORMAL，确保预热在 GuideME 等模组重置每刻悬停状态之前执行
+    // Higher priority than default NORMAL so prewarming runs before mods such as GuideME reset per-tick hover state
     @SubscribeEvent(priority = Priority.HIGH)
     public static void onClientTick(ClientTickEvent.Post event)
     {
@@ -122,7 +122,7 @@ public final class TooltipHelper
     }
 
     /**
-     * 预取这些资源的提示框。搜索按单个数量匹配；队列已满时丢弃最早的请求
+     * Prefetch tooltips for these resources. Search matches a single amount; discard the oldest request when the queue is full.
      */
     public static void readAsCache(List<KeyAmount> stacks, @Nullable Player currentPlayer, TooltipFlag flag)
     {

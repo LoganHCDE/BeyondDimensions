@@ -30,7 +30,7 @@ import java.io.IOException;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Energy_Menu;
 
 /**
- * 维度网络能量通道：同步存量、容量、最近一秒的速率，以及网络在服务端记下的近期各格
+ * Dimensional network energy pathway: synchronize stored amount, capacity, last-second rate, and recent samples recorded by the server
  */
 public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
 {
@@ -105,7 +105,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -113,9 +113,9 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端构造函数
+     * Client constructor
      *
-     * @param playerInventory 玩家背包
+     * @param playerInventory player inventory
      */
     public NetEnergyMenu(int id, Inventory playerInventory, FriendlyByteBuf data)
     {
@@ -123,9 +123,9 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 服务端构造函数
+     * Server constructor
      *
-     * @param playerInventory 玩家背包
+     * @param playerInventory player inventory
      */
     public NetEnergyMenu(int id, Inventory playerInventory, NetEnergyPathwayBlockEntity be)
     {
@@ -152,7 +152,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 更新服务端状态
+     * Update server state
      */
     @Override
     public void broadcastChanges()
@@ -181,7 +181,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 最近一秒平均每刻的变化，正数为流入
+     * Average change per tick over the last second; positive means incoming
      */
     public double energyRate()
     {
@@ -189,7 +189,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 网络近期的各格，从旧到新
+     * Recent network samples, oldest first
      */
     public EnergyHistory.Bars energyBars()
     {

@@ -14,38 +14,38 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.AbstractContainerMenu
 
 /**
- * 附属模组注入 BD 界面的一页，用 [BdPages.register] 注册。
+ * An addon page injected into a BD screen, registered with [BdPages.register].
  *
- * 页面与宿主界面一起运行在游戏线程。会变化的游戏数据在 [Content] 中通过 `gameState { ... }` 读取
- * （返回不可变值，不要放菜单、物品堆等游戏对象）；修改游戏状态或向服务端发请求的操作通过
- * [BdPageScope.gameThread] 提交。
+ * The page and host screen run on the game thread. Read changing game data in [Content] through `gameState { ... }`
+ * (return immutable values, not game objects such as menus or item stacks); submit operations that modify game state
+ * or send server requests through [BdPageScope.gameThread].
  *
- * @param M 页面所在界面的菜单类型，注册给父类的页面也出现在子类菜单的界面上
+ * @param M menu type of the screen; pages registered for a parent also appear on subclass menu screens
  */
 interface BdPage<M : AbstractContainerMenu> {
-    /** 侧边导航栏上的图标，可以直接使用 `OreIcon(OreGlyph.*)`、`OreIcon(OrePixelArt(...))` 或自定义 SVG 路径 */
+    /** Icon on the side navigation bar; use `OreIcon(OreGlyph.*)`, `OreIcon(OrePixelArt(...))` or a custom SVG path */
     @Composable
     fun Icon()
 
-    /** 页签的悬停提示；打开界面时取一次 */
+    /** Tab hover tooltip; retrieved once when the screen opens */
     fun title(context: BdPageContext<M>): Component
 
-    /** 这个界面是否显示这一页；打开界面时判断一次 */
+    /** Whether this screen shows the page; checked once when the screen opens */
     fun appliesTo(context: BdPageContext<M>): Boolean = true
 
-    /** 这一页的大小，默认与主页面一样大；打开界面时取一次 */
+    /** Page size, defaulting to the main page size; retrieved once when the screen opens */
     fun size(context: BdPageContext<M>): BdPageSize = BdPageSize.Main
 
-    /** 页面内容；可以直接使用 Ore UI 与 BD 的界面组件，通过 `gameState` 读取游戏数据、通过 [BdPageScope.gameThread] 提交操作 */
+    /** Page content; use Ore UI and BD screen components, read game data through `gameState` and submit operations through [BdPageScope.gameThread] */
     @Composable
     fun ColumnScope.Content(context: BdPageContext<M>, scope: BdPageScope)
 }
 
-/** 页面访问宿主界面与菜单的上下文 */
+/** Context for page access to the host screen and menu */
 class BdPageContext<out M : AbstractContainerMenu> internal constructor(
-    /** 界面的菜单（客户端一侧） */
+    /** Screen menu (client side) */
     val menu: M,
-    /** 界面本身 */
+    /** The screen itself */
     val screen: Screen,
     private val close: () -> Unit,
 ) {
@@ -55,10 +55,10 @@ class BdPageContext<out M : AbstractContainerMenu> internal constructor(
     val player: LocalPlayer
         get() = checkNotNull(minecraft.player)
 
-    /** 关闭界面 */
+    /** Close the screen */
     fun requestClose() = close()
 
-    /** 把注册在 [com.wintercogs.beyonddimensions.api.menu.BdMenuActions] 的动作送到服务器；返回 false 表示没有发出 */
+    /** Send an action registered in [com.wintercogs.beyonddimensions.api.menu.BdMenuActions] to the server; false means it was not sent */
     fun <V> request(action: MenuAction<in M, V>, value: V): Boolean {
         val synced = menu as? SyncedMenu ?: return false
         @Suppress("UNCHECKED_CAST") val sync = synced.menuSync() as MenuSync<M>
@@ -66,23 +66,23 @@ class BdPageContext<out M : AbstractContainerMenu> internal constructor(
     }
 }
 
-/** 注入页在 [BdPage.Content] 中可以使用的宿主能力 */
+/** Host capabilities available to injected pages in [BdPage.Content] */
 interface BdPageScope {
-    /** 这一页是否正在显示；为 false 时控件应停止响应 */
+    /** Whether this page is visible; controls should stop responding when false */
     val shown: Boolean
 
     /**
-     * 界面的槽位，没有槽位的界面为 null。用 `BdSlot(slots, id)` 画出菜单的槽位；
-     * id 是菜单 `slots` 列表的下标
+     * Screen slots, or null for a screen without slots. Draw menu slots with `BdSlot(slots, id)`;
+     * id is the index into the menu `slots` list.
      */
     val slots: ComposeMenuSlots<*>?
 
-    /** 宿主界面的游戏线程任务入口，用于在 UI 回调中提交修改游戏状态或服务端请求的操作 */
+    /** Host screen game thread task entry point for UI callbacks to submit game state changes or server requests */
     val gameThread: GameThread
 
-    /** 切到另一页：[BdPages.MAIN]、[BdPages.SETTINGS] 或某个注入页的 id */
+    /** Switch to another page: [BdPages.MAIN], [BdPages.SETTINGS] or an injected page id */
     fun open(page: String)
 
-    /** 关闭界面 */
+    /** Close the screen */
     fun requestClose()
 }

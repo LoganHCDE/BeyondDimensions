@@ -1,6 +1,6 @@
 # Storage rules
 
-[简体中文](../zh-CN/storage-rules.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 Storage rules decide what happens when a resource enters or leaves a network: refuse it, convert it, charge for it or
 keep a reserve. They apply to every insert and extract, from screens, pipes and other mods alike.

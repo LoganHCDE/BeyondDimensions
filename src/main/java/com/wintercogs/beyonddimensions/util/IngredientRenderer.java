@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
-// 参考自jei的IIngredientRenderer接口以及FluidTankRenderer类
+// Based on JEI IIngredientRenderer and FluidTankRenderer
 public class IngredientRenderer
 {
     private static final int TEXTURE_SIZE = 16;

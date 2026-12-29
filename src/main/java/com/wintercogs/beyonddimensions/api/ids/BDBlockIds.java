@@ -15,7 +15,7 @@ public class BDBlockIds
     public static final String NET_STOCK_EMITTER = "net_stock_emitter";
     public static final String DIMENSIONAL_CONNECT_BLOCK = "dimensional_connect_block";
 
-    // 模块方块
+    // Module blocks
     public static final String RS_NET_PATHWAY = "rs_net_pathway";
 
     private BDBlockIds()

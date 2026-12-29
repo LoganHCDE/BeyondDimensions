@@ -32,7 +32,7 @@ import java.util.List;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Restocker_Menu;
 
 /**
- * 网络装配器：五个装备模板槽与玩家背包，设置保存在物品上
+ * Network assembler: five equipment template slots and player inventory; settings are stored on the item
  */
 public class NetRestockerMenu extends BDBaseMenu implements MachineMenu
 {
@@ -78,7 +78,7 @@ public class NetRestockerMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {

@@ -7,7 +7,7 @@ import com.wintercogs.beyonddimensions.util.BDMath;
 import net.minecraftforge.energy.IEnergyStorage;
 
 /**
- * 将 {@link StackHandler} 中的能量暴露为 {@link IEnergyStorage}
+ * Expose energy in {@link StackHandler} as {@link IEnergyStorage}.
  */
 public class EnergyStackTypedHandler implements IEnergyStorage
 {
@@ -90,7 +90,7 @@ public class EnergyStackTypedHandler implements IEnergyStorage
         return sum;
     }
 
-    // 存储自己先并入已有的能量，再使用空槽位
+    // Storage merges into existing energy first, then uses empty slots.
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate)
     {

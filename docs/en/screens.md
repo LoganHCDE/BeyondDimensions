@@ -1,6 +1,6 @@
 # Screens
 
-[简体中文](../zh-CN/screens.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 Other mods can add pages to the screens of Beyond Dimensions (BD), register expandable side panels on the storage
 screen, send actions to the server and change what clicks on slots do. BD's screens are built with

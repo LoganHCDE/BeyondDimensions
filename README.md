@@ -10,8 +10,6 @@ A storage mod for Minecraft. Store everything and access it from anywhere.
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AgnbJXeEXK)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**English** | [简体中文](README.zh-CN.md)
-
 </div>
 
 > [!IMPORTANT]
@@ -130,7 +128,7 @@ them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the de
 
 ## Installation
 
-This port is not on CurseForge. Download `beyonddimensions-26.4.1-forge-0.9.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-forge-0.9.1.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - CompixelUI, the library its screens are built with. It has no official Forge 26.4 version, so this branch contains a port
   in [`compixelui-forge`](compixelui-forge), and the releases page has it as
@@ -177,7 +175,7 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-forge:0.9.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-forge:0.9.1.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
 
 ## Contributing

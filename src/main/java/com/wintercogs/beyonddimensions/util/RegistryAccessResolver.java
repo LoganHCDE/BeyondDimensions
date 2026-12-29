@@ -10,7 +10,7 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * - 希望这个类能按期望运行......
+ * - Hope this class works as expected......
  */
 public final class RegistryAccessResolver
 {
@@ -19,15 +19,15 @@ public final class RegistryAccessResolver
             RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 
     /**
-     * 获取一个最合适的注册表来源
+     * Get the most appropriate registry source
      */
     public static @NotNull HolderLookup.Provider resolve()
     {
-        // 专用服或集成服
+        // Dedicated or integrated server
         var srv = ServerLifecycleHooks.getCurrentServer();
         if (srv != null && srv.isSameThread()) return srv.registryAccess();
 
-        // 客户端走Connection或当前level
+        // Client uses Connection or the current level
         if (FMLEnvironment.dist == Dist.CLIENT)
         {
             var mc = Minecraft.getInstance();
@@ -36,7 +36,7 @@ public final class RegistryAccessResolver
             if (mc.level != null) return mc.level.registryAccess();
         }
 
-        // 内建表回退
+        // Fall back to built-in registries
         return BUILTIN;
     }
 }

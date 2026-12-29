@@ -54,13 +54,13 @@ public class ItemHandlerWrapper implements IStackHandlerWrapper<ItemStack>
     public long insert(int slot, ItemStack stack, boolean sim)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-        // 槽位可能刚刚消失：什么都没有放入，全部退回
+        // The slot may have just disappeared: nothing was inserted, so return everything
         if (!inRange(slot)) return stack.getCount();
         return itemHandler.insertItem(slot, stack, sim).getCount();
     }
 
     /**
-     * 先并入已有的同种物品，再使用空槽位
+     * Merge into existing items of the same type first, then use empty slots.
      */
     @Override
     public long insert(ItemStack stack, boolean sim)

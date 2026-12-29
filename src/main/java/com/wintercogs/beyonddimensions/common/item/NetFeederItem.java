@@ -87,24 +87,24 @@ public class NetFeederItem extends BaseMachineItem
     {
         super.workContent(stack, level, entity, slot);
 
-        if (entity instanceof Player player) // 只喂食玩家（实际上是其他实体没有FoodData 2333）
+        if (entity instanceof Player player) // Feed only players (other entities do not have FoodData, lol).
         {
             FeederMode feederMode = settings(stack).get(BDMachineSettings.FEEDING.get());
             List<KeyAmount> filterSlots = stack.getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), new ArrayList<>());
 
             FoodData playerFoodState = player.getFoodData();
 
-            // feederModeMatch会进行一次饥饿值判定，决定要不要实际执行
+            // feederModeMatch checks hunger to decide whether to proceed.
             if (feederModeMatch(playerFoodState, feederMode))
             {
                 UnifiedStorage storage = NetedItem.getNet(stack).getUnifiedStorage();
 
-                // 按过滤槽的顺序找第一种合适的食物
+                // Find the first suitable food in filter slot order.
                 ItemStackKey foodKey = null;
                 search:
                 for (KeyAmount filter : filterSlots)
                 {
-                    // 只查与过滤项同种的变体，由存储的模糊匹配索引给出
+                    // Only check variants of the same type as the filter entry, supplied by the storage fuzzy matching index.
                     for (KeyAmount storedStack : storage.getFuzzyMatches(filter.key()))
                     {
                         if (storedStack.key() instanceof ItemStackKey itemStackKey
@@ -119,16 +119,16 @@ public class NetFeederItem extends BaseMachineItem
                 if (foodKey != null)
                 {
                     ItemStack foodStack = foodKey.copyStackWithCount(1);
-                    // 从网络取到了才吃
+                    // Eat only after extraction from the network succeeds.
                     if (!storage.extract(foodKey, 1, false, false).isEmpty())
                     {
-                        // 碗、瓶等剩余物由 ItemStack 的方法给出，Item 的同名方法不处理
+                        // ItemStack supplies remainders such as bowls and bottles; the Item method of the same name does not handle them.
                         ItemStack remaining = ForgeEventFactory.onItemUseFinish(player, foodStack.copy(), 0, foodStack.finishUsingItem(level, player));
                         if (!remaining.isEmpty())
                         {
-                            // 剩余堆叠插送回去
+                            // Insert the remaining stack back.
                             KeyAmount remainingAgain = storage.insert(new ItemStackKey(remaining), remaining.getCount(), false);
-                            if (!remainingAgain.isEmpty()) //防止某些带NBT物品改变NBT导致存储的种类不够用
+                            if (!remainingAgain.isEmpty()) // Handle NBT changes to items that can exhaust the available storage types.
                             {
                                 player.drop((ItemStack) remainingAgain.toStack(), false, net.minecraft.util.Prediction.SERVER_ONLY);
                             }
@@ -152,10 +152,10 @@ public class NetFeederItem extends BaseMachineItem
         };
     }
 
-    // 保持饱和要有饱和度，其他模式要能恢复饱食度；不浪费时恢复的量还要能全部吃下
+    // Keep saturated requires saturation, other modes require hunger recovery; no-waste mode also requires the full amount to fit.
     private static boolean suits(ItemStackKey key, Player player, FoodData playerFoodState, FeederMode feederMode)
     {
-        // 没有可食用组件的食物吃不下去，选中它会一直占着位置
+        // Food without an edible component cannot be eaten and would keep occupying the selection.
         FoodProperties food = key.getReadOnlyStack().get(DataComponents.FOOD);
         if (food == null || !key.getReadOnlyStack().has(DataComponents.CONSUMABLE))
             return false;
@@ -170,7 +170,7 @@ public class NetFeederItem extends BaseMachineItem
 
     private boolean matchesFilter(List<KeyAmount> filterSlots, IStackKey<?> otherStack)
     {
-        switch (FilterMode.WHITE) //喂食器始终白名单
+        switch (FilterMode.WHITE) // The feeder always uses an allowlist.
         {
 
             case BLACK ->

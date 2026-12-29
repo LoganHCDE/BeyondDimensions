@@ -30,7 +30,7 @@ public class MatterCompressionBall extends Item
     private static final Identifier UNCOMPRESS_RULE_ID = BeyondDimensions.makeId("uncompress_matter_ball");
 
     /**
-     * 物质球最多套这么多层，球里不装球算一层。套得太深的物品存档读不出来
+     * Maximum nesting depth of matter orbs; an orb without another orb inside counts as one layer. Saves with deeper nesting cannot be read.
      */
     public static final int MAX_NESTING = 16;
 
@@ -40,7 +40,7 @@ public class MatterCompressionBall extends Item
     }
 
     /**
-     * 装着一份资源的物质球；资源本身就是物质球时直接给出，不再装一层
+     * A matter orb containing one resource; if the resource is itself a matter orb, return it directly without wrapping it again
      */
     public static ItemStack holding(IStackKey<?> key, long amount)
     {
@@ -52,7 +52,7 @@ public class MatterCompressionBall extends Item
     }
 
     /**
-     * 物质球进入维度网络时拆成内容物，球里的球一并拆开；空球直接吞掉
+     * Unpack matter orbs entering the dimensional network, including nested orbs; consume empty orbs directly
      */
     public static void registerStorageRule()
     {
@@ -72,21 +72,21 @@ public class MatterCompressionBall extends Item
         });
     }
 
-    // 判断是否为物质球
+    // Check whether this is a matter orb.
     private static boolean isBall(IStackKey<?> key)
     {
         return key instanceof ItemStackKey itemKey && itemKey.getSource() instanceof MatterCompressionBall;
     }
 
     /**
-     * 这种资源能否装进物质球：已经套到 {@link #MAX_NESTING} 层的物质球不能再装
+     * Whether this resource can fit in a matter orb: an orb already nested {@link #MAX_NESTING} layers cannot be wrapped again
      */
     public static boolean canBePacked(IStackKey<?> key)
     {
         return nesting(key, MAX_NESTING) < MAX_NESTING;
     }
 
-    // 物质球套了多少层，不是物质球为 0；最多数到 limit 层
+    // Count matter orb nesting layers, or 0 for a non-orb, up to limit.
     private static int nesting(IStackKey<?> key, int limit)
     {
         if (limit <= 0 || !isBall(key))
@@ -101,7 +101,7 @@ public class MatterCompressionBall extends Item
         return inner + 1;
     }
 
-    // 递归地收集物质球内容
+    // Recursively collect matter orb contents.
     private static void collectContents(ItemStackKey ball, long count, Map<IStackKey<?>, Long> out)
     {
         List<KeyAmount> entries = ball.getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS.get(), List.of());

@@ -8,89 +8,89 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Optional;
 
 /**
- * 为类似IItemHandler类所做的包装，用来动态的包装来自其他模组的handler。以便模组可以用通用的交互逻辑访问其他模组的存储。
+ * Wrapper for classes like IItemHandler, dynamically wrapping other mods' handlers so the mod can access their storage with common interaction logic.
  */
 public interface IStackHandlerWrapper<T>
 {
 
     /**
-     * 处理器类型表示
+     * Handler type representation
      */
     Identifier getTypeId();
 
     /**
-     * 获取容器的槽位总数
+     * Get the container's total slot count
      */
     int getSlots();
 
     /**
-     * 获取对应槽位的堆叠
+     * Get the stack in the corresponding slot
      *
-     * @param slot 槽位索引
-     * @return 堆叠
+     * @param slot slot index
+     * @return stack
      */
     T getStackInSlot(int slot);
 
     /**
-     * 获取指定槽位的容量
+     * Get the capacity of the specified slot
      *
-     * @param slot 槽位索引
-     * @return 槽位容量
+     * @param slot slot index
+     * @return slot capacity
      */
     long getCapacity(int slot);
 
     /**
-     * 指定的堆叠是否允许被插入槽位
+     * Whether the specified stack can be inserted into the slot
      * <p>
-     * 此接口用于读取其他模组的内容，因此不要用{@link IStackHandler#isStackValid(int, IStackKey)}的描述来看待
+     * This interface reads other mods' contents, so do not interpret it using the description of {@link IStackHandler#isStackValid(int, IStackKey)}
      *
-     * @param slot  槽位索引
-     * @param stack 指定的堆叠
-     * @return 真则为允许
+     * @param slot slot index
+     * @param stack specified stack
+     * @return true if allowed
      */
     boolean isStackValid(int slot, T stack);
 
     /**
-     * 向指定的槽位，插入指定的堆叠，返回剩余量
+     * Insert the specified stack into the specified slot and return the remainder
      *
-     * @param slot  槽位索引
-     * @param stack 指定堆叠
-     * @param sim   是否为模拟操作
-     * @return 理论剩余量
+     * @param slot slot index
+     * @param stack specified stack
+     * @param sim whether the operation is simulated
+     * @return theoretical remainder
      */
     long insert(int slot, T stack, boolean sim);
 
     /**
-     * 向容器内插入指定的堆叠，返回剩余量
+     * Insert the specified stack into the container and return the remainder
      *
-     * @param stack 指定堆叠
-     * @param sim   是否为模拟操作
-     * @return 理论剩余量
+     * @param stack specified stack
+     * @param sim whether the operation is simulated
+     * @return theoretical remainder
      */
     long insert(T stack, boolean sim);
 
     /**
-     * 从指定的槽位，提取指定数量的堆叠，返回提取量
+     * Extract the specified amount from the specified slot and return the amount extracted
      *
-     * @param slot   槽位索引
-     * @param amount 指定数量
-     * @param sim    是否为模拟操作
-     * @return 理论提取量
+     * @param slot slot index
+     * @param amount specified amount
+     * @param sim whether the operation is simulated
+     * @return theoretical extracted amount
      */
     long extract(int slot, long amount, boolean sim);
 
     /**
-     * 提取指定的堆叠，返回提取量
+     * Extract the specified stack and return the amount extracted
      *
-     * @param stack 指定的堆叠
-     * @param sim   是否为模拟操作
-     * @return 理论提取量
+     * @param stack specified stack
+     * @param sim whether the operation is simulated
+     * @return theoretical extracted amount
      */
     long extract(T stack, boolean sim);
 
 
     /**
-     * 获取对应的物品容器，仅当包装下的容器为物品类容器时，才返回非空
+     * Get the corresponding item container; returns nonempty only when the wrapped container is an item container.
      */
     default Optional<ItemStack> getContainer()
     {

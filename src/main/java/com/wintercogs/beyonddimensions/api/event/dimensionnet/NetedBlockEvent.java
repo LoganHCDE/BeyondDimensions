@@ -12,9 +12,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 
 /**
- * {@link NetedBlock} 及其子类与维度网络之间的绑定关系变更事件。
+ * Event for changes to the binding between a {@link NetedBlock} or subclass and a dimensional network.
  * <p>
- * 事件仅在服务端派发。方块被替换或破坏时，会在方块实体被移除前派发解绑事件。
+ * Dispatched only on the server. Replacing or destroying a block dispatches unbinding before the block entity is removed.
  */
 public abstract class NetedBlockEvent extends MutableEvent
 {
@@ -68,7 +68,7 @@ public abstract class NetedBlockEvent extends MutableEvent
     }
 
     /**
-     * 方块完成绑定后派发。
+     * Dispatched after a block is bound.
      */
     public static final class Bound extends NetedBlockEvent
     {
@@ -83,7 +83,7 @@ public abstract class NetedBlockEvent extends MutableEvent
     }
 
     /**
-     * 方块完成主动解绑或因方块被移除而解绑后派发。
+     * Dispatched after a block is actively unbound or unbound because it was removed.
      */
     public static final class Unbound extends NetedBlockEvent
     {

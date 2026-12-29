@@ -30,7 +30,7 @@ private const val CONDUIT_GAP = 2
 private const val LABEL_HEIGHT = 11
 private const val CLOCK_MILLIS = 2000
 
-/** 网络熔炉（也用于高炉与烟熏炉）：九列熔炼位、两侧输入与燃料标记、返还容器与燃料储备，以及玩家背包 */
+/** Network furnace (also used for blast furnace and smoker): nine columns of smelting slots, input and fuel flags on both sides, returned containers, fuel reserve, and player inventory */
 class FurnaceScreen(menu: NetFurnaceMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetFurnaceMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(menu.be?.blockState?.block ?: BDBlocks.NET_FURNACE_BLOCK.get()))

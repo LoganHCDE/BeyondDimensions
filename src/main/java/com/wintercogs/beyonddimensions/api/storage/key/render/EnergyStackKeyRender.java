@@ -57,7 +57,7 @@ public class EnergyStackKeyRender implements IStackRender
     @Override
     public Component getDisplayName(IStackKey<?> key)
     {
-        // 使用最小非空渲染栈的名称
+        // Use the name of the minimum non-empty rendering stack
         return EnergyStackKey.INSTANCE.getRenderStack().getName();
     }
 

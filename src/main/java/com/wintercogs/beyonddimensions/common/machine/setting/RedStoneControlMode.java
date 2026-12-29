@@ -1,10 +1,10 @@
 package com.wintercogs.beyonddimensions.common.machine.setting;
 
-// 红石控制模式
+// Redstone control mode
 public enum RedStoneControlMode
 {
-    IGNORE, // 始终工作
-    POWERED, // 有信号时工作
-    UNPOWERED, // 无信号时工作
-    NOT_WORKING // 始终不工作
+    IGNORE, // Always work
+    POWERED, // Work when powered
+    UNPOWERED, // Work when unpowered
+    NOT_WORKING // Never work
 }

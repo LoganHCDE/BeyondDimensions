@@ -92,7 +92,7 @@ public class PrimaryNetSwitcherMenu extends BDBaseMenu implements SyncedMenu
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         currentPrimaryNetId = resolveCurrentPrimaryNetId(serverPlayer);
         List<PrimaryNetOption> next = buildOptions(serverPlayer);
-        // 内容没变时沿用原来的不可变列表，库就会跳过集合比较。
+        // Reuse the existing immutable list when contents have not changed, so the library skips collection comparison.
         if (!next.equals(options)) options = List.copyOf(next);
     }
 

@@ -16,10 +16,10 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * 联动兼容模块的启动期开关快照。
+ * Startup switch snapshot for integration modules.
  * <p>
- * 仅依赖 FMLPaths 与 NightConfig，可在 Mixin 插件与 {@code @Mod} 构造期安全读取，
- * 并在整个游戏进程生命周期内冻结快照，确保配置改动统一在下次重启游戏时生效。
+ * Depends only on FMLPaths and NightConfig, so it can be read safely in Mixin plugins and during {@code @Mod} construction.
+ * The snapshot remains fixed for the game process, so config changes all take effect after the next restart.
  * </p>
  */
 public final class IntegrationSwitches

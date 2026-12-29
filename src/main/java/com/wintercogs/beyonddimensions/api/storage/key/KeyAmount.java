@@ -9,9 +9,9 @@ import net.minecraft.network.codec.StreamCodec;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 一个包含key和amount的记录类，极其轻量
+ * A very lightweight record containing key and amount
  * <p>
- * 一般仅作于外部的只读视图
+ * Generally used only as an external read-only view
  */
 public record KeyAmount(@NotNull IStackKey<?> key, long amount)
 {
@@ -39,7 +39,7 @@ public record KeyAmount(@NotNull IStackKey<?> key, long amount)
     }
 
     /**
-     * 给出当前kv对所代表的实际stack副本，不支持long数量的stack可能会被内部实现自动限制到int上限
+     * Return a copy of the actual stack represented by this key-value pair; stacks without long counts may be capped at the int limit
      */
     public Object toStack()
     {

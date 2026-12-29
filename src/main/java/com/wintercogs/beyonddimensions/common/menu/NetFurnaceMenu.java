@@ -30,7 +30,7 @@ import java.util.stream.IntStream;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Furnace_Menu;
 
 /**
- * 维度网络熔炉：九条产线的实时进度
+ * Dimensional Network Furnace: live progress of nine production lines
  */
 public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
 {
@@ -42,7 +42,7 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
     private final IStackHandler fuelStorageSlots;
     private final IStackHandler fuelReturnSlots;
 
-    // 各槽位组的起始索引，由构造过程记录，供客户端页面分区显示
+    // Starting indices of slot groups, recorded during construction for client screen sections.
     private int inputFilterStart, fuelFilterStart, inputStorageStart, fuelStorageIndex, fuelReturnIndex, outputStorageStart;
 
     public record Lane(int index, int cooking, int cookingTotal, int burning, int burningTotal)
@@ -111,7 +111,7 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -154,7 +154,7 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
         synchronization = BdMenuActions.attach(this, commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING));
     }
 
-    // 槽位分组：由本页建立，也由本页回答各自的下标范围
+    // Slot groups: created here, which also supplies their index ranges.
 
     public List<Integer> inputFilterSlotIds()
     {
@@ -216,14 +216,14 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
             OrderedStackTypedSlot storageSlot = new OrderedStackTypedSlot(this, inputStorageSlots, i, inventoryStartIndex, inventoryEndIndex, 0, 0);
             this.addSlot(storageSlot);
         }
-        //燃料
+        // Fuel
         fuelStorageIndex = slots.size();
         this.addSlot(new OrderedStackTypedSlot(this, fuelStorageSlots, 0, inventoryStartIndex, inventoryEndIndex, 0, 0));
         vanillaQuickMoveEndIndex = slots.size();
-        // 燃料返回物槽
+        // Fuel remainder slots
         fuelReturnIndex = slots.size();
         this.addSlot(new OrderedStackTypedSlot(this, fuelReturnSlots, 0, inventoryStartIndex, inventoryEndIndex, 0, 0));
-        // 输出槽
+        // Output slots
         outputStorageStart = slots.size();
         for (int i = 0; i < 9; i++)
         {
@@ -234,7 +234,7 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
 
     private void addPlayerInv(Inventory playerInventory)
     {
-        // 添加背包以及快捷栏
+        // Add inventory and hotbar.
         inventoryStartIndex = slots.size();
         for (int row = 0; row < 3; ++row)
         {

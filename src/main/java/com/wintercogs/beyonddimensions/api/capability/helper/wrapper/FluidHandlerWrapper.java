@@ -59,7 +59,7 @@ public class FluidHandlerWrapper implements IStackHandlerWrapper<FluidStack>
         return stack != null && !stack.isEmpty() && inRange(slot) && fluidHandler.isFluidValid(slot, stack);
     }
 
-    // IFluidHandler 不能指定装入哪个储罐
+    // IFluidHandler cannot specify which tank to fill.
     @Override
     public long insert(int slot, FluidStack stack, boolean sim)
     {

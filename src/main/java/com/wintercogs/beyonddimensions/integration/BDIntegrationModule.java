@@ -12,8 +12,8 @@ public @interface BDIntegrationModule
     String modId();
 
     /**
-     * 该模块依赖的其他联动模块 modid（例如桥接模块依赖两个主联动模块）。
-     * 任一依赖未安装或被启动开关禁用时，本模块也会自动跳过加载。
+     * modid of other integration modules this module depends on (for example, a bridge depends on two primary integrations).
+     * If any dependency is absent or disabled by a startup switch, this module also skips loading.
      */
     String[] requires() default {};
 }

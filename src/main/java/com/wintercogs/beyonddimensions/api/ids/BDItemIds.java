@@ -22,7 +22,7 @@ public class BDItemIds
     public static final String ERROR_DATA = "error_data";
     public static final String TEST_ITEM_GENERATE = "test_item_generate";
 
-    // 模块物品
+    // Module items
     public static final String NET_AE_STORAGE_CELL = "net_ae_storage_cell";
 
     private BDItemIds()

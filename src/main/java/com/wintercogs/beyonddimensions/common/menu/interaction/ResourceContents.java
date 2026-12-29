@@ -13,7 +13,7 @@ import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 物品携带的资源：经验棒代表经验流体，带存储能力的容器代表它的第一份内容物
+ * Resource carried by an item: an XP rod represents XP fluid; a storage-capable container represents its first content
  */
 public final class ResourceContents
 {
@@ -25,7 +25,7 @@ public final class ResourceContents
     {
         if (stack.getItem() instanceof XpExchangeItem)
             return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
-        HeldContainer held = new HeldContainer(stack); // 通用机械的物品只在堆叠为 1 时暴露能力
+        HeldContainer held = new HeldContainer(stack); // Mekanism items expose capabilities only when the stack size is 1.
         for (var entry : CapabilityHelper.ItemCapabilityMap.entrySet())
         {
             IStackHandlerWrapper<Object> handler = held.wrapper(entry.getKey());

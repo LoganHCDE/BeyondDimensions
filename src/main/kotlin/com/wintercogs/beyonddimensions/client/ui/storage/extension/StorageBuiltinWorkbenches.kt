@@ -67,7 +67,7 @@ private fun WorkbenchArrow() {
     Spacer(Modifier.width(6.dp))
 }
 
-/** 产物槽保留原有间距；槽框和悬停反馈由 BdSlot 自己绘制。 */
+/** Keep the original spacing for the result slot; BdSlot draws the slot frame and hover feedback. */
 @Composable
 private fun ResultSlot(scope: StorageWorkbenchScope, id: Int) {
     Box(Modifier.padding(1.dp)) {
@@ -75,7 +75,7 @@ private fun ResultSlot(scope: StorageWorkbenchScope, id: Int) {
     }
 }
 
-// —— 合成台 ——
+// ---- Crafting table ----
 
 internal object CraftingWorkbench : StorageWorkbench {
     override fun title(context: StorageWorkbenchContext): Component =
@@ -107,7 +107,7 @@ internal object CraftingWorkbench : StorageWorkbench {
     }
 }
 
-// —— 铁砧 ——
+// ---- Anvil ----
 
 private class AnvilInput {
     var stack: ItemStack = ItemStack.EMPTY
@@ -203,7 +203,7 @@ internal object AnvilWorkbench : StorageWorkbench {
     }
 }
 
-// —— 锻造台 ——
+// ---- Smithing table ----
 
 private val TEMPLATE_UNDERLAYS =
     listOf(
@@ -274,7 +274,7 @@ internal object SmithingWorkbench : StorageWorkbench {
     }
 }
 
-// —— 切石机 ——
+// ---- Stonecutter ----
 
 @Immutable
 internal data class RecipeOption(val icon: ItemIcon, val name: String)

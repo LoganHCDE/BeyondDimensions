@@ -6,7 +6,7 @@ public class StringFormat
     private static final double[] SCALES = {1e3, 1e6, 1e9, 1e12, 1e15, 1e18};
 
     /**
-     * 格子里的数量：最多四个字符，如 999、1.2K、86K、1.3M
+     * Amount in a slot: at most four characters, such as 999, 1.2K, 86K, 1.3M
      */
     public static String formatCompact(long amount)
     {
@@ -18,7 +18,7 @@ public class StringFormat
         double value = amount / SCALES[unit];
         if (value < 10)
         {
-            // 截断而不是四舍五入，避免 9.99K 显示成 10.0K
+            // Truncate instead of rounding to avoid showing 9.99K as 10.0K
             long tenths = (long) (value * 10);
             return tenths % 10 == 0 ? tenths / 10 + UNITS[unit] : tenths / 10 + "." + tenths % 10 + UNITS[unit];
         }
@@ -26,7 +26,7 @@ public class StringFormat
     }
 
     /**
-     * 流体与化学品先换算为桶数，再沿用格子里的数量缩写规则；不足一桶时显示 {@code <1}。
+     * Convert fluids and chemicals to buckets first, then use the slot amount abbreviation rules; show {@code <1} for less than one bucket.
      */
     public static String formatBucket(long amount)
     {

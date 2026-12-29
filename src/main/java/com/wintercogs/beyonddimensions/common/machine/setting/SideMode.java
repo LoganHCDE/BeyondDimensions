@@ -1,8 +1,8 @@
 package com.wintercogs.beyonddimensions.common.machine.setting;
 
 /**
- * 机器一个面的输入输出：相邻方块能否从这一面放入、取出，主动弹出只送往能取出的面。
- * 禁用的面既不能放入也不能取出，不向相邻方块提供能力
+ * Input and output of a machine side: whether neighbors can insert or extract; active ejection sends only to extractable sides.
+ * Disabled sides allow neither insertion nor extraction and expose no capability to neighbors.
  */
 public enum SideMode
 {
@@ -21,7 +21,7 @@ public enum SideMode
     }
 
     /**
-     * 相邻方块能否从这一面放入
+     * Whether neighboring blocks can insert through this side
      */
     public boolean allowsInput()
     {
@@ -29,7 +29,7 @@ public enum SideMode
     }
 
     /**
-     * 相邻方块能否从这一面取出，主动弹出能否送往这一面
+     * Whether neighboring blocks can extract through this side and whether active ejection can send to it
      */
     public boolean allowsOutput()
     {

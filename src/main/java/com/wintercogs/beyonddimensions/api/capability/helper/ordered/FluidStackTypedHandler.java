@@ -9,7 +9,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link StackHandler} 的流体视图，储罐编号就是存储的槽位号，规则见 {@link ItemStackTypedHandler}
+ * Fluid view of {@link StackHandler}. Tank indices are storage slot numbers; see {@link ItemStackTypedHandler} for rules.
  */
 public class FluidStackTypedHandler implements IFluidHandler
 {
@@ -69,7 +69,7 @@ public class FluidStackTypedHandler implements IFluidHandler
     }
 
     /**
-     * 不指定流体时，取出第一个有流体的槽位里的那一种
+     * When no fluid is specified, extract the type in the first slot containing fluid.
      */
     @Override
     public @NotNull FluidStack drain(int maxDrain, @NotNull FluidAction action)

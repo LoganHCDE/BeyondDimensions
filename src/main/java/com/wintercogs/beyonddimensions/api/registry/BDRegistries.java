@@ -14,12 +14,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 
 /**
- * BD 提供给附属的注册表
+ * Registries BD provides for addons
  */
 public final class BDRegistries
 {
     /**
-     * 挂接在维度网络上的数据类型，见 {@link NetDataType}
+     * Data types attached to a dimensional network, see {@link NetDataType}
      */
     public static final ResourceKey<Registry<NetDataType<?>>> NET_DATA_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "net_data_type"));
@@ -28,7 +28,7 @@ public final class BDRegistries
     public static final Supplier<IForgeRegistry<NetDataType<?>>> NET_DATA_TYPES = NET_DATA_TYPE_REGISTRY.makeRegistry(BDRegistries::builder);
 
     /**
-     * 机器的设置，见 {@link MachineSetting}
+     * Machine settings, see {@link MachineSetting}
      */
     public static final ResourceKey<Registry<MachineSetting<?>>> MACHINE_SETTING_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_setting"));
@@ -37,7 +37,7 @@ public final class BDRegistries
     public static final Supplier<IForgeRegistry<MachineSetting<?>>> MACHINE_SETTINGS = MACHINE_SETTING_REGISTRY.makeRegistry(BDRegistries::builder);
 
     /**
-     * 机器类型，见 {@link MachineType}
+     * Machine types, see {@link MachineType}
      */
     public static final ResourceKey<Registry<MachineType>> MACHINE_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_type"));
@@ -49,14 +49,14 @@ public final class BDRegistries
     {
     }
 
-    // 存档与数据包都按 ID 保存条目，不需要保存或同步数字编号
+    // Saves and data packs store entries by ID, so numeric IDs need not be saved or synced.
     private static <T> RegistryBuilder<T> builder()
     {
         return new RegistryBuilder<T>().disableSaving().disableSync();
     }
 
     /**
-     * 由 BD 在构造时调用
+     * Called by BD during construction.
      */
     public static void register(BusGroup modBus)
     {

@@ -10,8 +10,8 @@ import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link UnifiedStorage} 的物品视图。{@link #getSlots()} 随存储内容实时变化，调用方持有的下标可能在两次调用间失效，
- * 因此越界的下标不抛错：读取返回空，插入时全部退回
+ * Item view of {@link UnifiedStorage}. {@link #getSlots()} changes live with storage contents, so an index held by a caller may become invalid between calls.
+ * Out-of-range indices therefore do not throw: reads return empty and insertions return everything.
  */
 public class ItemUnifiedStorageHandler implements IItemHandler
 {
@@ -23,7 +23,7 @@ public class ItemUnifiedStorageHandler implements IItemHandler
     }
 
     /**
-     * 下标处的物品；越界时返回 null
+     * Item at the index, or null if out of range
      */
     private ItemStackKey keyAt(int slot)
     {
@@ -41,7 +41,7 @@ public class ItemUnifiedStorageHandler implements IItemHandler
         return storage.isFullSlotsSize() ? Math.max(kinds, 1) : kinds + 1;
     }
 
-    // 管道会反复遍历全部下标。网络里一种物品只占一个下标，直接改缓存堆叠的数量，不必每次复制
+    // Pipes repeatedly traverse all indices. One item type occupies one index in the network, so change the cached stack count directly instead of copying each time.
     @Override
     public @NotNull ItemStack getStackInSlot(int slot)
     {
@@ -59,15 +59,15 @@ public class ItemUnifiedStorageHandler implements IItemHandler
         if (stack.isEmpty()) return ItemStack.EMPTY;
         if (slot < 0 || slot >= getSlots()) return stack.copy();
         ItemStackKey key = new ItemStackKey(stack);
-        // 剩余空间放得下任何 int 数量时，任何下标都收，管道不必找到对应的下标；空间有限时只由它自己的下标收，
-        // 否则逐个下标模拟的管道会把同一份剩余空间算上很多次
+        // If remaining space can hold any int amount, accept at any index so pipes need not find the matching one. When space is limited, accept only at its own index,
+        // otherwise pipes that simulate each index would count the same remaining space many times.
         if (!ownSlot(slot, key) && storage.insert(key, Integer.MAX_VALUE, true).amount() > 0L)
             return stack.copy();
         long left = storage.insert(key, stack.getCount(), simulate).amount();
         return left <= 0L ? ItemStack.EMPTY : stack.copyWithCount(BDMath.clampLongToInt(left));
     }
 
-    // 已有这种物品时是它所在的下标，没有时是末尾的空位；种类已满时没有空位，由第一个下标收会被规则换成别的资源的物品
+    // For an existing item use its index; otherwise use the empty slot at the end. When types are full, the first index accepts items that rules replace with another resource.
     private boolean ownSlot(int slot, ItemStackKey key)
     {
         return storage.hasStack(key) ? key.equals(keyAt(slot)) : keyAt(slot) == null || slot == 0 && storage.isFullSlotsSize();
@@ -82,7 +82,7 @@ public class ItemUnifiedStorageHandler implements IItemHandler
         return taken.isEmpty() ? ItemStack.EMPTY : key.copyStackWithCount(taken.amount());
     }
 
-    // 网络里一种物品可以远超一组，不按物品的堆叠上限截断，否则管道会认为已经装满
+    // A network can hold far more than one stack of an item; do not cap at the stack limit or pipes will consider it full.
     @Override
     public int getSlotLimit(int slot)
     {

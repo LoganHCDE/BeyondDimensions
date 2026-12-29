@@ -38,11 +38,11 @@ import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
-/** 工作区下拉框一行与背包标题的高度（与 14dp 行内幽灵按钮对齐） */
+/** Height of the work area dropdown row and inventory heading (aligned with 14dp inline ghost buttons) */
 internal const val LABEL_HEIGHT = 14
 internal const val WORKBENCH_CONTENT_TOP = LABEL_HEIGHT + 3
 
-/** 背包区：9 列×3 行 + 3dp 间隔 + 9 列×1 行 */
+/** Inventory area: 9 columns x 3 rows + 3dp gap + 9 columns x 1 row */
 internal const val INVENTORY_WIDTH = 9 * SLOT_PITCH
 internal const val INVENTORY_HEIGHT = 3 * SLOT_PITCH + 3 + SLOT_PITCH
 
@@ -69,7 +69,7 @@ internal fun bottomHeight(width: Int, workbenches: StorageWorkbenchHost, shown: 
 }
 
 /**
- * 存储格下方：背包区，展开时还有工作区。内容区够宽时工作区并排在背包区左侧，否则在背包区上方。
+ * Below the storage slots: inventory area and, when open, work area. The work area is left of the inventory if content is wide enough, otherwise above it.
  */
 @Composable
 internal fun WorkbenchAndInventory(

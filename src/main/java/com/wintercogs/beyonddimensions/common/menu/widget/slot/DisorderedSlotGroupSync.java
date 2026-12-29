@@ -7,15 +7,15 @@ import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import java.util.List;
 
 /**
- * 一组共享同一无序存储的槽位。
+ * A group of slots sharing the same unordered storage.
  * <p>
- * 服务端只负责把存储的变化标记给菜单的资源同步，差量、分批与会话由同步库处理；
- * 客户端通过 {@link #loadChange} 接收同步结果并写入本地存储。
+ * The server only marks storage changes for menu resource synchronization; the synchronization library handles deltas, batches and sessions.
+ * The client receives synchronization results through {@link #loadChange} and writes them to local storage.
  */
 public class DisorderedSlotGroupSync
 {
     /**
-     * 同步中某个资源的新数量与排序用时间戳，数量为 0 表示移除
+     * New amount and sorting timestamps for a resource in synchronization; an amount of 0 means removal
      */
     public record Change(IStackKey<?> key, long count, long modified, long inserted)
     {
@@ -48,7 +48,7 @@ public class DisorderedSlotGroupSync
     }
 
     /**
-     * 菜单关闭时取消对存储的订阅
+     * Unsubscribe from storage when the menu closes
      */
     public void dispose()
     {
@@ -68,12 +68,12 @@ public class DisorderedSlotGroupSync
         }
         catch (Exception ignored)
         {
-            // 订阅关闭失败时存储会在菜单回收后自然释放监听
+            // If closing the subscription fails, storage releases the listener naturally after the menu is collected
         }
     }
 
     /**
-     * 客户端：应用一批同步变化
+     * Client: apply a batch of synchronized changes
      */
     public void loadChange(List<Change> changes)
     {
@@ -95,7 +95,7 @@ public class DisorderedSlotGroupSync
     }
 
     /**
-     * 客户端：一批变化应用完成后调用，子类可以据此刷新视图
+     * Client: called after applying a batch; subclasses can refresh the view
      */
     public void afterLoadChange(List<IStackKey<?>> changedKeys)
     {

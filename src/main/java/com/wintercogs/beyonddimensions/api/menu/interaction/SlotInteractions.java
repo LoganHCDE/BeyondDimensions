@@ -10,32 +10,32 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 槽位交互的注册表。一次点击按表中顺序逐条尝试，第一条处理了它的交互生效。
+ * Registry of slot interactions. A click is tried against each interaction in order; the first to handle it takes effect.
  * <p>
- * 联动模组用 {@link #register} 加入自己的交互，并相对某条已有交互指定位置
+ * Integration mods use {@link #register} to add interactions and position them relative to an existing interaction
  */
 public final class SlotInteractions
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * 一种槽位交互
+     * A slot interaction
      */
     public interface Interaction
     {
         /**
-         * 是否处理这次点击。只能读取上下文，不能改动任何东西
+         * Whether to handle this click. Only read the context; do not modify anything.
          */
         boolean applies(SlotClick click);
 
         /**
-         * 执行交互；返回 false 表示没有做任何事，交给后面的交互
+         * Perform the interaction; false means nothing was done and the next interaction may try
          */
         boolean perform(SlotClick click);
     }
 
     /**
-     * 新交互在表中的位置
+     * Position of a new interaction in the registry
      */
     public sealed interface Placement
     {
@@ -81,7 +81,7 @@ public final class SlotInteractions
     {
     }
 
-    // 点击在服务端线程读取，注册可能来自模组加载线程：每次注册换一份新表
+    // Clicks read on the server thread; registration may come from mod loading threads, so each registration replaces the list
     private static volatile List<Entry> entries = List.of();
 
     static
@@ -94,9 +94,9 @@ public final class SlotInteractions
     }
 
     /**
-     * 注册一种交互。
+     * Register an interaction.
      *
-     * @throws IllegalStateException id 已被注册，或 {@code placement} 引用的交互不存在
+     * @throws IllegalStateException if id is already registered or the interaction referenced by {@code placement} does not exist
      */
     public static synchronized void register(Identifier id, Interaction interaction, Placement placement)
     {
@@ -133,7 +133,7 @@ public final class SlotInteractions
     }
 
     /**
-     * 当前全部交互的 id，按尝试顺序
+     * IDs of all current interactions, in order of attempt
      */
     public static List<Identifier> ids()
     {
@@ -141,7 +141,7 @@ public final class SlotInteractions
     }
 
     /**
-     * 按顺序处理一次点击，返回是否有交互处理了它
+     * Handle a click in order and return whether an interaction handled it
      */
     public static boolean dispatch(SlotClick click)
     {

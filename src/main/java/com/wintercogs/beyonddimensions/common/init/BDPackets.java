@@ -22,11 +22,11 @@ import net.minecraftforge.network.payload.PayloadFlow;
 import java.util.function.BiConsumer;
 
 /**
- * 客户端发往服务端的数据包，界面内的操作走 CompixelUI 自己的通道
+ * Packets sent from client to server; screen actions use CompixelUI's own channel.
  */
 public final class BDPackets
 {
-    //设置当前网络版本
+    // Set the current network version.
     private static final int VERSION = 1;
 
     private static final Channel<CustomPacketPayload> CHANNEL = create();
@@ -64,7 +64,7 @@ public final class BDPackets
     }
 
     /**
-     * 在模组构造时调用，通道要在连接之前建立
+     * Called during mod construction; the channel must be established before connecting.
      */
     public static void register()
     {

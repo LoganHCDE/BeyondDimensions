@@ -52,13 +52,13 @@ import java.util.function.Function;
 public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements MenuProvider, NetInterfaceAccess
 {
 
-    // 槽位数在创建时按服务端配置确定
+    // The slot count is determined by the server configuration at creation.
     private final int capacity = ServerConfigRuntime.interfaceCapacity;
 
-    // 用来标记物品或者流体的槽位，只由UI控制
+    // Slots used to flag items or fluids, controlled only by the UI.
     private final StackHandler fakeStackHandler = new StackHandler(capacity)
     {
-        // 只触发方块自身的保存，但是不向周围发信
+        // Only trigger a save of the block itself, without notifying neighbors.
         @Override
         public void onChange()
         {
@@ -77,7 +77,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         }
     };
 
-    // 只许放入、只许取出的面各用一个视图
+    // Use separate views for input-only and output-only sides.
     private final StackHandler inputOnly = new RestrictedStackHandler(stackHandler, true, false);
     private final StackHandler outputOnly = new RestrictedStackHandler(stackHandler, false, true);
 
@@ -125,7 +125,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
     {
         if (level == null) return false;
 
-        // 无论接口是否工作，更新红石信号
+        // Update the redstone signal whether the interface is working or not.
         int empty = stackHandler.getBucket(EmptyStackKey.INSTANCE).map(StackHandler.SlotBucket::size).orElse(stackHandler.getSlots());
         int notEmpty = stackHandler.getSlots() - empty;
 
@@ -136,7 +136,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
 
-        return super.shouldWork(); // 接口方块使用内部缓存进行弹出，因此不需要检测getNet
+        return super.shouldWork(); // The interface block ejects from an internal cache, so getNet need not be checked.
     }
 
     @Override
@@ -154,7 +154,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
         if (ServerConfigRuntime.interfacePushOut)
         {
-            // 尝试输出物品到周围
+            // Try to output items to neighbors.
             if (getPopMode() == PopMode.OPEN)
             {
                 popStack();
@@ -166,11 +166,11 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
     protected void onSettingsChanged()
     {
         super.onSettingsChanged();
-        // 面配置可能变了，相邻方块要重新取能力
+        // Side configuration may have changed, so neighboring blocks must fetch capabilities again.
         invalidateCapabilities();
     }
 
-    // 按面限制：只许放入的面取不出，只许取出的面放不进，禁用的面没有能力
+    // Restrict by side: input-only sides cannot extract, output-only sides cannot insert, and disabled sides have no capability.
     private @Nullable StackHandler storageFor(@Nullable Direction side)
     {
         return switch (MachineSides.mode(this, side))
@@ -189,7 +189,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         CommonHandler handler = typeId == null ? null : CapabilityHelper.CommonHandlerMap.get(typeId);
         StackHandler storage = storageFor(side);
         if (handler == null || storage == null)
-            return null; // 没有对应的处理器，或者这一面被禁用
+            return null; // No matching handler, or this side is disabled.
         return handler.apply(storage, handler.isContextual() ? new CapCtx(level, getBlockPos(), this) : null);
     }
 
@@ -198,7 +198,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         NetInterfaceAccess.transferToNet(getNet(), stackHandler, fakeStackHandler, capacity);
     }
 
-    // 从网络中获取物品，然后转移到槽位
+    // Get items from the network and transfer them to slots.
     public void transferFromNet()
     {
         NetInterfaceAccess.transferFromNet(getNet(), stackHandler, fakeStackHandler, capacity, getFuzzyMode());
@@ -210,7 +210,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
         for (Direction dir : Direction.values())
         {
-            // 只送往允许输出的面
+            // Send only to sides that allow output.
             if (!MachineSides.mode(this, dir).allowsOutput())
                 continue;
             BlockEntity neighbor = level.getBlockEntity(worldPosition.relative(dir));
@@ -248,7 +248,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
                             KeyAmount current = stackHandler.getStackBySlot(i);
                             int slot = i;
-                            // 先扣除再送出：对方可能在收下的同时又从本方块取走资源
+                            // Deduct before sending: the recipient may also extract resources from this block while accepting them.
                             ResourceTransfer.move(current.key(), current.amount(),
                                     (key, n, simulate) -> stackHandler.extract(slot, n, simulate),
                                     (key, n) -> giveBack(stackHandler, slot, key, n),
@@ -270,7 +270,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         {
             if (!stack.isEmpty())
             {
-                // 如果内含物质球，直接弹出，防止NBT套娃
+                // Eject any matter orb directly to avoid nested NBT.
                 if (stack.key() instanceof ItemStackKey itemStackKey)
                 {
                     if (itemStackKey.getSource() instanceof MatterCompressionBall)

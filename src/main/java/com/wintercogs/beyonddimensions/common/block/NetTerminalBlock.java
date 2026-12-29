@@ -31,18 +31,18 @@ import org.jetbrains.annotations.Nullable;
 public class NetTerminalBlock extends NetedBlock implements EntityBlock
 {
     /**
-     * 终端贴着的那一面，屏幕朝反方向。屏幕朝上或朝下时 {@link FacingRule#TOP} 是屏幕顶边的朝向；
-     * 旧存档里的终端没有这个属性，读出时顶边朝南，与原来的样子一致
+     * The face the terminal attaches to; the screen faces the opposite direction. When facing up or down, {@link FacingRule#TOP} gives the screen top direction.
+     * Terminals in old saves lack this property; their top faces south on load, matching the original appearance.
      */
     public static final EnumProperty<@NotNull Direction> FACING = BlockStateProperties.FACING;
 
-    // 定义6个方向的碰撞箱（单位：1/16方块）
-    private static final VoxelShape COLLISION_NORTH = Block.box(0, 0, 0, 16, 16, 3);  // 北向：厚度4的板
-    private static final VoxelShape COLLISION_SOUTH = Block.box(0, 0, 13, 16, 16, 16); // 南向
-    private static final VoxelShape COLLISION_EAST = Block.box(13, 0, 0, 16, 16, 16);  // 东向
-    private static final VoxelShape COLLISION_WEST = Block.box(0, 0, 0, 3, 16, 16);    // 西向
-    private static final VoxelShape COLLISION_UP = Block.box(0, 13, 0, 16, 16, 16);     // 上向
-    private static final VoxelShape COLLISION_DOWN = Block.box(0, 0, 0, 16, 3, 16);    // 下向
+    // Define collision boxes for 6 directions (units: 1/16 block)
+    private static final VoxelShape COLLISION_NORTH = Block.box(0, 0, 0, 16, 16, 3);  // North: plate with thickness 4
+    private static final VoxelShape COLLISION_SOUTH = Block.box(0, 0, 13, 16, 16, 16); // South
+    private static final VoxelShape COLLISION_EAST = Block.box(13, 0, 0, 16, 16, 16);  // East
+    private static final VoxelShape COLLISION_WEST = Block.box(0, 0, 0, 3, 16, 16);    // West
+    private static final VoxelShape COLLISION_UP = Block.box(0, 13, 0, 16, 16, 16);     // Up
+    private static final VoxelShape COLLISION_DOWN = Block.box(0, 0, 0, 16, 3, 16);    // Down
 
     public NetTerminalBlock(Properties properties)
     {
@@ -52,7 +52,7 @@ public class NetTerminalBlock extends NetedBlock implements EntityBlock
         registerDefaultState(FacingRule.UPRIGHT.defaultState(stateDefinition.any()));
     }
 
-    // 注册方块状态属性
+    // Register block state properties
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
@@ -92,7 +92,7 @@ public class NetTerminalBlock extends NetedBlock implements EntityBlock
         };
     }
 
-    // 贴着点击的那个方块，屏幕朝外；放在地上或天花板上时屏幕在玩家看来是正的
+    // Attach to the clicked block with the screen facing out; on floors or ceilings, orient the screen upright to the player
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context)
     {

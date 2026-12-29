@@ -9,8 +9,8 @@ import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link StackHandler} 的物品视图。下标就是存储的槽位号，数量与顺序不随内容变化，调用方可以在一次遍历中边取边走；
- * 存着其他类型资源的槽位读作空，放不进去。越界的下标不抛错：读取返回空，插入时全部退回
+ * Item view of {@link StackHandler}. Indices are storage slot numbers; count and order do not change with contents, so callers can extract while traversing.
+ * Slots holding other resource types read as empty and reject insertion. Out-of-range indices do not throw: reads return empty and insertions return everything.
  */
 public class ItemStackTypedHandler implements IItemHandler
 {
@@ -34,7 +34,7 @@ public class ItemStackTypedHandler implements IItemHandler
         return handlerStorage.getSlots();
     }
 
-    // 同种物品可以占多个槽位，数量各不相同，所以每次读取都给出新的堆叠
+    // The same item can occupy multiple slots with different counts, so return a new stack on each read.
     @Override
     public @NotNull ItemStack getStackInSlot(int slot)
     {
@@ -56,7 +56,7 @@ public class ItemStackTypedHandler implements IItemHandler
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate)
     {
         if (amount <= 0 || !inRange(slot) || !(handlerStorage.getStackBySlot(slot).key() instanceof ItemStackKey item)) return ItemStack.EMPTY;
-        // 一次最多取一组，这是 IItemHandler 的约定
+        // Extract at most one stack at a time, as required by IItemHandler.
         long request = Math.min(amount, item.getVanillaMaxStackSize());
         KeyAmount taken = handlerStorage.extract(slot, request, simulate);
         return taken.isEmpty() ? ItemStack.EMPTY : item.copyStackWithCount(taken.amount());

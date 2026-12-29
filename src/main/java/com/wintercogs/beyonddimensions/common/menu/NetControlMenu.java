@@ -30,13 +30,13 @@ import java.util.stream.Collectors;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Control_Menu;
 
 /**
- * 网络成员与权限管理（无槽位）。状态由服务端持有，每个操作都会按当前网络状态重新校验。
+ * Network member and permission management (no slots). The server holds state and revalidates each action against the current network state.
  */
 @Mod.EventBusSubscriber(modid = BDConstants.MODID)
 public class NetControlMenu extends BDBaseMenu
 {
     /**
-     * 成员及当前玩家可以对其执行的操作（按 NetControlAction 序号的位掩码）
+     * Members and actions the current player can perform on them (bit mask by NetControlAction ordinal)
      */
     public record Member(UUID id, String name, NetPermissionlevel role, int actions)
     {
@@ -47,7 +47,7 @@ public class NetControlMenu extends BDBaseMenu
     }
 
     /**
-     * 操作请求携带客户端看到的角色，角色已变化时服务端拒绝执行
+     * Action requests carry the role seen by the client; the server rejects them if the role has changed
      */
     public record Request(UUID target, NetControlAction action, NetPermissionlevel expectedRole)
     {
@@ -96,7 +96,7 @@ public class NetControlMenu extends BDBaseMenu
             .keyedCollection("members", SyncCodecs.UUID, MEMBER, Member::id, m -> m.members, NetControlMenu::replaceMembers)
             .build();
 
-    // 服务端为当前玩家所在的网络，客户端为 null
+    // The player's network on the server, null on the client.
     private final DimensionsNet net;
     private final MenuSync<NetControlMenu> synchronization;
     private int networkId = -1;
@@ -107,7 +107,7 @@ public class NetControlMenu extends BDBaseMenu
     private boolean lastSpectator;
 
     /**
-     * 客户端构造函数
+     * Client constructor
      */
     public NetControlMenu(int id, Inventory playerInventory, FriendlyByteBuf data)
     {
@@ -132,7 +132,7 @@ public class NetControlMenu extends BDBaseMenu
         return synchronization;
     }
 
-    // 客户端读取接口
+    // Client read interface
 
     public int networkId()
     {
@@ -170,7 +170,7 @@ public class NetControlMenu extends BDBaseMenu
         memberIndex = values.stream().collect(Collectors.toUnmodifiableMap(Member::id, member -> member));
     }
 
-    // 服务端逻辑
+    // Server logic
 
     private NetPermissionlevel role(UUID id)
     {
@@ -256,7 +256,7 @@ public class NetControlMenu extends BDBaseMenu
         return net != null && !net.deleted && net.getPlayers().contains(viewer.getUUID()) && viewer == player;
     }
 
-    // 网络成员变化时刷新所有打开此页面的玩家
+    // Refresh all players viewing this page when network membership changes.
 
     private static void changed(DimensionsNet changedNet)
     {

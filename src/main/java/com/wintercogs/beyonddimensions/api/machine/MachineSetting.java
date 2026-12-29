@@ -15,8 +15,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 机器的一项设置，注册到 {@link BDRegistries#MACHINE_SETTING_KEY}：值的类型与编解码器、默认值、显示文字与编辑方式。
- * 值应为不可变对象，编解码器不应依赖注册表上下文
+ * A machine setting registered with {@link BDRegistries#MACHINE_SETTING_KEY}: value type and codec, default, display text and editing method.
+ * Values should be immutable and codecs should not depend on registry context
  */
 public final class MachineSetting<T>
 {
@@ -45,7 +45,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 以枚举名保存的设置
+     * Setting saved by enum name
      */
     public static <E extends Enum<E>> Builder<E> enumeration(Class<E> type, E defaultValue)
     {
@@ -63,7 +63,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 枚举值在语言键里的写法：小写的枚举名
+     * Enum value in language keys: lowercase enum name
      */
     public static String lowercase(Enum<?> value)
     {
@@ -81,7 +81,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 设置名的语言键；机器类型可以替换它
+     * Translation key for the setting name; machine types can override it
      */
     public String labelKey()
     {
@@ -89,7 +89,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 设置名下方说明的语言键，没有时为 null；机器类型可以替换它
+     * Translation key for the description below the setting name, or null if absent; machine types can override it
      */
     public @Nullable String hintKey()
     {
@@ -102,7 +102,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 旧版本方块实体存档里的值：按登记顺序取第一个读得出的写法
+     * Value in a legacy block entity save: use the first readable form in registration order
      */
     public Optional<T> readLegacy(CompoundTag tag)
     {
@@ -116,7 +116,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 旧版本物品上的值：各项设置曾是独立的数据组件
+     * Value on a legacy item: settings used to be separate data components
      */
     public Optional<T> readLegacy(ItemStack stack)
     {
@@ -130,7 +130,7 @@ public final class MachineSetting<T>
     }
 
     /**
-     * 旧版本物品上保存这项设置的数据组件，迁移到新格式后移除
+     * Data components that stored this setting on legacy items, removed after migration to the new format
      */
     public List<DataComponentType<T>> legacyComponents()
     {
@@ -181,7 +181,7 @@ public final class MachineSetting<T>
         }
 
         /**
-         * 旧版本把这项设置存在方块实体 NBT 的 key 下，写法与当前编解码器相同
+         * Legacy versions stored this setting under key in block entity NBT, using the current codec format
          */
         public Builder<T> legacyKey(String key)
         {
@@ -194,7 +194,7 @@ public final class MachineSetting<T>
         }
 
         /**
-         * 旧版本的其他写法；读不出时返回空
+         * Another legacy format; return empty if it cannot be read
          */
         public Builder<T> legacy(Function<CompoundTag, Optional<T>> reader)
         {
@@ -203,7 +203,7 @@ public final class MachineSetting<T>
         }
 
         /**
-         * 旧版本物品把这项设置存在一个独立的数据组件里
+         * Legacy items stored this setting in a separate data component
          */
         public Builder<T> legacyComponent(Supplier<? extends DataComponentType<T>> component)
         {
@@ -212,7 +212,7 @@ public final class MachineSetting<T>
         }
 
         /**
-         * @throws IllegalStateException 没有设置名或编辑方式
+         * @throws IllegalStateException if the setting name or editor is missing
          */
         public MachineSetting<T> build()
         {

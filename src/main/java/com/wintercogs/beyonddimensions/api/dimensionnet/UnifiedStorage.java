@@ -16,20 +16,20 @@ import java.util.function.ToLongFunction;
 
 
 /**
- * 维度网络的统一存储：
- * - 策略采用“到0即删除”（继承 UnorderedStackHandlerRemoveZero）
- * - 在 onChange() 时对接 DimensionsNet.setDirty()，再广播变更（调用 super.onChange()）
- * - 资源进出都经过 {@link UnifiedStorageRules}：规则只给出计划，这里在一次事务里算完，接收的整单位一起提交，
- * 余量总是调用方交来的那种资源
- * - 注意：此存储仅用于维度网络，维度网络也仅使用此存储，以便存放一些维度网络专用特性
+ * Unified storage for a dimensional network:
+ * - Uses the remove-at-zero policy (inherits UnorderedStackHandlerRemoveZero)
+ * - onChange() calls DimensionsNet.setDirty(), then broadcasts the change (calls super.onChange())
+ * - All resource transfers pass through {@link UnifiedStorageRules}; rules only provide plans, calculated here in one transaction,
+ * and accepted whole units commit together. The remainder is always the resource supplied by the caller
+ * - This storage is only for dimensional networks, which use only this storage for network-specific features
  */
 public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
 {
-    // 规则计算计划期间，同一线程不允许真正改动任何统一存储
+    // While rules calculate a plan, the same thread cannot modify any unified storage
     private static final ThreadLocal<int[]> PLANNING = ThreadLocal.withInitial(() -> new int[1]);
 
     /**
-     * 对应的维度网络，仅用于持久化脏标记
+     * Corresponding dimensional network, used only to mark persistence dirty
      */
     private final DimensionsNet net;
 
@@ -46,7 +46,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 返回一个“完全不可用”的空实现（0容量、0槽位），对外表现为全空容器且不会做脏标记
+     * Return a completely unavailable empty implementation (0 capacity, 0 slots) that appears empty and never marks dirty
      */
     public static UnifiedStorage getEmpty()
     {
@@ -55,7 +55,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             @Override
             public void onChange()
             {
-                // no-op：空实现不做脏标记也不广播
+                // no-op: the empty implementation neither marks dirty nor broadcasts
             }
 
             @Override
@@ -85,7 +85,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         {
             net.setDirty();
         }
-        // 调用基类的广播逻辑（Any/Delta 订阅）
+        // Call the base class broadcast logic (Any/Delta subscriptions)
         super.onChange();
     }
 
@@ -96,10 +96,10 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 插入，并且只接收最终加入网络的每种资源都满足 admits 的部分，规则转换出的资源同样要满足
+     * Insert, accepting only portions whose final resources added to the network all satisfy admits, including resources produced by rules
      *
-     * @param admits null 表示不限
-     * @return 余量，总是传入的那种资源
+     * @param admits null means unrestricted
+     * @return remainder, always of the supplied resource type
      */
     public @NotNull KeyAmount insert(IStackKey<?> key, long amount, boolean simulate, @Nullable Predicate<IStackKey<?>> admits)
     {
@@ -107,7 +107,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             checkNotPlanning();
         if (key == null || key.isEmpty() || amount <= 0L)
             return new KeyAmount(Objects.requireNonNullElse(key, EmptyStackKey.INSTANCE), Math.max(0L, amount));
-        // 没有网络的空存储不走规则，免得销毁类规则在没有网络时吞掉东西
+        // Empty storage without a network skips rules so destruction rules cannot consume items without a network
         if (net == null || !StorageTransaction.hasInsertRule(key))
         {
             if (admits != null && !admits.test(key))
@@ -143,8 +143,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 交出的总是网络里现成的资源；模糊匹配时先定下数量最多的变体，规则看到的就是它。
-     * 模拟给出 n 个时，状态不变的情况下不超过 n 个的实际提取总能足量交出
+     * Resources given out always come from existing network stock; fuzzy matching first selects the largest variant, which rules then see.
+     * If simulation gives n units, actual extraction of at most n units succeeds in the same state
      */
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
@@ -174,12 +174,12 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 取出资源放进别处，不需要先取后放回：先模拟能给出什么、对方能收下多少，再只取出收得下的数量。
-     * 模糊匹配只用来选定变体，之后按这个变体精确取出
+     * Move resources elsewhere without extracting and returning them first: simulate supply and acceptance, then extract only what can be accepted.
+     * Fuzzy matching selects a variant; extraction then matches it exactly
      *
-     * @param accepts 对方能收下多少，只模拟，不改动对方
-     * @param place   把取出的资源放进对方，返回没放下的数量
-     * @return 放进对方的资源
+     * @param accepts simulate how much the recipient can accept without changing it
+     * @param place put extracted resources into the recipient and return the amount not placed
+     * @return resources placed in the recipient
      */
     public @NotNull KeyAmount extractInto(IStackKey<?> key, long amount, boolean fuzzy, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
@@ -187,8 +187,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 退回刚取出却没能送出去的资源：对方可能在收下时又往网络里放了东西，因此不受规则、容量和种类上限限制。
-     * 只用于撤销取出和写完一次规则转换，存入资源用 {@link #insert}
+     * Return resources just extracted but not delivered. The recipient may have inserted into the network while accepting, so rules and limits do not apply.
+     * Use only to undo extraction and finish a rule conversion; use {@link #insert} to store resources
      */
     public void putBack(IStackKey<?> key, long amount)
     {
@@ -209,7 +209,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return extract(key.get(), amount, simulate, false);
     }
 
-    // 不经过规则进出存储
+    // Insert into or extract from storage without rules.
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
         return super.insert(key, amount, simulate);
@@ -220,7 +220,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return super.extract(key, amount, simulate, false);
     }
 
-    /* ---------- 供事务使用 ---------- */
+    /* ---------- For transactions ---------- */
 
     static void beginPlanning()
     {
@@ -249,7 +249,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 不经过规则扣除，返回扣除的数量，仅供事务内部处理
+     * Deduct without rules and return the amount deducted, for transaction internals only
      */
     long removeWithoutRules(IStackKey<?> key, long amount)
     {

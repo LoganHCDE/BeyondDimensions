@@ -42,7 +42,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     public static final Identifier ID = BeyondDimensions.makeId("stack_type/item");
     public static final ItemStackKey EMPTY = new ItemStackKey();
 
-    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // 自定义堆叠大小
+    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // Custom stack size
 
     private static final MapCodec<ItemStackKey> TYPE_CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
@@ -55,20 +55,20 @@ public final class ItemStackKey implements IStackKey<ItemStack>
 
     public static final Codec<ItemStackKey> CODEC = TYPE_CODEC.codec();
 
-    // 实际存储-持久化保存和网络传输均以此为准
+    // Actual storage: persistence and network transfer both use this
     private final Item item;
-    private final DataComponentPatch patch; // 只拿额外组件，理论上完全足够了
+    private final DataComponentPatch patch; // Only extra components, theoretically sufficient
 
-    // 识别字段-用于hashcode和equals，用于解决组件可能未正确实现hashcode和equals的问题，同时也能处理数字值为NaN时的比较
-    private byte[] patchByte = new byte[0]; // patch -> NBT -> 递归排序 -> 写为非压缩字节
-    private transient WeakReference<HolderLookup.Provider> equalsByteProviderRef = null; // 序列化时所用的注册表提供者，如果提供者变化，应当重新计算字节
+    // Identification fields for hashcode and equals handle components with incorrect implementations and comparisons involving NaN
+    private byte[] patchByte = new byte[0]; // patch -> NBT -> recursive sort -> uncompressed bytes
+    private transient WeakReference<HolderLookup.Provider> equalsByteProviderRef = null; // Registry provider used for serialization; recompute bytes if it changes
     private transient DataComponentPatch detachedPatchCache = null;
     private transient WeakReference<HolderLookup.Provider> detachedPatchProviderRef = null;
 
-    // 缓存字段
-    private ItemStack serverCache; // 用于非渲染用途的缓存，始终保持对外数量为1（懒加载）
-    private ItemStack clientCache; // 用于客户端的缓存，主要给getTooltip之类的方法使用（懒加载）
-    private int vanillaMaxSize = -1; // 缓存原版堆叠的最大大小，从serverCache去获取
+    // Cache fields
+    private ItemStack serverCache; // Non-rendering cache, always exposed with count 1 (lazy)
+    private ItemStack clientCache; // Client cache, mainly for methods such as getTooltip (lazy)
+    private int vanillaMaxSize = -1; // Cached vanilla maximum stack size, obtained from serverCache
     private int hashCodeCache = 0;
 
     private ItemStackKey()
@@ -81,7 +81,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         this(stack.getItem(), stack.getComponentsPatch());
     }
 
-    // 仅供内部使用，不直接对外暴露
+    // Internal use only, not exposed directly
     private ItemStackKey(Item item, DataComponentPatch patch)
     {
         this.item = item;
@@ -113,7 +113,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     {
         if (key instanceof Item it)
         {
-            // 未知路径的清洗一遍后再送入
+            // Normalize patches that come from unknown callers before using them
             DataComponentPatch p = dataComponentPatch != null && !dataComponentPatch.isEmpty() ? PatchedDataComponentMap.fromPatch(it.components(), dataComponentPatch).asPatch() : DataComponentPatch.EMPTY;
             return new ItemStackKey(it, p);
         }
@@ -127,17 +127,17 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         {
             this.serverCache = this.item == Items.AIR ? ItemStack.EMPTY : new ItemStack(RegistryUtil.holderOf(this.item), 1, this.getDetachedPatch());
         }
-        // item为空时，必须返回 EMPTY，且不要对 EMPTY 调用 setCount(方便复制到1.20.1的流体实现去)
+        // If item is empty, return EMPTY and do not call setCount on EMPTY (for copying to the 1.20.1 fluid implementation)
         if (this.item == Items.AIR)
         {
             if (!this.serverCache.isEmpty())
             {
-                this.serverCache = ItemStack.EMPTY; // 折叠为 EMPTY，防止外界留存非空引用
+                this.serverCache = ItemStack.EMPTY; // Collapse to EMPTY to prevent external code retaining a non-empty reference
             }
             return ItemStack.EMPTY;
         }
 
-        // 非AIR：若为空或物品被外界改了，则重建（数量直接置 1）
+        // Non-AIR: rebuild if empty or the item was externally changed (set count to 1)
         ItemStack cache = this.serverCache;
         if (cache.isEmpty() || cache.getItem() != this.item)
         {
@@ -145,7 +145,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
             return this.serverCache;
         }
 
-        // 缓存非空且物品匹配，返回前设置数量为1
+        // Cached value is non-empty and item matches; set count to 1 before returning
         cache.setCount(1);
         return cache;
     }
@@ -214,8 +214,8 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     @Override
     public long getVanillaMaxStackSize()
     {
-        // 此处已经判过AIR，如果不是，不可能继续往后走，故后续只要是isEmpty则证明需要重设
-        if (this.item == Items.AIR) return 1; // 返回1，与原版行为一致，且不会使外部认为无法输入
+        // AIR is handled here and nothing below runs for it, so a size of 0 or less below means it still has to be set
+        if (this.item == Items.AIR) return 1; // Return 1 like vanilla, so callers do not conclude that nothing can be inserted
         if (vanillaMaxSize <= 0)
         {
             vanillaMaxSize = new ItemStack(RegistryUtil.holderOf(this.item), 1, this.getDetachedPatch()).getMaxStackSize();
@@ -226,7 +226,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     @Override
     public long getCustomMaxStackSize()
     {
-        // 可配置化的最大堆叠尺寸
+        // Configurable maximum stack size
         return CUSTOM_MAX_STACK_SIZE;
     }
 
@@ -249,10 +249,10 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     @Override
     public boolean isSame(IStackKey<?> other)
     {
-        if (this == other) return true; // 额外做一次引用对比
-        if (other instanceof ItemStackKey otherItemStackKey) // 顺手处理空
+        if (this == other) return true; // Also compare references
+        if (other instanceof ItemStackKey otherItemStackKey) // Also handles null
         {
-            return this.item == otherItemStackKey.item; // 直接比对
+            return this.item == otherItemStackKey.item; // Compare directly
         }
         return false;
     }
@@ -260,12 +260,12 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     @Override
     public boolean isSameTypeSameComponents(IStackKey<?> other)
     {
-        if (this == other) return true; // 额外做一次引用对比
-        if (other instanceof ItemStackKey otherKey) // 会顺带处理null
+        if (this == other) return true; // Also compare references
+        if (other instanceof ItemStackKey otherKey) // Also handles null
         {
             if (this.item != otherKey.item) return false;
 
-            // 确保两侧都有规范化后的字节快照
+            // Make sure both sides have normalized byte snapshots
             this.ensureByte();
             otherKey.ensureByte();
 
@@ -275,41 +275,41 @@ public final class ItemStackKey implements IStackKey<ItemStack>
                 return Arrays.equals(this.patchByte, otherKey.patchByte);
             }
 
-            // 回退：在 Provider 尚未就绪或异常时，退回到 patch 的值语义
+            // Fall back to patch value semantics if Provider is not ready or fails
             return Objects.equals(this.patch, otherKey.patch);
         }
         return false;
     }
 
-    // 网络序列化
+    // Network serialization
     @Override
     public void serialize(RegistryFriendlyByteBuf buf)
     {
-        // 2) 是否有物品（AIR 视为无）
+        // 2) Whether an item exists (AIR counts as absent)
         boolean hasItem = this.item != Items.AIR;
         buf.writeBoolean(hasItem);
         if (!hasItem) return;
 
-        // 3) 物品 ID（Identifier）
+        // 3) Item ID (Identifier)
         Identifier key = BuiltInRegistries.ITEM.getKey(this.item);
         buf.writeIdentifier(key);
 
-        // 差异组件
+        // Component patch
         DataComponentPatch.STREAM_CODEC.encode(buf, patch);
     }
 
     @Override
     public @NotNull ItemStackKey deserialize(RegistryFriendlyByteBuf buf)
     {
-        // 1) 是否有物品
+        // 1) Whether an item exists
         boolean hasItem = buf.readBoolean();
         if (!hasItem) return new ItemStackKey(ItemStack.EMPTY);
 
-        // 2) 物品 ID（未知或已移除 → 回退 AIR）
+        // 2) Item ID (unknown or removed -> fall back to AIR)
         Identifier key = buf.readIdentifier();
         Item it = BuiltInRegistries.ITEM.getOptional(key).orElse(Items.AIR);
 
-        // 3) 组件差异
+        // 3) Component patch
         DataComponentPatch patch = DataComponentPatch.STREAM_CODEC.decode(buf);
 
         return new ItemStackKey(it, patch);
@@ -327,19 +327,19 @@ public final class ItemStackKey implements IStackKey<ItemStack>
                     .map(nbt -> {
                         if (nbt instanceof CompoundTag ct)
                         {
-                            // 直接返回编码结果；避免无意义的再包装
+                            // Return the encoded result directly; avoid unnecessary wrapping
                             return ct;
                         }
                         else
                         {
-                            // 理论上不应发生：MapCodec 在 NbtOps 下应产生 CompoundTag
+                            // Should not happen: MapCodec should produce CompoundTag under NbtOps
                             BeyondDimensions.LOGGER.error(
                                     "ItemStackKey serialized to an NBT that is not a CompoundTag, result discarded: {}",
                                     nbt.getClass().getName());
                             return new CompoundTag();
                         }
                     })
-                    .orElseGet(CompoundTag::new); // 编码失败：给空 CompoundTag
+                    .orElseGet(CompoundTag::new); // Encoding failure: use an empty CompoundTag
         }
         catch (Throwable t)
         {
@@ -381,17 +381,17 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         {
             this.clientCache = this.item == Items.AIR ? ItemStack.EMPTY : new ItemStack(RegistryUtil.holderOf(this.item), 1, this.getDetachedPatch());
         }
-        // item为空时，必须返回 EMPTY，且不要对 EMPTY 调用 setCount(方便复制到1.20.1的流体实现去)
+        // If item is empty, return EMPTY and do not call setCount on EMPTY (for copying to the 1.20.1 fluid implementation)
         if (this.item == Items.AIR)
         {
             if (!this.clientCache.isEmpty())
             {
-                this.clientCache = ItemStack.EMPTY; // 折叠为 EMPTY，防止外界留存非空引用
+                this.clientCache = ItemStack.EMPTY; // Collapse to EMPTY to prevent external code retaining a non-empty reference
             }
             return ItemStack.EMPTY;
         }
 
-        // 非AIR：若为空或物品被外界改了，则重建（数量直接置 1）
+        // Non-AIR: rebuild if empty or the item was externally changed (set count to 1)
         ItemStack cache = this.clientCache;
         if (cache.isEmpty() || cache.getItem() != this.item)
         {
@@ -399,7 +399,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
             return this.clientCache;
         }
 
-        // 缓存非空且物品匹配，返回前设置数量为1
+        // Cached value is non-empty and item matches; set count to 1 before returning
         cache.setCount(1);
         return cache;
     }
@@ -408,7 +408,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     public boolean equals(Object other)
     {
         if (this == other) return true;
-        if (other instanceof ItemStackKey otherKey) // 此处会顺带处理null
+        if (other instanceof ItemStackKey otherKey) // Also handles null here
         {
             return this.isSameTypeSameComponents(otherKey);
         }
@@ -420,11 +420,11 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     {
         if (hashCodeCache == 0 || this.patchByte == null || this.patchByte.length == 0)
         {
-            ensureByte(); // 尝试生成/刷新字节；失败时会保留空字节以便回退
+            ensureByte(); // Try to create or refresh bytes; failure leaves empty bytes for fallback
             int base = 31 + item.hashCode();
             int patchPart = (this.patchByte != null && this.patchByte.length > 0)
                     ? Arrays.hashCode(this.patchByte)
-                    : patch.hashCode(); // 回退，Provider未就绪或者发生别的异常时启用
+                    : patch.hashCode(); // Fallback if Provider is not ready or another error occurs
             hashCodeCache = 31 * base + patchPart;
         }
         return hashCodeCache;
@@ -432,7 +432,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
 
     private void ensureByte()
     {
-        // 优先使用最优提供者（Server→Connection→Level→Builtin）
+        // Prefer the best available provider (Server->Connection->Level->Builtin)
         HolderLookup.Provider current = null;
         try
         {
@@ -440,26 +440,26 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         }
         catch (Throwable ignored)
         {
-            // 保持null，后面会兜底
+            // Leave null; a fallback follows
         }
 
-        // 如果已有有效缓存，且提供者身份不变，则保持不继续计算，直接使用缓存
+        // If the cache is valid and the provider identity is unchanged, use it without recomputing
         HolderLookup.Provider cached = (equalsByteProviderRef != null) ? equalsByteProviderRef.get() : null;
-        if (this.patchByte != null && this.patchByte.length > 0 // 字节已经计算完毕
+        if (this.patchByte != null && this.patchByte.length > 0 // Bytes already computed
                 && cached != null && cached == current)
-        { // 注册表提供者身份不变
+        { // Registry provider identity is unchanged
             return;
         }
 
         try
-        { // 客户端断线重连后可能会为了缓存tooltip的IStackType有一次cached导致的计算，这是正常的
+        { // After a client reconnect, a cached IStackType for tooltip caching may trigger one computation; this is normal
 
-            // 1) 用当前 Provider 先算一次（空补丁会得到稳定的非空 EMPTY_BYTES，length不会为0，仅有失败时为0）
-            // 若当前provider不可用，则用内建表
+            // 1) Compute with the current Provider (an empty patch yields stable non-empty EMPTY_BYTES; length is 0 only on failure)
+            // Use the built-in registry if the current provider is unavailable
             HolderLookup.Provider use = (current != null) ? current : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
             byte[] out = DataComponentPatchHelper.toCanonicalBytes(this.patch, use);
 
-            // 2) 客户端兜底：若失败（返回长度==0），再强制用 Connection 的 Provider 重试一次
+            // 2) Client fallback: on failure (length == 0), force one retry with the Connection Provider
             if (out.length == 0 && FMLEnvironment.dist == Dist.CLIENT)
             {
                 var mc = Minecraft.getInstance();
@@ -468,7 +468,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
                 {
                     HolderLookup.Provider connProv = conn.registryAccess();
                     if (connProv != use)
-                    { // 提供者和已经失败的提供者不应为同一人
+                    { // The provider must differ from the one that already failed
                         byte[] retry = DataComponentPatchHelper.toCanonicalBytes(this.patch, connProv);
                         if (retry.length > 0)
                         {
@@ -479,7 +479,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
                 }
             }
 
-            // 3) 写入缓存；失败则清空 Provider 绑定
+            // 3) Write the cache; clear the Provider binding on failure
             this.patchByte = out;
             if (out.length > 0)
             {
@@ -492,7 +492,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         }
         catch (Throwable t)
         {
-            // 不让逻辑中断，留给 equals/hashCode 回退到 patch.equals/hash
+            // Do not interrupt execution; let equals/hashCode fall back to patch.equals/hash
             BeyondDimensions.LOGGER.warn("Failed to serialize ItemStackKey components to bytes: {}", t.toString());
             this.patchByte = new byte[0];
             this.equalsByteProviderRef = null;
@@ -540,7 +540,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         }
     }
 
-    // 日志与错误数据里用来说明是哪种资源
+    // Identifies the resource in logs and error data
     @Override
     public String toString()
     {

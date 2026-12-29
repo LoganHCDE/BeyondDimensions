@@ -8,7 +8,7 @@ import com.wintercogs.beyonddimensions.common.menu.widget.SmithingWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.StonecutterWidget;
 
 /**
- * BD 自带的工作台：合成台、铁砧、锻造台与切石机，总能使用。它们的界面在客户端的 BDWorkbenches 里注册
+ * Built-in BD workstations: crafting table, anvil, smithing table, and stonecutter, always available. Their UIs are registered in client BDWorkbenches.
  */
 public final class BDWorkbenchTypes
 {

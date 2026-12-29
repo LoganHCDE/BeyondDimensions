@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络磁铁：过滤槽、例外槽与玩家背包；设置页的分组由机器类型声明 */
+/** Network magnet: filter slots, exception slots, and player inventory; settings groups are declared by the machine type. */
 class MagnetScreen(menu: NetMagnetMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetMagnetMenu>(menu, title) {
     override val minFitHeightDp: Int = 264

@@ -11,8 +11,8 @@ import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.*
 
 /**
- * 超越维度的界面设计：基于 Ore UI 配色与音效体系，以 `beyonddimensions` 命名空间持有独立配色列表
- * （包含 Ore 深浅两套内置配色与 BD 机壳配色），并向颜色编辑器提供 BD 实时预览。
+ * Beyond Dimensions UI design: based on Ore UI colors and sounds, with a separate color scheme list under the `beyonddimensions` namespace
+ * (including Ore's built-in dark and light schemes and the BD machine shell scheme), and a live BD preview in the color editor.
  */
 object BdDesign : UiDesign {
     override val colorOwner = ColorSchemeOwner("beyonddimensions", OreColors)
@@ -29,7 +29,7 @@ object BdDesign : UiDesign {
     }
 }
 
-/** 从当前 Ore 配色自动推导的 BD 领域语义色（面配置、熔炉导管与火焰），自适应所有深浅与自定义配色 */
+/** BD semantic colors (side configuration, furnace conduit, and flames) derived from the current Ore palette for light, dark, and custom schemes */
 object BdPalette {
     fun sideInput(colors: ColorValues): Color = colors[OreColors.danger]
 

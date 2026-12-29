@@ -5,14 +5,14 @@ import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 
 public enum FilterMode
 {
-    IGNORE, // 忽略
-    WHITE, // 白名单模式
-    BLACK; // 黑名单模式
+    IGNORE, // Ignore
+    WHITE, // Allowlist mode
+    BLACK; // Denylist mode
 
     /**
-     * 这种资源能否通过过滤。模糊匹配时只看种类，否则组件也要与标记相同
+     * Whether this resource passes the filter. Fuzzy matching checks type only; otherwise components must also match the flag.
      *
-     * @param marks 过滤槽里的标记
+     * @param marks flags in the filter slots
      */
     public boolean passes(Iterable<KeyAmount> marks, IStackKey<?> key, boolean fuzzy)
     {

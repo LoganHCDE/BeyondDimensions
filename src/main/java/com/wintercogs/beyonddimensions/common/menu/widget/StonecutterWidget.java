@@ -27,13 +27,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 切石机：一个输入槽与产物槽，产物是从输入能切出的配方中选中的那个。选中的配方同步给客户端。
- * 取出产物时原料只剩最后一个的话先从存储补上，所以能像合成台一样连续制作
+ * Stonecutter: an input and result slot; the result comes from the selected recipe available for the input. The selected recipe is synchronized to the client.
+ * Before taking the last ingredient, replenish it from storage so crafting can continue as with a crafting table.
  */
 public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stonecutter> implements BatchCraftWidget
 {
     /**
-     * 选中第几个配方
+     * Index of the selected recipe
      */
     public static final MenuAction<BDBaseMenu, Integer> SELECT = MenuAction.of("bd_stonecutter_select", SyncCodecs.INT,
             (menu, player, index) -> {
@@ -47,7 +47,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     public StonecutterWidget(BDBaseMenu menu, IStackHandler storage)
     {
         super(menu, StorageWorkbenchTypes.STONECUTTER, storage, new Stonecutter(menu.player.getInventory(), access(menu.player)), "stonecutter", 1);
-        // 原版菜单只有这一个数据：选中的配方
+        // The vanilla menu has only one data value: the selected recipe
         DataSlot selected = addData(new DataSlot()
         {
             @Override
@@ -62,7 +62,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
                 vanilla.setData(0, value);
             }
         });
-        // 服务端换了输入时原版清掉选中的配方：清掉的值立刻同步，同一刻再选中同一位置的配方（配方查看器填充）也会排在输入之后同步给客户端
+        // Vanilla clears the selection when the server input changes; sync the cleared value immediately, and sync a same-tick selection at the same index (recipe viewer fill) after the input
         if (menu.player instanceof ServerPlayer)
         {
             int index = menu.dataSlots.indexOf(selected);
@@ -71,7 +71,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     }
 
     /**
-     * 从当前输入能切出的配方的产物，按原版的顺序。客户端只收到产物的显示方式，收不到配方本身
+     * Results of recipes available for the current input, in vanilla order. The client receives only result display data, not the recipes.
      */
     public List<SlotDisplay> options()
     {
@@ -79,7 +79,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     }
 
     /**
-     * 选中的配方在 {@link #options()} 里的位置，没有选中时为 -1
+     * Position of the selected recipe in {@link #options()}, or -1 if none is selected
      */
     public int selected()
     {
@@ -87,14 +87,14 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     }
 
     /**
-     * 选中配方，产物槽随之更新；客户端先在本地选中，再把 {@link #SELECT} 发给服务器
+     * Select a recipe and update the result slot; the client selects locally first, then sends {@link #SELECT} to the server
      */
     public void select(Player player, int index)
     {
         vanilla.clickMenuButton(player, index);
     }
 
-    // 配方查看器转移的是哪个配方，填好输入后就选中它
+    // Select the recipe transferred by the recipe viewer after filling the input
     @Override
     protected void filled(@Nullable Identifier recipe)
     {
@@ -121,7 +121,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         return new RefillingResultSlot(vanillaResult);
     }
 
-    // 原料只剩最后一个时先从存储、再从背包补一个，这次切割就不会把原料取空，选中的配方也就留着
+    // When one ingredient remains, replenish from storage then inventory, keeping the input and selected recipe
     private void refillInput(Player player)
     {
         Slot input = menu.slots.get(inputStart());
@@ -136,7 +136,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     }
 
     /**
-     * 产物槽：取出时先补充原料，再由原版的这一格消耗原料。客户端不预测消耗，等服务端同步
+     * Result slot: replenish the ingredient before the vanilla slot consumes it. The client waits for server synchronization instead of predicting consumption.
      */
     private final class RefillingResultSlot extends Slot
     {
@@ -165,7 +165,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     }
 
     /**
-     * 原版切石机，输入变了、选中的配方因此清掉时通知部件
+     * Vanilla stonecutter that notifies the widget when an input change clears the selected recipe
      */
     public static final class Stonecutter extends StonecutterMenu implements Inputs
     {
@@ -186,7 +186,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         }
 
         /**
-         * 输入换了物品、原版清掉选中的配方时调用 {@code listener}
+         * Call {@code listener} when a changed input item causes vanilla to clear the selected recipe
          */
         void onSelectionReset(Runnable listener)
         {

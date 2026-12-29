@@ -1,4 +1,4 @@
-// CompixelUI 0.3.4 的非官方 Forge 26.4 移植。与加载器无关的类取自官方的 NeoForge 26.4 发布包，这里只编译 dev.compixel.forge
+// Unofficial Forge 26.4 port of CompixelUI 0.3.4. Loader-independent classes come from the official NeoForge 26.4 release; only dev.compixel.forge is compiled here.
 plugins {
     id 'java-library'
     id 'org.jetbrains.kotlin.jvm' version '2.4.10'
@@ -21,7 +21,7 @@ configurations {
     runtimeLibrary { transitive = false }
     api.extendsFrom runtimeLibrary
 }
-// 去掉官方包里 NeoForge 专用的部分，剩下的与加载器无关
+// Remove NeoForge-specific parts from the official package; the rest is loader-independent.
 def sharedJar = tasks.register('sharedJar', Jar) {
     archiveBaseName = 'compixel-shared'; destinationDirectory = layout.buildDirectory.dir('shared')
     from({ zipTree(configurations.official.singleFile) }) {
@@ -29,7 +29,7 @@ def sharedJar = tasks.register('sharedJar', Jar) {
     }
     includeEmptyDirs = false
 }
-// Forge 自带 jspecify，再内嵌一份会让同名模块冲突而无法启动
+// Forge includes jspecify; embedding another copy causes a module name conflict and prevents startup.
 def forgeRuntime = tasks.register('forgeRuntime', Jar) {
     archiveFileName = 'compixel-runtime-1.4.0.jar'; destinationDirectory = layout.buildDirectory.dir('runtime')
     from({ zipTree(configurations.runtimeLibrary.singleFile) }) {
@@ -57,7 +57,7 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2', 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-// Forge 把没有 FMLModType 的内嵌包放进 GAME 层，那里的类对 PLUGIN 层的 Compose 不可见；改写清单使 Kotlin 与它同层
+// Forge puts embedded packages without FMLModType in the GAME layer, whose classes are invisible to Compose in the PLUGIN layer; rewrite the manifest to put Kotlin in the same layer.
 def nestedLibraries = tasks.register('nestedLibraries') {
     def out = layout.buildDirectory.dir('nested'); outputs.dir out; inputs.files configurations.nested
     doLast {

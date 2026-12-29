@@ -9,7 +9,7 @@ public final class ModPresence
     }
 
     /**
-     * 目标模组已安装，且对应的 BD 联动开关未被启动配置关闭。
+     * The target mod is installed and its BD integration switch is not disabled in the startup configuration.
      */
     public static boolean isLoaded(String modId)
     {
@@ -17,7 +17,7 @@ public final class ModPresence
     }
 
     /**
-     * 仅检查目标模组本身是否已安装，忽略 BD 的联动开关（适用于纯 UI 避让等不加载目标模组类的场景）。
+     * Check only whether the target mod is installed, ignoring the BD integration switch (for UI avoidance and other cases that do not load its classes).
      */
     public static boolean isRawLoaded(String modId)
     {

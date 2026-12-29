@@ -31,7 +31,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 存量发信器：标记要监测的资源，设定发信条件与阈值，下面是玩家背包；设置页是模糊匹配 */
+/** Stock emitter: flag resources to monitor and set signal conditions and thresholds, with player inventory below; settings cover fuzzy matching. */
 class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetStockEmitterMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_STOCK_EMITTER.get()))

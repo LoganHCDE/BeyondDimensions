@@ -40,7 +40,7 @@ public class NetedBlock extends Block
                         {
                             if (net.isManager(player))
                             {
-                                // 成功设置网络id
+                                // Network id set successfully
                                 blockEntity.setNetId(net.getId());
                                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.block_net_bound", net.getId()));
                             }

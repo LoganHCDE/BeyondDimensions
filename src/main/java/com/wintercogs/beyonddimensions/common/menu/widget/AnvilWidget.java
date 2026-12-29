@@ -16,12 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 铁砧：要修理的物品、材料与产物槽，加上改名。经验花费同步给客户端
+ * Anvil: slots for the item to repair, material and result, plus renaming. XP cost is synchronized to the client.
  */
 public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
 {
     /**
-     * 改名；名称的长度由原版限制
+     * Rename; vanilla limits the name length
      */
     public static final MenuAction<BDBaseMenu, String> RENAME = MenuAction.of("bd_anvil_rename", SyncCodecs.STRING,
             (menu, player, name) -> {
@@ -35,7 +35,7 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
     public AnvilWidget(BDBaseMenu menu, IStackHandler storage)
     {
         super(menu, StorageWorkbenchTypes.ANVIL, storage, new Anvil(menu.player.getInventory(), access(menu.player)), "anvil", 2);
-        // 原版菜单只有这一个数据：经验花费
+        // The vanilla menu has only one data value: XP cost
         addData(new DataSlot()
         {
             @Override
@@ -53,7 +53,7 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
     }
 
     /**
-     * 经验花费，0 表示不能合成
+     * XP cost; 0 means crafting is unavailable
      */
     public int cost()
     {
@@ -61,7 +61,7 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
     }
 
     /**
-     * 当前的名称；换了要修理的物品时回到它自己的名字
+     * Current name; resets to the item name when the item to repair changes
      */
     public String name()
     {
@@ -69,7 +69,7 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
     }
 
     /**
-     * 改名，产物随之更新；客户端先在本地改，再把 {@link #RENAME} 发给服务器
+     * Rename and update the result; the client changes it locally first, then sends {@link #RENAME} to the server
      */
     public void rename(String name)
     {
@@ -83,7 +83,7 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
     }
 
     /**
-     * 原版铁砧，换了要修理的物品时把名字设回它自己的名字，与原版界面在放入物品时重填名称框一样；输入变了就通知部件
+     * Vanilla anvil that resets the name when the item changes, like the vanilla screen refilling the name box, and notifies the widget when inputs change
      */
     public static final class Anvil extends AnvilMenu implements Inputs
     {

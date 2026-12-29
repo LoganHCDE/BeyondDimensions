@@ -32,13 +32,13 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 /**
- * 挂在玩家身上的数据
+ * Data attached to the player
  */
 public final class BDCapabilities
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    // 玩家留在工作台里的物品与工作台的偏好，死亡后随玩家保留。存档里的 ID 与其他加载器相同
+    // Items left in workstations and workstation preferences persist with the player after death. The save ID matches other loaders.
     public static final Capability<PlayerWorkbenches> WORKBENCHES = CapabilityManager.get(new CapabilityToken<>()
     {
     });
@@ -64,8 +64,8 @@ public final class BDCapabilities
     }
 
     /**
-     * 世界以前在 NeoForge 上打开过时，工作台里的物品在玩家存档的 neoforge:attachments 里，Forge 不会读它。
-     * 玩家还没有在 Forge 上保存过时从那里读一次
+     * If the world was previously opened on NeoForge, workstation items are in neoforge:attachments in the player save, which Forge does not read.
+     * Read them once from there if the player has not yet been saved on Forge.
      */
     private static void readNeoForgeData(ServerPlayer player, Path directory)
     {
@@ -100,7 +100,7 @@ public final class BDCapabilities
     }
 
     /**
-     * 玩家死亡或离开后加载器会停用实体的能力，这时关闭界面仍要读写这份数据，所以暂时重新启用
+     * The loader disables entity capabilities when a player dies or leaves. Closing the screen still needs this data, so temporarily re-enable them.
      */
     public static PlayerWorkbenches workbenches(Player player)
     {

@@ -12,14 +12,14 @@ public final class ServerConfigRuntime
     {
     }
 
-    // 网络接口
+    // Network Interface
     public static volatile boolean interfaceReceive = true;
     public static volatile boolean interfaceOutput = true;
     public static volatile boolean interfacePushOut = true;
     public static volatile int interfaceCapacity = 27;
     private static volatile Set<Identifier> interfaceBlockedInputStackTypes = Set.of();
 
-    // 时空材料
+    // Spacetime materials
     public static volatile long fragmentTransferTime = 3600;
     public static volatile int crystalGenerateTime = 600;
 

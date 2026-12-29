@@ -11,7 +11,7 @@ public final class ClientConfigRuntime
     public static volatile boolean disableMultiNetworkSwitching = false;
     public static volatile boolean screenTransitions = true;
 
-    // 存储界面
+    // Storage screen
     public static volatile StorageSort storageSort = StorageSort.NAME;
     public static volatile boolean storageUseSecondarySort = true;
     public static volatile StorageSort storageSecondarySort = StorageSort.INSERTED_TIME;
@@ -27,7 +27,7 @@ public final class ClientConfigRuntime
     public static volatile String storageWorkbench = "beyonddimensions:crafting";
     public static volatile boolean storageWorkbenchShown = true;
 
-    // 合成区
+    // Crafting area
     public static volatile boolean craftingReturnToStorage = false;
     public static volatile boolean craftingKeepGrid = false;
 }

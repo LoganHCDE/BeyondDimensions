@@ -10,7 +10,7 @@ import java.util.function.BinaryOperator;
 import java.util.function.Supplier;
 
 /**
- * 挂接在维度网络上的一种数据。附属注册到 {@link BDRegistries#NET_DATA_TYPE_KEY}，数据随网络一起保存：
+ * A data type attached to a dimensional network. Addons register it with {@link BDRegistries#NET_DATA_TYPE_KEY}; it saves with the network:
  * <pre>{@code
  * public static final DeferredRegister<NetDataType<?>> NET_DATA =
  *         DeferredRegister.create(BDRegistries.NET_DATA_TYPE_KEY, "myaddon");
@@ -23,12 +23,12 @@ import java.util.function.Supplier;
  * Upgrades upgrades = net.getOrCreateData(UPGRADES.get());
  * net.updateData(UPGRADES.get(), u -> u.withSpeed(3));
  * }</pre>
- * 值宜为不可变对象，通过 {@link DimensionsNet#setData} 或 {@link DimensionsNet#updateData} 修改；可变对象改动后需调用
- * {@link DimensionsNet#setDirty()}。数据只在服务端，需要在客户端显示时由附属自行同步。
+ * Values should be immutable and changed via {@link DimensionsNet#setData} or {@link DimensionsNet#updateData}; after mutating a mutable value call
+ * {@link DimensionsNet#setDirty()}. Data is server-only; addons must sync it themselves for client display.
  * <p>
- * 不提供编解码器时数据只在内存中，不写入存档，改动也不标记网络需要保存，适合缓存与近期记录。
+ * Without a codec, data is memory-only, not saved, and changes do not mark the network dirty. Suitable for caches and recent records.
  * <p>
- * 存档里类型未注册（附属未安装）的数据原样保留，附属装回后恢复；类型已注册但解析失败的数据隔离保存，不会被覆盖。
+ * Unregistered types in saves (missing addons) are retained unchanged and restored when reinstalled; registered types that fail parsing are quarantined without overwrite.
  */
 public final class NetDataType<T>
 {
@@ -44,7 +44,7 @@ public final class NetDataType<T>
     }
 
     /**
-     * @param defaultValue 网络还没有这种数据时的初始值
+     * @param defaultValue initial value when the network has no such data
      */
     public static <T> Builder<T> builder(Supplier<T> defaultValue)
     {
@@ -57,7 +57,7 @@ public final class NetDataType<T>
     }
 
     /**
-     * 保存与读取的编解码器；只在内存中的数据为 null
+     * Codec for saving and loading; null for memory-only data
      */
     public @Nullable Codec<T> codec()
     {
@@ -65,7 +65,7 @@ public final class NetDataType<T>
     }
 
     /**
-     * 是否随网络写入存档
+     * Whether to save with the network
      */
     public boolean isPersistent()
     {
@@ -73,11 +73,11 @@ public final class NetDataType<T>
     }
 
     /**
-     * 合并两个网络时调用
+     * Called when two networks merge
      *
-     * @param kept     留下的网络的值
-     * @param absorbed 被合并、随后销毁的网络的值
-     * @return 合并后留下的值
+     * @param kept value in the retained network
+     * @param absorbed value in the network being merged and then destroyed
+     * @return retained value after merging
      */
     public T merge(T kept, T absorbed)
     {
@@ -96,7 +96,7 @@ public final class NetDataType<T>
         }
 
         /**
-         * 保存与读取的编解码器；不提供时数据只在内存中
+         * Codec for saving and loading; data is memory-only if absent
          */
         public Builder<T> codec(Codec<T> codec)
         {
@@ -105,7 +105,7 @@ public final class NetDataType<T>
         }
 
         /**
-         * 两个网络合并且都有这种数据时如何合并，必须提供
+         * Required merge function for when both networks have this data
          */
         public Builder<T> merge(BinaryOperator<T> merge)
         {
@@ -114,7 +114,7 @@ public final class NetDataType<T>
         }
 
         /**
-         * @throws IllegalStateException 没有提供合并方式
+         * @throws IllegalStateException no merge function was supplied
          */
         public NetDataType<T> build()
         {

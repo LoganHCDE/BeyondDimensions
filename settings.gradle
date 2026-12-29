@@ -11,5 +11,5 @@ plugins {
 
 rootProject.name = 'beyonddimensions-forge'
 
-// CompixelUI 没有官方的 Forge 26.4 版本，这里附带一份移植，见 compixelui-forge/README.md
+// CompixelUI has no official Forge 26.4 version; a port is bundled here, see compixelui-forge/README.md.
 includeBuild 'compixelui-forge'

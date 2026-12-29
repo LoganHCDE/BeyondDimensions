@@ -56,7 +56,7 @@ private const val TRACK_SPACE = 9
 private const val PREVIEW_WIDTH = SLOT_WINDOW_WIDTH + TRACK_SPACE
 private const val PREVIEW_HEIGHT = 178
 
-/** 只在打开编辑器时取游戏数据，翻页、搜索和换色均复用图标快照。 */
+/** Fetch game data only when opening the editor; reuse icon snapshots for page changes, search, and color changes. */
 internal class BdPreviewContent {
     class Stack(item: Item, val amount: String = "", val marked: Boolean = false) {
         val icon: ItemIcon
@@ -176,7 +176,7 @@ internal class BdPreviewContent {
         }
 }
 
-/** 固定 BD 外壳，只有内容区滑动；所有控件只读写本次预览的局部状态。 */
+/** Fixed BD shell with only the content area scrolling; all controls read and write local state for this preview. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun BdPreview(content: BdPreviewContent) {
@@ -244,7 +244,7 @@ internal fun BdPreview(content: BdPreviewContent) {
         ) {
             HorizontalPager(
                 state = pager,
-                // 桌面端 Pager 默认不处理鼠标横拖。以起始页判定意图，跨过中点后偏移量会反号。
+                // Desktop Pager does not handle horizontal mouse dragging by default. Determine intent from the starting page; the offset changes sign after crossing the midpoint.
                 modifier = Modifier.fillMaxWidth().height(PREVIEW_HEIGHT.dp)
                     .draggable(
                         state = rememberDraggableState { delta -> pager.dispatchRawDelta(-delta) },
@@ -278,7 +278,7 @@ internal fun BdPreview(content: BdPreviewContent) {
     }
 }
 
-/** 颜色编辑器右侧固定占宽；窄屏按卡片的自然尺寸等比缩小，不把槽位和右侧控件挤出页面。 */
+/** Fixed width on the right of the color editor; on narrow screens scale the card proportionally from its natural size without pushing slots and right controls off the page. */
 private fun Modifier.fitPreview() = layout { measurable, constraints ->
     val card = measurable.measure(Constraints())
     val scale = (constraints.maxWidth.toFloat() / card.width.coerceAtLeast(1)).coerceAtMost(1f)

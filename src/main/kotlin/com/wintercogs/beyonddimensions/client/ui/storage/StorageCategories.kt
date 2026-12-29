@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.*
 
-/** 存储界面的一个分类标签：符合 [search] 或在 [keys] 里的资源属于这个分类，两者都没有时包含全部资源 */
+/** A category tab in the storage screen: resources matching [search] or in [keys] belong to it; if neither is present, it contains all resources. */
 data class StorageCategory(
     val name: String,
     val icon: IStackKey<*>? = null,
@@ -21,8 +21,8 @@ data class StorageCategory(
 )
 
 /**
- * 分类标签保存在客户端，每个玩家一套，在任何网络里打开存储都能用。
- * 文件是 config/beyonddimensions/storage_categories.json；在游戏线程读写
+ * Category tabs are saved on the client, one set per player, and are available when opening storage on any network.
+ * The file is config/beyonddimensions/storage_categories.json; read and write it on the game thread.
  */
 object StorageCategories {
     private const val FORMAT = 1
@@ -33,10 +33,10 @@ object StorageCategories {
 
     private val loaded = HashMap<UUID, List<StorageCategory>>()
 
-    /** 本次游戏中各玩家最后打开的分类标签 */
+    /** Last category tab opened by each player in this game session */
     val selected = HashMap<UUID, Int>()
 
-    /** 玩家的分类标签；还没有时只有一个"全部" */
+    /** Player category tabs; only one "All" tab if none exist yet */
     fun load(player: UUID, registries: HolderLookup.Provider): List<StorageCategory> =
         loaded.getOrPut(player) {
             val saved = read()?.getAsJsonObject("players")?.get(player.toString())
@@ -44,12 +44,12 @@ object StorageCategories {
             else listOf(StorageCategory(I18n.get("ui.beyonddimensions.storage.all")))
         }
 
-    /** 改动玩家的分类；写进文件要再调用 [save] */
+    /** Change a player's categories; call [save] separately to write them to the file. */
     fun update(player: UUID, categories: List<StorageCategory>) {
         loaded[player] = categories
     }
 
-    /** 把玩家当前的分类写进文件，其他玩家的部分保持不变 */
+    /** Write the player's current categories to the file, leaving other players' sections unchanged. */
     fun save(player: UUID, registries: HolderLookup.Provider) {
         val categories = loaded[player] ?: return
         val document = read() ?: JsonObject().apply { addProperty("format", FORMAT) }
@@ -99,7 +99,7 @@ object StorageCategories {
     private fun encodeKey(key: IStackKey<*>, registries: HolderLookup.Provider): JsonElement? =
         IStackKey.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), key).result().orElse(null)
 
-    // 读不出的资源（如所属模组被移除）封装成错误数据，模组装回后还原
+    // Wrap unreadable resources (such as those from a removed mod) as error data and restore them when the mod is reinstalled.
     private fun decodeKey(json: JsonElement, registries: HolderLookup.Provider): IStackKey<*>? =
         IStackKey.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).result().orElse(null)
             ?.takeUnless { it.isEmpty }

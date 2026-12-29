@@ -10,7 +10,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@link UnifiedStorage} 的流体视图，规则见 {@link ItemUnifiedStorageHandler}
+ * Fluid view of {@link UnifiedStorage}; see {@link ItemUnifiedStorageHandler} for rules.
  */
 public class FluidUnifiedStorageHandler implements IFluidHandler
 {

@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * 供 JEI、EMI 等可选联动读取的界面几何信息，包括 Compose 槽位裁剪后的实际区域。
+ * Screen geometry for optional integrations such as JEI and EMI, including the actual clipped regions of Compose slots.
  */
 public final class InventoryScreenAccess
 {
@@ -18,7 +18,7 @@ public final class InventoryScreenAccess
     }
 
     /**
-     * 界面对应的 BD 菜单；界面暂时不接受槽位操作时返回 null
+     * The BD menu corresponding to the screen; null while the screen does not accept slot operations
      */
     public static BDBaseMenu menu(Screen screen)
     {
@@ -28,7 +28,7 @@ public final class InventoryScreenAccess
     }
 
     /**
-     * 槽位当前可见的区域；槽位未显示时返回 null
+     * Currently visible region of a slot; null when the slot is not displayed
      */
     public static Rect2i slot(Screen screen, Slot slot)
     {
@@ -38,7 +38,7 @@ public final class InventoryScreenAccess
     }
 
     /**
-     * 界面主体占据的区域，用于配方查看器避让
+     * Region occupied by the main screen, for recipe viewer avoidance
      */
     public static Rect2i area(Screen screen)
     {

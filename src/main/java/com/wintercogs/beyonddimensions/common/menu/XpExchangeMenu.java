@@ -18,13 +18,13 @@ import org.jetbrains.annotations.NotNull;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Xp_Exchange_Menu;
 
 /**
- * 经验交换：只有一个开关和一个目标等级，两个设置各自校验。
+ * Experience exchange: one switch and one target level, validated separately.
  */
 public class XpExchangeMenu extends BDBaseMenu
 {
     public final ItemStack menuStack;
 
-    // 以下字段仅用于客户端镜像，由同步schema的setter写入
+    // The following fields are client mirrors written by sync schema setters.
     private boolean clientKeep;
     private boolean keepEditable;
     private int clientTarget;
@@ -99,7 +99,7 @@ public class XpExchangeMenu extends BDBaseMenu
         player.getInventory().setChanged();
     }
 
-    // 客户端读取接口：本页只暴露自己的开关与目标等级
+    // Client read interface: this page exposes only its own switch and target level.
 
     public boolean keep()
     {

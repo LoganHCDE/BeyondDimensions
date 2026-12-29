@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
 
 /**
- * 网络漏斗与网络磁铁从世界里收取经验与流体
+ * Network Hopper and Network Magnet collect XP and fluids from the world
  */
 public final class WorldPickup
 {
@@ -24,7 +24,7 @@ public final class WorldPickup
     }
 
     /**
-     * 把经验球换成经验流体存进网络。原版把同值的经验球合并成一个实体，用 count 记录个数，网络放不下的留在实体里
+     * Convert XP orbs to XP fluid in the network. Vanilla merges equal-value XP orbs into one entity with count recording their number; leave any that do not fit in the entity.
      */
     public static void storeOrb(UnifiedStorage storage, ExperienceOrb orb)
     {
@@ -34,7 +34,7 @@ public final class WorldPickup
         long perOrb = (long) orb.getValue() * XpExchangeItem.getConversionRate();
         long all = perOrb * orb.count;
         long fits = (all - storage.insert(xp, all, true).amount()) / perOrb;
-        // 规则可能只按固定的份数接收，取整之后要再确认一次
+        // Rules may accept only fixed multiples, so check again after rounding
         if (fits <= 0L || !storage.insert(xp, fits * perOrb, true).isEmpty())
             return;
         orb.count -= (int) fits;
@@ -44,7 +44,7 @@ public final class WorldPickup
     }
 
     /**
-     * 取走这一格的流体，返回是否取走了；有的方块拒绝被桶装走，例如含水的屏障
+     * Take the fluid from this block and return whether it was taken; some blocks reject bucket pickup, such as waterlogged barriers
      */
     public static boolean takeFluid(Level level, BlockPos pos)
     {

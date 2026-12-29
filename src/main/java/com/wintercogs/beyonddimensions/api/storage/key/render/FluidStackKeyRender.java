@@ -91,7 +91,7 @@ public class FluidStackKeyRender implements IStackRender
     @Override
     public Optional<TooltipComponent> getTooltipImage(IStackKey<?> key)
     {
-        // 流体默认无额外 TooltipComponent
+        // Fluids have no extra TooltipComponent by default
         return Optional.empty();
     }
 

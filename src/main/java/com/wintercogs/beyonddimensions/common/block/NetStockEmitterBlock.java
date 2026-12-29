@@ -18,12 +18,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 存量发信器：网络里标记的资源数量满足条件时，向四周输出红石信号
+ * Stock Emitter: outputs a redstone signal on all sides while the amount of the marked resource in the network meets the condition
  */
 public class NetStockEmitterBlock extends BaseMachineBlock
 {
     /**
-     * 正在输出红石信号
+     * Currently outputting a redstone signal
      */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 

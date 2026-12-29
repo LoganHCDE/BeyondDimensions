@@ -21,7 +21,7 @@ base {
     archivesName = "${mod_id}-${minecraft_version}-forge"
 }
 
-// Minecraft 26.4 使用 Java 25
+// Minecraft 26.4 uses Java 25
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 kotlin.jvmToolchain(25)
 java.withSourcesJar()
@@ -66,7 +66,7 @@ repositories {
 
 sourceSets.main.resources.srcDir 'src/generated/resources'
 
-// Forge 开发环境把每个输出目录当成一个模块，运行时要把 Java、Kotlin 与资源放进同一个目录
+// The Forge development environment treats each output directory as a module, so put Java, Kotlin, and resources in one directory at runtime.
 def runtimeOutput = tasks.register('runtimeOutput', Sync) {
     from sourceSets.main.output
     into layout.buildDirectory.dir('runtimeOutput')
@@ -81,16 +81,16 @@ configurations {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
 
-    // CompixelUI 单独安装，运行时放进 mods 文件夹；它内嵌 Kotlin 运行库
+    // Install CompixelUI separately in the mods folder at runtime; it embeds the Kotlin runtime.
     compileOnly "dev.compixel:compixel-forge-26.4:${compixel_version}"
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
     compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"
 
-    // 引入对拼音库的依赖 并将其打包到模组
+    // Add the pinyin library dependency and package it in the mod
     nested 'com.github.promeg:tinypinyin:2.0.3'
 }
 
-// Forge 只把清单里标明 FMLModType 的内嵌包放到模组能访问的层，所以重新打包时补上这一项
+// Forge exposes embedded packages to mods only when their manifest declares FMLModType, so add it when repackaging.
 def nestedLibraries = tasks.register('nestedLibraries') {
     def libraries = configurations.nested
     def out = layout.buildDirectory.dir('nested')
@@ -166,7 +166,7 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-// 发布到 wintercogs Maven：模组 jar、源码包与 POM。上传凭据读 Gradle 属性 wintercogsUsername 与 wintercogsPassword
+// Publish the mod jar, sources jar and POM to wintercogs Maven. Read credentials from wintercogsUsername and wintercogsPassword Gradle properties
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
@@ -189,7 +189,7 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += ['-Xmaxerrs', '1000']
 }
 
-// 一并构建并测试附带的 CompixelUI，成品在 compixelui-forge/build/libs
+// Also build and test the bundled CompixelUI; output is in compixelui-forge/build/libs.
 tasks.named('build') {
     dependsOn gradle.includedBuild('compixelui-forge').task(':build')
 }

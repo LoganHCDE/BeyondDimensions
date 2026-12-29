@@ -109,14 +109,14 @@ public class BDBlockEntities
                     )
             );
 
-    // 1.21.1 的 0.9.x 把方块实体注册为 net_xxx_block_entity，升级上来的世界靠别名找到它们
+    // 0.9.x on 1.21.1 registered block entities as net_xxx_block_entity; aliases let upgraded worlds find them.
     private static void registerLegacyTypes()
     {
         for (RegistryObject<BlockEntityType<?>> entry : List.copyOf(BLOCK_ENTITY_TYPES.getEntries()))
         {
             String path = entry.getId().getPath();
             String base = path.endsWith("_block") ? path.substring(0, path.length() - "_block".length()) : path;
-            // Forge 的别名对存档里的方块实体不起作用。这里登记的类型只用来读取，造出的是现在的方块实体，保存时写新的名字
+            // Forge aliases do not work for block entities in saves. These types are registered only for reading, create current block entities, and save with the new name.
             BLOCK_ENTITY_TYPES.register(base + "_block_entity", () -> new BlockEntityType<>((pos, state) -> entry.get().create(pos, state), Set.of()));
         }
     }

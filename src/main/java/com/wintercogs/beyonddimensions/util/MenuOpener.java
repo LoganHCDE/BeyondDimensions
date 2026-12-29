@@ -13,7 +13,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * 打开菜单并附带发给客户端的数据。不会先让客户端关闭旧菜单，从一个 BD 界面直接换到另一个时指针留在原处
+ * Open menus with data sent to the client. The client does not first close the old menu, so the cursor stays in place when switching directly between BD screens.
  */
 public final class MenuOpener
 {
@@ -22,7 +22,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开方块的菜单，附带方块位置
+     * Open a block menu with its position
      */
     public static void open(Player player, @Nullable MenuProvider provider, BlockPos pos)
     {
@@ -35,13 +35,13 @@ public final class MenuOpener
     }
 
     /**
-     * 打开数据取决于服务端刚构造出来的菜单时使用
+     * Use when opening data depends on the menu just constructed by the server
      */
     public static void open(Player player, @Nullable MenuProvider provider, BiConsumer<AbstractContainerMenu, RegistryFriendlyByteBuf> data)
     {
         if (!(player instanceof ServerPlayer serverPlayer) || provider == null)
             return;
-        // Forge 先取打开数据再构造菜单；这里提前结束旧菜单并构造好新菜单，数据就能取自它
+        // Forge gets opening data before constructing the menu. Close the old menu and construct the new one early so data can come from it.
         if (serverPlayer.containerMenu != serverPlayer.inventoryMenu)
             serverPlayer.doCloseContainer();
         int containerId = serverPlayer.containerCounter % 100 + 1;

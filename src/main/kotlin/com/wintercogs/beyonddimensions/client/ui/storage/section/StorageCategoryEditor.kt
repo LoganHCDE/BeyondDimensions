@@ -40,7 +40,7 @@ import dev.compixel.ui.ore.theme.OreTheme
 
 private const val EDITOR_COLUMNS = 7
 
-/** 分类编辑侧边面板：图标与名称、搜索式（带语法提示）、特定补充槽位与快捷语法片 */
+/** The side panel that edits a category: icon and name, search rule with syntax help, slots for extra resources, and syntax chips */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.CategoryEditorPanel(

@@ -25,8 +25,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-// 定义一些用于 超越维度 模组的ui界面的基本方法。
-// 主要是重写网络同步和点击事件，确保父类机制不处理StoredStackSlot的相关内容
+// Basic methods for Beyond Dimensions mod UI menus.
+// Primarily overrides network synchronization and click events so the parent does not handle StoredStackSlot contents.
 public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.compixel.forge.sync.SyncedMenu
 {
 
@@ -56,18 +56,18 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public abstract dev.compixel.forge.sync.MenuSync<? extends BDBaseMenu> menuSync();
 
-    // 用于快速移动时标记玩家背包的槽位索引 如 索引从0开始 背包为54~89
-    public int inventoryStartIndex = -1; //索引开始位置 为54
-    public int inventoryEndIndex = -1;   //索引结束位置+1 为90
+    // Slot indices for the player inventory during quick move. For example, with zero-based indices the inventory spans 54 to 89.
+    public int inventoryStartIndex = -1; // Start index is 54.
+    public int inventoryEndIndex = -1;   // End index plus 1 is 90.
 
-    // 原版槽位想要进行快速转移时的目标槽位范围
+    // Target slot range for quick transfers from vanilla slots.
     protected int vanillaQuickMoveStartIndex = -1;
     protected int vanillaQuickMoveEndIndex = -1;
 
     private SlotTransferRoutes quickMoveRoutes;
 
     /**
-     * 在所有槽位都添加完之后构建；子类可以声明具名的分组与路线。
+     * Build after all slots have been added; subclasses can declare named groups and routes.
      */
     protected SlotTransferRoutes createQuickMoveRoutes()
     {
@@ -102,7 +102,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 菜单里的部件，按添加顺序
+     * Menu widgets in insertion order
      */
     public final List<MenuWidget> widgets()
     {
@@ -110,7 +110,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 这种类型的部件，菜单里没有时为 null
+     * Widget of this type, or null if absent from the menu
      */
     public final <W extends MenuWidget> @Nullable W widget(Class<W> type)
     {
@@ -123,7 +123,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 登记一个已经加好槽位的部件
+     * Register a widget whose slots have already been added
      */
     protected final <W extends MenuWidget> W addWidget(W widget)
     {
@@ -133,7 +133,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 只供 {@link MenuWidget} 添加自己的槽位
+     * For {@link MenuWidget} to add its own slots only
      */
     @ApiStatus.Internal
     public final void addWidgetSlot(Slot slot)
@@ -142,7 +142,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 只供 {@link MenuWidget} 添加要同步的整数
+     * For {@link MenuWidget} to add integers to synchronize only
      */
     @ApiStatus.Internal
     public final void addWidgetData(DataSlot data)
@@ -175,12 +175,12 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public void broadcastChanges()
     {
-        // 在原版方法上剔除了对AbstractStackTypedSlot的处理
+        // Vanilla method with AbstractStackTypedSlot handling removed.
         for (int i = 0; i < this.slots.size(); ++i)
         {
             Slot slot = this.slots.get(i);
             if (slot instanceof AbstractStackTypedSlot)
-                continue; // 不允许broadcastChanges自动同步StoredItemStackSlot以便自定义处理
+                continue; // Prevent broadcastChanges from automatically syncing StoredItemStackSlot so it can be handled separately.
             ItemStack itemstack = slot.getItem();
             Objects.requireNonNull(itemstack);
             Supplier<ItemStack> supplier = Suppliers.memoize(itemstack::copy);
@@ -202,7 +202,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
             this.synchronizeDataSlotToRemote(j, k);
         }
 
-        // 有序槽位（标记槽、接口与熔炉的资源槽）没有变化订阅，由服务端在每次广播时比对后再同步
+        // Ordered slots (flag slots and interface and furnace resource slots) have no change subscription; the server compares them during each broadcast before syncing.
         if (!player.level().isClientSide() && resources != null) resources.pollOrdered();
     }
 
@@ -212,19 +212,19 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
                 && !player.isSpectator() && stillValid(player);
     }
 
-    // 自定义点击操作，交给 SlotInteractions 中注册的交互处理
+    // Custom clicks are handled by interactions registered in SlotInteractions.
     public void customClickHandler(int slotIndex, KeyAmount clickedStack, int button, int modifiers)
     {
         customClickHandler(slotIndex, clickedStack, button, modifiers, -1);
     }
 
     /**
-     * @param modifiers 按住的修饰键，见 {@link SlotClick#SHIFT} 等
-     * @param requested 指定取出的数量（右键菜单的"取出 x 个"），没有时为 -1
+     * @param modifiers held modifier keys, see {@link SlotClick#SHIFT} and others
+     * @param requested requested extraction amount ("take x" in the right-click menu), or -1 if absent
      */
     public void customClickHandler(int slotIndex, KeyAmount clickedStack, int button, int modifiers, long requested)
     {
-        // 数据包里的内容只是请求：先校验，再用它取下标或改动服务端的物品；数量超出服务端堆叠上限时按上限钳制
+        // Packet contents are requests only: validate before indexing or changing server items; clamp amounts to the server stack limit.
         if (!canUseSlotActions() || slotIndex < 0 || slotIndex >= slots.size()
                 || !SlotClick.isValidInput(button, modifiers)
                 || clickedStack == null || clickedStack.amount() < 0) return;
@@ -236,7 +236,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         SlotInteractions.dispatch(SlotClick.of(this, player, slots.get(slotIndex), clamped, button, modifiers, clampedRequested));
     }
 
-    // 仅标记，需要时重写
+    // Marker only; override as needed.
     @Override
     public void broadcastFullState()
     {
@@ -268,8 +268,8 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     }
 
     /**
-     * 原版的容器点击不作用于 BD 槽位，它们的点击由 {@link #customClickHandler} 处理。
-     * 原版点击会把槽里的物品交给玩家、再让槽位清空自己，而 BD 槽位的内容在存储里，不会跟着清空
+     * Vanilla container clicks do not affect BD slots; {@link #customClickHandler} handles their clicks.
+     * Vanilla clicks give the player the item and clear the slot, but BD slot contents are in storage and would not be cleared.
      */
     @Override
     public void clicked(int slotId, int button, @NotNull ContainerInput clickType, @NotNull Player player)
@@ -279,7 +279,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         super.clicked(slotId, button, clickType, player);
     }
 
-    // 完全重写快速移动方案
+    // Fully override quick move behavior.
     @Override
     public @NotNull ItemStack quickMoveStack(@NotNull Player player, int slotIndex)
     {
@@ -292,7 +292,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         return false;
     }
 
-    // 重写
+    // Override
     @Override
     public abstract boolean stillValid(@NotNull Player player);
 

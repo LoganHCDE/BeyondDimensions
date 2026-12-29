@@ -6,7 +6,7 @@ import net.minecraft.world.level.Level;
 
 
 /**
- * 经验流体。源与流动从 26.4 起是同一种流体的不同状态
+ * Liquid XP. Since 26.4, source and flowing are states of the same fluid.
  */
 public class XpFluid extends ForgeFlowingFluid
 {
@@ -15,7 +15,7 @@ public class XpFluid extends ForgeFlowingFluid
         super(fluidProperties, properties.levelDecreasePerBlock(2));
     }
 
-    // 与水的推力相同
+    // Same push as water.
     @Override
     public double getFlowScale(Level level)
     {

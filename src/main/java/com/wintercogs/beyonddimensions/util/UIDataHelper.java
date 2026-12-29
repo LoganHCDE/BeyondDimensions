@@ -1,6 +1,6 @@
 package com.wintercogs.beyonddimensions.util;
 
-// 用于存储一些仅本地使用的UI数据
+// Store locally used UI data
 public class UIDataHelper
 {
     public static boolean isTransfer = false;

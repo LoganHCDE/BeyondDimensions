@@ -11,7 +11,7 @@ import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 流体的贴图与颜色，只在客户端加载
+ * Fluid texture and color, loaded only on the client
  */
 @Mod.EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public final class BDFluidModels
