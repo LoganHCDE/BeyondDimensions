@@ -5,7 +5,6 @@ import com.wintercogs.beyonddimensions.api.storage.handler.impl.UnorderedStackHa
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
-import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import net.minecraft.tags.TagKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -13,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
@@ -155,11 +153,6 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
     {
-        return extract(key, amount, simulate, fuzzy, Runnable::run);
-    }
-
-    private @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy, Consumer<Runnable> effectRunner)
-    {
         if (!simulate)
             checkNotPlanning();
         if (key == null || amount <= 0L)
@@ -180,7 +173,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             return new KeyAmount(target, 0L);
         }
         if (!simulate)
-            transaction.commit(effectRunner);
+            transaction.commit(Runnable::run);
         return new KeyAmount(target, delivered);
     }
 
@@ -219,13 +212,43 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
      */
     public @NotNull KeyAmount extractInto(IStackKey<?> key, long amount, boolean fuzzy, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
-        KeyAmount[] moved = new KeyAmount[1];
-        List<Runnable> effects = new ArrayList<>();
-        // Listeners and rules hear about it after the resource has arrived. Before that they could change what the recipient accepts, and the fee of a rule would already be paid.
-        changeTogether(() -> moved[0] = ResourceTransfer.move(key, amount,
-                (k, n, simulate) -> extract(k, n, simulate, simulate && fuzzy, effects::add), this::putBack, accepts, place));
-        effects.forEach(Runnable::run);
-        return moved[0];
+        KeyAmount offer = extract(key, amount, true, fuzzy);
+        if (offer.isEmpty())
+            return offer;
+        long fits = Math.min(offer.amount(), accepts.applyAsLong(offer));
+        if (fits <= 0L)
+            return new KeyAmount(offer.key(), 0L);
+
+        checkNotPlanning();
+        IStackKey<?> target = offer.key();
+        if (net != null && StorageTransaction.hasExtractRule(target))
+        {
+            StorageTransaction transaction = new StorageTransaction(this, null);
+            long taken;
+            try
+            {
+                taken = transaction.extract(target, fits);
+            }
+            catch (StorageTransaction.RuleFailed failed)
+            {
+                return new KeyAmount(target, 0L);
+            }
+            if (taken <= 0L)
+                return new KeyAmount(target, 0L);
+            return transaction.deliver(new KeyAmount(target, taken), place, Runnable::run);
+        }
+
+        long[] moved = {0L};
+        changeTogether(() -> {
+            KeyAmount taken = extractDirectly(target, fits, false);
+            if (taken.isEmpty())
+                return;
+            long left = Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
+            if (left > 0L)
+                putBack(target, left);
+            moved[0] = taken.amount() - left;
+        });
+        return new KeyAmount(target, moved[0]);
     }
 
     /**
@@ -312,8 +335,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         finally
         {
             heldNotices = null;
+            notices.forEach(Runnable::run);
         }
-        notices.forEach(Runnable::run);
     }
 
     @Override
