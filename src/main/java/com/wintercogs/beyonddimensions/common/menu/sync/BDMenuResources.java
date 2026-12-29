@@ -102,6 +102,8 @@ public final class BDMenuResources implements AutoCloseable
     private final Map<IStackKey<?>, Handle> handles = new HashMap<>();
     private final Map<Long, Handle> handlesById = new HashMap<>();
     private final Set<Long> retiredHandles = new HashSet<>();
+    // A click or recipe request may already be in flight when the last unit leaves storage.
+    private final LinkedHashMap<Long, IStackKey<?>> recentHandles = new LinkedHashMap<>();
     private final Map<Integer, Set<IStackKey<?>>> trackedKeys = new HashMap<>();
     private final Set<Integer> fullGroups = new HashSet<>();
     private final Map<Integer, Set<IStackKey<?>>> dirtyKeys = new HashMap<>();
@@ -248,7 +250,7 @@ public final class BDMenuResources implements AutoCloseable
             return definition == null ? null : definition.key();
         }
         Handle handle = handlesById.get(id);
-        return handle == null ? null : handle.key;
+        return handle == null ? recentHandles.get(id) : handle.key;
     }
 
     /**
@@ -342,6 +344,9 @@ public final class BDMenuResources implements AutoCloseable
             {
                 handles.remove(handle.key);
                 handlesById.remove(id);
+                recentHandles.put(id, handle.key);
+                if (recentHandles.size() > 1024)
+                    recentHandles.pollFirstEntry();
                 catalog = catalog.without(id);
             }
         }
@@ -514,6 +519,7 @@ public final class BDMenuResources implements AutoCloseable
         orderedSlots.clear();
         handles.clear();
         handlesById.clear();
+        recentHandles.clear();
         retiredHandles.clear();
         trackedKeys.clear();
         fullGroups.clear();
