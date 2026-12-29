@@ -39,7 +39,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
 ### A terminal for large collections
 
 - Press <kbd>Y</kbd> anywhere to open your network.
-- Search by name or pinyin, or by mod `@`, tag `#`, tooltip `$`, resource ID `*`, resource type `~`, durability `%<50`
+- Search by name or pinyin, or by mod `@`, tag `#`, tooltip `$` excluding the stored amount, resource ID `*`, resource type `~`, durability `%<50`
   and extra data `&`. Leave things out with `-` and allow alternatives with `|`.
 - Make your own category tabs with icons, search rules and hand-picked resources.
 - Sort by name, amount, mod, creative tab, stack size, first stored or last changed.
@@ -127,7 +127,7 @@ and named in the log, and trying again needs that backup. The [changelog](docs/C
 
 ## Installation
 
-This port is not on CurseForge. Download `beyonddimensions-26.4.1-neoforge-0.9.1.2.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-neoforge-0.9.1.3.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4, the library its screens are built with;
 - Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
@@ -172,7 +172,7 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1.2`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1.3`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
 
 ## Contributing
