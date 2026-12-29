@@ -108,7 +108,9 @@ public class AutoRefillResultSlot extends ResultSlot
                     }
                     // Then storage, the player inventory, or the ground
                     if (remainderCount > 0)
-                        CraftingWidget.returnStack(this.player, crafting.storage(), remainderKey.copyStackWithCount(remainderCount), true);
+                        remainderCount = (int) crafting.storage().insert(remainderKey, remainderCount, false).amount();
+                    if (remainderCount > 0)
+                        CraftingWidget.giveTo(this.player, remainderKey.copyStackWithCount(remainderCount));
                 }
             }
         }

@@ -53,7 +53,7 @@ public abstract class SavedDataStorageMixin
             BeyondDimensions.LOGGER.error("Could not save data to {}, the next save tries again", file, exception);
             // Minecraft already counts the data as saved. This runs on another thread, so mark it as changed again on the server thread.
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-            if (server != null)
+            if (server != null && !server.isStopped())
                 server.execute(() -> cache.getOrDefault(type, Optional.empty()).ifPresent(SavedData::setDirty));
         }
         ci.cancel();
