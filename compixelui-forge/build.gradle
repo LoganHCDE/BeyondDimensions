@@ -1,0 +1,89 @@
+// CompixelUI 0.3.4 的非官方 Forge 26.4 移植。与加载器无关的类取自官方的 NeoForge 26.4 发布包，这里只编译 dev.compixel.forge
+plugins {
+    id 'java-library'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.10'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+group = 'dev.compixel'; version = '0.3.4'; base.archivesName = 'compixel-forge-26.4'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+kotlin.jvmToolchain(25)
+minecraft { accessTransformers = files('src/main/resources/META-INF/accesstransformer.cfg') }
+repositories { minecraft.mavenizer(it); maven fg.forgeMaven; maven fg.minecraftLibsMaven; mavenCentral(); google()
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.wintercogs.com/releases' } }
+        filter { includeGroup 'dev.compixel' }
+    }
+}
+configurations {
+    nested { transitive = false }
+    official { transitive = false }
+    runtimeLibrary { transitive = false }
+    api.extendsFrom runtimeLibrary
+}
+// 去掉官方包里 NeoForge 专用的部分，剩下的与加载器无关
+def sharedJar = tasks.register('sharedJar', Jar) {
+    archiveBaseName = 'compixel-shared'; destinationDirectory = layout.buildDirectory.dir('shared')
+    from({ zipTree(configurations.official.singleFile) }) {
+        exclude 'dev/compixel/forge/**', 'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg', 'compixel.mixins.json', 'compixel-logo.png', 'assets/compixel/lang/**'
+    }
+    includeEmptyDirs = false
+}
+// Forge 自带 jspecify，再内嵌一份会让同名模块冲突而无法启动
+def forgeRuntime = tasks.register('forgeRuntime', Jar) {
+    archiveFileName = 'compixel-runtime-1.4.0.jar'; destinationDirectory = layout.buildDirectory.dir('runtime')
+    from({ zipTree(configurations.runtimeLibrary.singleFile) }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/jarjar/org.jspecify*', 'META-INF/jarjar/metadata.json'
+    }
+    def list = layout.buildDirectory.file('jarjar/runtime/metadata.json').get().asFile
+    doFirst {
+        def source = zipTree(configurations.runtimeLibrary.singleFile).matching { include 'META-INF/jarjar/metadata.json' }.singleFile
+        def jars = new groovy.json.JsonSlurper().parse(source).jars.findAll { it.identifier.group != 'org.jspecify' }
+        list.parentFile.mkdirs(); list.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: jars]))
+    }
+    from(list) { into 'META-INF/jarjar' }
+    manifest.attributes 'FMLModType': 'LIBRARY', 'Automatic-Module-Name': 'dev.compixel.runtime', 'Multi-Release': 'true'
+}
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.4.1-68.0.2')
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
+    compileOnly 'org.spongepowered:mixin:0.8.7'
+    official "dev.compixel:compixel-neoforge-26.4:$version"
+    runtimeLibrary 'dev.compixel:compixel-runtime:1.4.0'
+    api files(sharedJar)
+    testImplementation 'org.jetbrains.kotlin:kotlin-test:2.4.10', 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.13.4'
+    nested 'org.jetbrains.kotlin:kotlin-stdlib:2.4.10', 'org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2', 'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2', 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+// Forge 把没有 FMLModType 的内嵌包放进 GAME 层，那里的类对 PLUGIN 层的 Compose 不可见；改写清单使 Kotlin 与它同层
+def nestedLibraries = tasks.register('nestedLibraries') {
+    def out = layout.buildDirectory.dir('nested'); outputs.dir out; inputs.files configurations.nested
+    doLast {
+        out.get().asFile.mkdirs()
+        configurations.nested.files.each { f ->
+            new java.util.jar.JarFile(f).withCloseable { source ->
+                def manifest = source.manifest ?: new java.util.jar.Manifest()
+                manifest.mainAttributes.putValue('Manifest-Version', '1.0'); manifest.mainAttributes.putValue('FMLModType', 'LIBRARY')
+                new java.util.jar.JarOutputStream(out.get().file(f.name).asFile.newOutputStream(), manifest).withCloseable { target ->
+                    source.entries().findAll { it.name != 'META-INF/MANIFEST.MF' && !it.directory }.each { e -> target.putNextEntry(new java.util.zip.ZipEntry(e.name)); target << source.getInputStream(e); target.closeEntry() }
+                }
+            }
+        }
+    }
+}
+tasks.named('jar', Jar) {
+    from zipTree(sharedJar.flatMap { it.archiveFile })
+    from('LICENSE') { into 'META-INF/compixel' }
+    into('META-INF/jarjar') { from nestedLibraries, forgeRuntime }
+    manifest.attributes 'MixinConfigs': 'compixel.mixins.json', 'Specification-Title': 'compixel', 'Implementation-Version': version
+    def entries = ['org.jetbrains.kotlin:kotlin-stdlib:2.4.10', 'org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2', 'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3', 'dev.compixel:compixel-runtime:1.4.0'].collect {
+        def (g, a, v) = it.split(':')
+        [identifier: [group: g, artifact: a], version: [range: "[$v,)", artifactVersion: v], path: "META-INF/jarjar/$a-${v}.jar", isObfuscated: false] }
+    def meta = layout.buildDirectory.file('jarjar/metadata.json').get().asFile
+    doFirst { meta.parentFile.mkdirs(); meta.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: entries])) }
+    from(meta) { into 'META-INF/jarjar' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+tasks.named('test', Test) { useJUnitPlatform() }

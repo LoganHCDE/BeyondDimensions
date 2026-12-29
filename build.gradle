@@ -49,8 +49,7 @@ repositories {
         forRepository {
             maven {
                 name = 'CompixelUI'
-                // 本地开发可以用 -Pcompixel_repository=<Maven 目录> 覆盖
-                url = uri(providers.gradleProperty('compixel_repository').orElse('https://maven.wintercogs.com/releases').get())
+                url = 'https://maven.wintercogs.com/releases'
             }
         }
         filter { includeGroup 'dev.compixel' }
@@ -188,4 +187,9 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+
+// 一并构建并测试附带的 CompixelUI，成品在 compixelui-forge/build/libs
+tasks.named('build') {
+    dependsOn gradle.includedBuild('compixelui-forge').task(':build')
 }
