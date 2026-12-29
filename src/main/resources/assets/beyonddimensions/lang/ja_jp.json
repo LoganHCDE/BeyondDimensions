@@ -120,6 +120,7 @@
   "msg.beyonddimensions.item_need_bound": "使用する前にアイテムをバインドする必要があります",
   "msg.beyonddimensions.error_item_net": "このアイテムにバインドされたネットワークは利用できません",
   "msg.beyonddimensions.cant_merge_net": "対象ネットワークをマージできません。他のネットワークをマージするには、ネットワークの所有者である必要があります",
+  "msg.beyonddimensions.merge_too_large": "ネットワークをマージできません。合計すると、1つのネットワークに保存できる量を超える資源があります",
   "msg.beyonddimensions.no_right_to_bound_item": "このアイテムのネットワークバインドを変更する権限がありません",
   "msg.beyonddimensions.no_right_to_bound_block": "このブロックのネットワークバインドを変更する権限がありません",
   "msg.beyonddimensions.cant_delete_net": "ネットワークを削除できません。所有者のみが実行可能です",

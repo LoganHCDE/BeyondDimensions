@@ -841,7 +841,13 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     // Experience the network had no room for waits here until it has
     private boolean hasExperienceToSend()
     {
-        return receiveMode() == ReceiveMode.OPEN && Math.round(storedExperience * XpExchangeItem.getConversionRate()) > 0L && getNet() != null;
+        return receiveMode() == ReceiveMode.OPEN && storedExperienceFluid() > 0L && getNet() != null;
+    }
+
+    // Whole millibuckets of the stored experience. The rest waits for the next items; the margin covers rounding errors of recipe values such as 0.7.
+    private long storedExperienceFluid()
+    {
+        return (long) Math.floor(storedExperience * XpExchangeItem.getConversionRate() + 1.0E-3D);
     }
 
     private void transferStoredExperienceToNetwork(UnifiedStorage storage)
@@ -851,10 +857,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         int conversionRate = XpExchangeItem.getConversionRate();
         if (conversionRate <= 0) return;
 
-        double exactFluidAmount = storedExperience * conversionRate;
-        long fluidAmount = exactFluidAmount >= Long.MAX_VALUE
-                ? Long.MAX_VALUE
-                : Math.round(exactFluidAmount);
+        long fluidAmount = storedExperienceFluid();
         if (fluidAmount <= 0L) return;
 
         FluidStackKey xpFluidKey = new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
@@ -970,8 +973,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     @Override
     protected void saveAdditional(@NotNull ValueOutput output)
     {
-        // An input swapped since the last tick must not be saved with the progress of the old one
-        restartChangedLanes();
         super.saveAdditional(output);
         output.store("input_filter_slots", CompoundTag.CODEC, this.inputFilterSlots.serializeNBT(lookupProvider()));
         output.store("fuel_filter_slots", CompoundTag.CODEC, this.fuelFilterSlots.serializeNBT(lookupProvider()));
@@ -981,7 +982,15 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         output.store("fuel_return_slots", CompoundTag.CODEC, this.fuelReturnSlots.serializeNBT(lookupProvider()));
         output.putIntArray("lit_time", toIntArray(litTime));
         output.putIntArray("lit_duration", toIntArray(litDuration));
-        output.putIntArray("cook_time", toIntArray(cookTime));
+        // An input swapped since the last tick must not be saved with the progress of the old one. Leave the running timers alone: a transaction may still put the old one back.
+        int[] progress = toIntArray(cookTime);
+        for (int slot = 0; slot < capacity; slot++)
+        {
+            IStackKey<?> key = inputStorageSlots.getStackBySlot(slot).key();
+            if (!key.isEmpty() && !key.equals(cookingItems.get(slot)))
+                progress[slot] = 0;
+        }
+        output.putIntArray("cook_time", progress);
         output.putIntArray("cook_time_total", toIntArray(cookTimeTotal));
         output.store("fuel_speed", Codec.FLOAT.listOf(), fuelSpeed);
         output.putDouble("stored_experience", this.storedExperience);

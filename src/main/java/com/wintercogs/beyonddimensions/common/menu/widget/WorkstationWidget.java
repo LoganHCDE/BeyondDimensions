@@ -191,10 +191,16 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
             remaining = CraftingWidget.extractFromInventory(player.getInventory(), template, remaining);
             if (remaining > 0)
                 remaining = CraftingWidget.extractFromStorage(storage, key, remaining);
-            if (need > remaining)
+            if (need <= remaining)
+                continue;
+            // A storage rule may have closed the screen or filled the slot in the meantime
+            if (player.containerMenu == menu && slot.getItem().isEmpty())
                 slot.set(key.copyStackWithCount(need - remaining));
+            else
+                previous.add(key.copyStackWithCount(need - remaining));
         }
-        filled(recipe);
+        if (player.containerMenu == menu)
+            filled(recipe);
         returnStacks(previous, PlayerWorkbenches.of(player).returnToStorage());
         return true;
     }

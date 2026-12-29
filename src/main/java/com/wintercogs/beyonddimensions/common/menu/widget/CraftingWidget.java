@@ -266,7 +266,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
 
     private List<ItemStack> takeGrid()
     {
-        List<ItemStack> taken = craftSlots.getItems().stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
+        List<ItemStack> taken = new ArrayList<>(craftSlots.getItems().stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList());
         craftSlots.clearContent();
         resultSlots.clearContent();
         return taken;
@@ -402,7 +402,12 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
 
             int got = need - remaining;
-            if (got > 0) craftSlots.setItem(i, itemStackKey.copyStackWithCount(got));
+            if (got <= 0) continue;
+            // A storage rule may have closed the screen or filled the slot in the meantime
+            if (player.containerMenu == menu && craftSlots.getItem(i).isEmpty())
+                craftSlots.setItem(i, itemStackKey.copyStackWithCount(got));
+            else
+                previous.add(itemStackKey.copyStackWithCount(got));
         }
     }
 
@@ -468,7 +473,10 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         {
             ItemStack matterBall = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
             matterBall.set(BDDataComponents.ISTACK_SLOTS.get(), packedContents);
-            craftSlots.setItem(0, matterBall);
+            if (player.containerMenu == menu && craftSlots.getItem(0).isEmpty())
+                craftSlots.setItem(0, matterBall);
+            else
+                previous.add(matterBall);
         }
     }
 

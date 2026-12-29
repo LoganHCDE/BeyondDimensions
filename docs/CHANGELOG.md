@@ -11,17 +11,23 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 - A failed bucket fill no longer costs energy, and an item drop that another mod cancels goes back into the network without a new deposit fee.
 - Breaking a Network Interface or Network Furnace from a storage rule while it exchanges items or experience no longer loses or duplicates them.
 - The Network Restocker no longer overwrites items that a storage rule puts into the slot it is filling, and it stores exactly what it takes out of a slot.
+- A storage rule that charges a fee per item no longer takes the fee for items that did not reach their place in the inventory.
+- Automatic refill of the crafting grid and the stonecutter pays for every ingredient, also when a storage rule closes the screen during the craft, and filling a recipe no longer overwrites items that a rule placed in the grid.
 - A Compressed Matter Orb that is moved out of the hand while the network accepts its contents no longer keeps them.
 - Buckets are not filled with fluids that have extra components, such as a custom name, because a bucket cannot hold them.
 - Lowering the slot capacity of the Network Interface in the config no longer deletes the items in the removed slots. They drop when the block is broken and come back when the capacity is raised.
+- Merging two networks is refused when together they would hold more of a resource than one network can store. The excess used to be deleted. A listener can no longer take items from both networks during the merge.
 - A deleted network refuses items even when a discard rule matches them.
 - Crafting recipes that return several items keep all of them.
 - Filling a recipe with a full inventory and a full network uses the ingredients already in the grid instead of dropping them.
 - Error Data items stack to 99, so an unreadable stack keeps its whole count.
 - The XP rod moves whole points and exact amounts. It lost part of a point when the network was almost full, and it created or destroyed points at very high levels.
+- The XP rod no longer loses points when a storage rule limits the amount, and no longer stores them twice when a rule triggers the rod again.
+- Network furnaces no longer create experience from recipes that give a fraction of a point.
 - The XP rod no longer stores experience that another mod kept with the player.
 - Ctrl + Q on a crafting or stonecutting result drops at most one stack instead of using up everything in the network.
 - The Network Hopper and the Network Magnet drop kelp and seagrass when they take the water, leave blocks with built-in fluid alone, and no longer pick up the display item of `/give`.
+- A magnet and a hopper can no longer collect the same dropped items twice, and items that a rule refuses at the last moment stay on the ground.
 
 ### Access
 
@@ -39,6 +45,9 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 - The Network Interface no longer moves items in and out again when fuzzy matching is on.
 - An empty furnace still delivers experience that the network had no room for.
 - Conversion rules that feed another rule accept every full unit.
+- A chain of conversion rules with a storage limit stores everything that fits, and checking it no longer takes minutes for large amounts.
+- The Network Hopper stops when it is broken or bound to another network while it collects. This stopped the server.
+- Worn devices no longer work for a dead player. The Network Restocker filled the inventory of a player waiting to respawn, and those items were lost.
 - Sides set to input or output stay on the correct side when a structure is placed mirrored.
 - The virtual anvil no longer damages a real anvil at the place where the screen was opened.
 - The Network Restocker puts one item in an armor slot, leaves armor with Curse of Binding on, and keeps topping up a stack that it chose by fuzzy matching.

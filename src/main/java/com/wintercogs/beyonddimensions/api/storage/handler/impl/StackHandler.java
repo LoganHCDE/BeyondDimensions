@@ -655,10 +655,14 @@ public class StackHandler implements IStackHandler
     /**
      * Resources in saved slots beyond the current size, to hand out when the machine is removed
      */
-    public List<KeyAmount> hiddenStacks(HolderGetter.Provider provider)
+    public List<KeyAmount> takeHiddenStacks(HolderGetter.Provider provider)
     {
         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, provider);
-        return hiddenSlots.stream().flatMap(entry -> KeyAmount.CODEC.parse(ops, entry).result().stream()).filter(stack -> !stack.isEmpty()).toList();
+        List<KeyAmount> taken = new ArrayList<>();
+        // An entry that cannot be read stays, because a mod may be missing
+        hiddenSlots.removeIf(entry -> KeyAmount.CODEC.parse(ops, entry).result().map(taken::add).orElse(false));
+        taken.removeIf(KeyAmount::isEmpty);
+        return taken;
     }
 
     /**

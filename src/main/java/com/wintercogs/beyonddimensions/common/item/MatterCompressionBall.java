@@ -161,7 +161,8 @@ public class MatterCompressionBall extends Item
             }
         }
 
-        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+        // Name the stack now in the hand, or the game clears the hand because the orb it held before is gone.
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER.heldItemTransformedTo(player.getItemInHand(usedHand));
     }
 
     private static long transferItemToInventory(Player player, ItemStackKey key, long amount)

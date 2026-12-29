@@ -41,6 +41,11 @@ public class NetGifter extends NetedItem
                     // Only the network owner can merge another player's network.
                     if (playerNet != null && playerNet.getId() != itemNet.getId() && playerNet.isOwner(player))
                     {
+                        if (!playerNet.canMerge(itemNet))
+                        {
+                            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.merge_too_large"));
+                            return InteractionResult.SUCCESS;
+                        }
                         int id = itemNet.getId();
                         playerNet.mergeOtherNet(itemNet);
                         itemstack.consume(1, player);
