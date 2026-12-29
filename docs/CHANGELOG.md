@@ -20,6 +20,7 @@
 
 ### Access
 
+- An item with thousands of nested bundles in a filter slot is refused and can no longer stop the server.
 - The controller, generator, connectors and terminals now explain when a network is missing, gone or already set.
 - Binding without a network now tells you to create or join one first.
 - The Network Controller clears the selection when a member disappears, so clicking Remove twice cannot make you leave.
