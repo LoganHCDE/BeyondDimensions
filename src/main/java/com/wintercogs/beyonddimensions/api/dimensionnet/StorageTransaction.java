@@ -101,6 +101,8 @@ final class StorageTransaction
     private final List<Undo> journal = new ArrayList<>();
     private final List<Effect> effects = new ArrayList<>();
     private int slotsInUse;
+    // After a failed attempt, the units for which the change that fell short would have been complete
+    private long supportedUnits;
 
     /**
      * @param admits accepts only portions whose final added resources all satisfy this predicate; null means unrestricted
@@ -217,6 +219,7 @@ final class StorageTransaction
      */
     private boolean applyUnits(StoragePlan plan, Request request, long k, Path path)
     {
+        supportedUnits = 0L;
         long amount = k * plan.unit();
         // This rule alone decides the requested resource, which is stored or deducted directly; planned changes go through rules again
         if (plan instanceof InsertPlan insertPlan)
@@ -241,7 +244,10 @@ final class StorageTransaction
             }
             long done = change.add() ? insert(change.key(), total, path) : extract(change.key(), total, path);
             if (done < total)
+            {
+                supportedUnits = done / change.amount();
                 return false;
+            }
         }
         return true;
     }
@@ -259,6 +265,17 @@ final class StorageTransaction
             return units;
         rollback(mark, effectMark);
         long fits = 0L, fails = units;
+        // A rule further down may take only whole multiples, so more units can fit than fewer. Try what it took before searching.
+        while (fits == 0L && supportedUnits > 0L && supportedUnits < fails)
+        {
+            long supported = supportedUnits;
+            boolean ok = apply.test(supported);
+            rollback(mark, effectMark);
+            if (ok)
+                fits = supported;
+            else
+                fails = supported;
+        }
         while (fails - fits > 1L)
         {
             long middle = fits + (fails - fits) / 2;
@@ -343,20 +360,22 @@ final class StorageTransaction
      */
     void commit(Consumer<Runnable> effectRunner)
     {
-        // Deduct before adding so the type limit cannot fill up midway
-        for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
-        {
-            long amount = -change.getValue();
-            if (amount > 0L && storage.removeWithoutRules(change.getKey(), amount) != amount)
-                LOGGER.error("Storage changed during a transaction; could not remove {} {}", amount, change.getKey());
-        }
-        for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
-        {
-            long amount = change.getValue();
-            // If a listener inserts other resources before this batch finishes, still write the rest to avoid loss
-            if (amount > 0L)
-                storage.putBack(change.getKey(), amount);
-        }
+        // Write everything before notifying listeners. Deduct before adding so the type limit cannot fill up midway.
+        storage.changeTogether(() -> {
+            for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
+            {
+                long amount = -change.getValue();
+                if (amount > 0L && storage.removeWithoutRules(change.getKey(), amount) != amount)
+                    LOGGER.error("Storage changed during a transaction; could not remove {} {}", amount, change.getKey());
+            }
+            for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
+            {
+                long amount = change.getValue();
+                // If a listener inserts other resources before this batch finishes, still write the rest to avoid loss
+                if (amount > 0L)
+                    storage.putBack(change.getKey(), amount);
+            }
+        });
         changes.clear();
         journal.clear();
         List<Effect> pending = List.copyOf(effects);

@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.ToLongBiFunction;
 
 // XP Rod
 public class XpExchangeItem extends NetedItem
@@ -56,7 +57,7 @@ public class XpExchangeItem extends NetedItem
         XpExchangeSettings.ensureComponents(stack);
         if (xpFluids.isEmpty())
             xpFluids = getExperienceFluids(level);
-        if (entity instanceof Player player && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false))
+        if (entity instanceof Player player && !player.isSpectator() && !level.isClientSide() && stack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false))
             keepXpLevel(stack, player, level);
     }
 
@@ -103,6 +104,24 @@ public class XpExchangeItem extends NetedItem
         return (int) Math.min(gainedXp, extracted.amount() / conversionRate);
     }
 
+    /**
+     * Store XP as fluid in whole points. A point that fits only in part stays with the player.
+     *
+     * @param insert inserts this much XP fluid, simulated or not, and returns what did not fit
+     * @return the points stored, to be taken from the player
+     */
+    public static int storeExperience(ToLongBiFunction<Long, Boolean> insert, int xp)
+    {
+        if (xp <= 0)
+            return 0;
+        long rate = getConversionRate();
+        long points = (xp * rate - insert.applyAsLong(xp * rate, true)) / rate;
+        // Rules may accept only fixed multiples, so check again after rounding
+        if (points <= 0 || insert.applyAsLong(points * rate, true) > 0)
+            return 0;
+        return (int) (points - insert.applyAsLong(points * rate, false) / rate);
+    }
+
     private static KeyAmount extract(IStackHandler storage, FluidStackKey key, int slot, long amount, boolean simulate)
     {
         return slot >= 0 ? storage.extract(slot, amount, simulate) : storage.extract(key, amount, simulate, false);
@@ -137,44 +156,25 @@ public class XpExchangeItem extends NetedItem
         DimensionsNet net = NetedItem.getNet(stack);
         if (net == null) return;
 
-        final int conversionRate = XpExchangeItem.getConversionRate();
-        final double currentLevel = XpUtil.levelAsDouble(player);
         final int targetLevel = getXpLevelPerAction(stack);
         final UnifiedStorage storage = net.getUnifiedStorage();
 
         // Experience fluid candidates: own XP fluid first, then all other fluids tagged C_EXPERIENCE.
         final Fluid canonicalXp = BDFluids.XP_FLUID.source().get();
 
-        if (currentLevel > targetLevel)
+        long needRemoveXp = XpUtil.xpAbove(player, targetLevel);
+        long needAddXp = XpUtil.xpBelow(player, targetLevel);
+        if (needRemoveXp > 0)
         {
             // Store excess XP as XP fluid.
-            long needRemoveXp = XpUtil.xpExcessAbove(currentLevel, targetLevel);
-            int toRemoveXp = BDMath.clampLongToInt(needRemoveXp);
-
-            long toInsertUnits = (long) toRemoveXp * conversionRate;
-            KeyAmount remaining = storage.insert(
-                    new FluidStackKey(new FluidStack(canonicalXp, 1)),
-                    toInsertUnits,
-                    false
-            );
-
-            if (!remaining.isEmpty())
-            {
-                // Convert any remainder back to XP and do not deduct it from the player.
-                int overflowXp = BDMath.clampLongToInt(remaining.amount() / conversionRate);
-                toRemoveXp -= overflowXp;
-            }
-
-            if (toRemoveXp != 0)
-            {
-                player.giveExperiencePoints(-toRemoveXp);
-            }
-
+            FluidStackKey xpFluid = new FluidStackKey(new FluidStack(canonicalXp, 1));
+            int stored = storeExperience((amount, simulate) -> storage.insert(xpFluid, amount, simulate).amount(), BDMath.clampLongToInt(needRemoveXp));
+            if (stored > 0)
+                XpUtil.changeExperience(player, -stored);
         }
-        else if (currentLevel < targetLevel)
+        else if (needAddXp > 0)
         {
             // Extract from any experience fluid to bring the player as close to the target level as possible.
-            long needAddXp = XpUtil.xpToReachAtLeast(currentLevel, targetLevel);
             int remainingXp = XpUtil.clampXpToGive(player, needAddXp);
             int gainedXpTotal = 0;
 
@@ -190,7 +190,7 @@ public class XpExchangeItem extends NetedItem
 
             if (gainedXpTotal > 0)
             {
-                player.giveExperiencePoints(gainedXpTotal);
+                XpUtil.changeExperience(player, gainedXpTotal);
             }
             // If storage lacks enough experience fluid, bring the player as close as possible and retry later.
         }

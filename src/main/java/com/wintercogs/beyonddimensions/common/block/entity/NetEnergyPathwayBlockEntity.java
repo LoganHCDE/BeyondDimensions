@@ -119,7 +119,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
                 continue;
             BlockPos targetPos = this.getBlockPos().relative(dir);
             BlockEntity neighbor = level.getBlockEntity(targetPos);
-            if (neighbor != null && !(neighbor instanceof NetedBlockEntity))
+            if (!(neighbor instanceof NetedBlockEntity))
             {
                 EnergyStorage otherStorage = EnergyStorage.SIDED.find(level, targetPos, null, neighbor, dir.getOpposite());
                 if (otherStorage != null)

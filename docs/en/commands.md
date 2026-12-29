@@ -17,7 +17,7 @@ These need permission level 2 (operators). Network IDs are the numbers shown aft
 | `/bdtools network deleteNet <netId>` | Deletes a network and everything in it |
 | `/bdtools network deleteNetByPlayer <player>` | Deletes the player's primary network |
 
-On the client, `/bdtools searchCache clear` clears the tooltip text that search keeps.
+On the client, `/bdtoolsclient searchCache clear` clears the tooltip text that search keeps.
 
 ## Server configuration
 

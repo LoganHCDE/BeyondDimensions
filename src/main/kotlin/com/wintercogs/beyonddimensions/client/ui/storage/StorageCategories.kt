@@ -31,28 +31,33 @@ object StorageCategories {
     private val file
         get() = FabricLoader.getInstance().configDir.resolve("beyonddimensions/storage_categories.json")
 
-    private val loaded = HashMap<UUID, List<StorageCategory>>()
+    // Keys refer to the registries of one connection and cannot be compared or saved with those of another
+    private class Loaded(val registries: HolderLookup.Provider?, val categories: List<StorageCategory>)
+
+    private val loaded = HashMap<UUID, Loaded>()
 
     /** Last category tab opened by each player in this game session */
     val selected = HashMap<UUID, Int>()
 
     /** Player category tabs; only one "All" tab if none exist yet */
     fun load(player: UUID, registries: HolderLookup.Provider): List<StorageCategory> =
-        loaded.getOrPut(player) {
+        loaded[player]?.takeIf { it.registries === registries }?.categories ?: run {
             val saved = read()?.getAsJsonObject("players")?.get(player.toString())
             if (saved is JsonArray) saved.mapNotNull { decode(it, registries) }
             else listOf(StorageCategory(I18n.get("ui.beyonddimensions.storage.all")))
-        }
+        }.also { loaded[player] = Loaded(registries, it) }
 
     /** Change a player's categories; call [save] separately to write them to the file. */
     fun update(player: UUID, categories: List<StorageCategory>) {
-        loaded[player] = categories
+        loaded[player] = Loaded(loaded[player]?.registries, categories)
     }
 
     /** Write the player's current categories to the file, leaving other players' sections unchanged. */
     fun save(player: UUID, registries: HolderLookup.Provider) {
-        val categories = loaded[player] ?: return
-        val document = read() ?: JsonObject().apply { addProperty("format", FORMAT) }
+        val categories = loaded[player]?.categories ?: return
+        val saved = read()
+        if (saved == null) keepUnreadable()
+        val document = saved ?: JsonObject().apply { addProperty("format", FORMAT) }
         val players = document.getAsJsonObject("players") ?: JsonObject().also { document.add("players", it) }
         players.add(player.toString(), JsonArray().apply { categories.forEach { add(encode(it, registries)) } })
         try {
@@ -63,6 +68,19 @@ object StorageCategories {
             Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (error: Exception) {
             logger.warn("Cannot save storage categories", error)
+        }
+    }
+
+    // Move a file that cannot be read aside, so that the player can repair it instead of losing every tab in it
+    private fun keepUnreadable() {
+        val path = file
+        if (!Files.exists(path)) return
+        try {
+            val kept = path.resolveSibling("${path.fileName}.broken")
+            Files.move(path, kept, StandardCopyOption.REPLACE_EXISTING)
+            logger.warn("Moved the unreadable storage categories to {}", kept)
+        } catch (error: Exception) {
+            logger.warn("Cannot keep a copy of the unreadable storage categories", error)
         }
     }
 

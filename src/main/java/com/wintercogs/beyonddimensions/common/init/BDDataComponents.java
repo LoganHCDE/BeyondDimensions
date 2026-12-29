@@ -28,6 +28,11 @@ public class BDDataComponents
             "net_id", builder -> builder.persistent(SaveOrigin.BOUND_NET_ID).networkSynchronized(ByteBufCodecs.INT)
     );
 
+    // The player who bound a Network Gifter or a connector; it stops working once that player loses the right to give it out.
+    public static final DataComponentType<java.util.UUID> NET_BINDER = register(
+            "net_binder", builder -> builder.persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC)
+    );
+
     // Store the Unstable Space-Time Fragment countdown.
     public static final DataComponentType<Long> LONG_DATA = register(
             "long_data", builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG)

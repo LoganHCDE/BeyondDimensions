@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -193,7 +194,8 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
     @Override
     public boolean stillValid(@NotNull Player player)
     {
-        return access != null && access.isMenuValid();
+        // An interface in a moving structure is not a block entity and checks this itself
+        return access != null && access.isMenuValid() && (!(access instanceof BlockEntity be) || canReach(player, be));
     }
 
     // Client placeholder when opening an interface in a moving structure; the menu synchronizes settings.

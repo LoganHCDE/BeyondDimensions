@@ -9,18 +9,24 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import dev.compixel.slots.SlotTransferRoutes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiFunction;
 
 /**
  * Widget embedding a vanilla workstation menu: input and result slots come directly from it, and recipes, consumption, XP and sounds follow vanilla.
@@ -76,11 +82,24 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * Vanilla menu position: the server plays sounds at the player's position when opened; the client does not need it
+     * Vanilla menu position: the server plays sounds where the player is; the client does not need it.
+     * The workstation is not a block, and vanilla damages the anvil at this position, so skip real anvils.
      */
     protected static ContainerLevelAccess access(Player player)
     {
-        return player.level().isClientSide() ? ContainerLevelAccess.NULL : ContainerLevelAccess.create(player.level(), player.blockPosition());
+        if (player.level().isClientSide())
+            return ContainerLevelAccess.NULL;
+        return new ContainerLevelAccess()
+        {
+            @Override
+            public <T> Optional<T> evaluate(BiFunction<Level, BlockPos, T> action)
+            {
+                BlockPos pos = player.blockPosition();
+                while (player.level().getBlockState(pos).is(BlockTags.ANVIL))
+                    pos = pos.above();
+                return Optional.ofNullable(action.apply(player.level(), pos));
+            }
+        };
     }
 
     /**
@@ -157,7 +176,8 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
             if (key == null || need == null || need < 0 || need > 0 && !key.isEmpty() && !(key instanceof ItemStackKey))
                 return false;
         }
-        returnInputs(PlayerWorkbenches.of(player).returnToStorage());
+        // Use what is in the inputs before anything else: with a full inventory and network it could only be dropped
+        List<ItemStack> previous = takeInputs();
         for (int i = 0; i < keys.size(); i++)
         {
             if (!(keys.get(i) instanceof ItemStackKey key) || amounts.get(i) <= 0)
@@ -167,13 +187,15 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
             if (!slot.mayPlace(template))
                 continue;
             int need = (int) Math.min(slot.getMaxStackSize(template), amounts.get(i));
-            int remaining = CraftingWidget.extractFromInventory(player.getInventory(), template, need);
+            int remaining = CraftingWidget.extractFromStacks(previous, template, need);
+            remaining = CraftingWidget.extractFromInventory(player.getInventory(), template, remaining);
             if (remaining > 0)
                 remaining = CraftingWidget.extractFromStorage(storage, key, remaining);
             if (need > remaining)
                 slot.set(key.copyStackWithCount(need - remaining));
         }
         filled(recipe);
+        returnStacks(previous, PlayerWorkbenches.of(player).returnToStorage());
         return true;
     }
 
@@ -210,16 +232,30 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     // Return input items to the player: storage first if toStorageFirst, otherwise inventory first
     private void returnInputs(boolean toStorageFirst)
     {
-        if (!(menu.player instanceof ServerPlayer))
-            return;
+        if (menu.player instanceof ServerPlayer)
+            returnStacks(takeInputs(), toStorageFirst);
+    }
+
+    private List<ItemStack> takeInputs()
+    {
+        List<ItemStack> taken = new ArrayList<>();
         for (int i = 0; i < inputs; i++)
         {
             Slot slot = menu.slots.get(inputStart() + i);
-            ItemStack stack = slot.getItem();
-            if (stack.isEmpty())
+            if (slot.getItem().isEmpty())
                 continue;
+            taken.add(slot.getItem().copy());
             slot.set(ItemStack.EMPTY);
-            CraftingWidget.returnStack(menu.player, storage, stack.copy(), toStorageFirst);
+        }
+        return taken;
+    }
+
+    private void returnStacks(List<ItemStack> stacks, boolean toStorageFirst)
+    {
+        for (ItemStack stack : stacks)
+        {
+            if (!stack.isEmpty())
+                CraftingWidget.returnStack(menu.player, storage, stack, toStorageFirst);
         }
     }
 }

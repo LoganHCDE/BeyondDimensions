@@ -794,7 +794,8 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     {
         IStackKey<?> key = before.key();
         long current = storage.getOrDefault(key, 0L);
-        long target = Math.max(0L, current - change);
+        // Something else may have filled the space that a withdrawal left, so stop at the largest amount instead of overflowing
+        long target = change < 0L && current > Long.MAX_VALUE + change ? Long.MAX_VALUE : Math.max(0L, current - change);
         if (target == 0L && (before.slot() < 0 || zeroPolicy == ZeroPolicy.REMOVE_ON_ZERO))
         {
             storage.remove(key);

@@ -1038,12 +1038,17 @@ public class DimensionsNet extends SavedData
     public void mergeOtherNet(DimensionsNet otherNet)
     {
         // Merge players and administrators
+        PlayerNetIndex index = PlayerNetIndex.get(Platform.getCurrentServer());
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(Platform.getCurrentServer()).entrySet())
         {
+            int primary = index.getPrimaryNetId(entry.getKey());
             if (entry.getValue().level() == NetPermissionlevel.Owner || entry.getValue().level() == NetPermissionlevel.Manager)
                 addManager(entry.getKey());
             else if (entry.getValue().level() == NetPermissionlevel.Member)
                 addPlayer(entry.getKey());
+            // Joining switches the primary network. Someone who had chosen a third network keeps it.
+            if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
+                index.setPrimary(entry.getKey(), primary);
         }
         // Merge unified storage as-is, without capacity or type limits
         for (KeyAmount stack : otherNet.getUnifiedStorage().getStorage())

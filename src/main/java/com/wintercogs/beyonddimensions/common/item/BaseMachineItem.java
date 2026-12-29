@@ -13,6 +13,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
@@ -40,7 +41,8 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
 
         checkComponents(stack);
 
-        if (level.isClientSide()) return;
+        // Spectators pick up nothing and change nothing
+        if (level.isClientSide() || entity instanceof Player player && player.isSpectator()) return;
 
         // Also allow triggering every tick when getTicksPerWork is 0.
         if (getTicksPerWork(stack, level, entity, slot) <= 0)

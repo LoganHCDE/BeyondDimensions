@@ -198,10 +198,10 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             crafting = getRecipe(input, player.level()).orElse(null);
         if (crafting != null)
             return crafting.value().getRemainingItems(input);
-        // Leave ingredients unchanged when there is no recipe
+        // Without a recipe, the one item taken from each position goes back
         NonNullList<ItemStack> items = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++)
-            items.set(i, input.getItem(i));
+            items.set(i, input.getItem(i).copyWithCount(1));
         return items;
     }
 
@@ -259,13 +259,17 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     {
         if (!(player instanceof ServerPlayer))
             return;
-        for (ItemStack stack : craftSlots.getItems())
-        {
-            if (!stack.isEmpty())
-                returnStack(player, storage, stack.copy(), toStorageFirst);
-        }
+        // Empty the grid first: returning an item may run a storage rule that closes the menu, which clears the grid again
+        for (ItemStack stack : takeGrid())
+            returnStack(player, storage, stack, toStorageFirst);
+    }
+
+    private List<ItemStack> takeGrid()
+    {
+        List<ItemStack> taken = craftSlots.getItems().stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
         craftSlots.clearContent();
         resultSlots.clearContent();
+        return taken;
     }
 
     /**
@@ -359,13 +363,28 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             return true;
         }
 
-        cleanGrid(PlayerWorkbenches.of(player).returnToStorage());
-
-        if (packed)
+        // Use what is in the grid before anything else: with a full inventory and network it could only be dropped
+        List<ItemStack> previous = takeGrid();
+        try
         {
-            transferRecipeToMatterBall(inputKeys, amount);
-            return true;
+            if (packed)
+                transferRecipeToMatterBall(inputKeys, amount, previous);
+            else
+                fillGrid(inputKeys, amount, previous);
         }
+        finally
+        {
+            for (ItemStack stack : previous)
+            {
+                if (!stack.isEmpty())
+                    returnStack(player, storage, stack, PlayerWorkbenches.of(player).returnToStorage());
+            }
+        }
+        return true;
+    }
+
+    private void fillGrid(List<IStackKey<?>> inputKeys, List<Long> amount, List<ItemStack> previous)
+    {
 
         final int limit = Math.min(craftSlots.getContainerSize(), inputKeys.size());
         for (int i = 0; i < limit; i++)
@@ -378,13 +397,13 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             int need = (int) Math.min(itemStackKey.getVanillaMaxStackSize(), needL);
 
             // Copy stacks only for actual transfers; the number of slots is limited, so overall performance is manageable
-            int remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), need);
+            int remaining = extractFromStacks(previous, itemStackKey.copyStack(), need);
+            remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), remaining);
             if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
 
             int got = need - remaining;
             if (got > 0) craftSlots.setItem(i, itemStackKey.copyStackWithCount(got));
         }
-        return true;
     }
 
     // Oversized compressed matter orbs disconnect their holder and nearby players; do not pack contents whose encoding exceeds the limit
@@ -413,7 +432,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         }
     }
 
-    private void transferRecipeToMatterBall(List<IStackKey<?>> inputKeys, List<Long> amount)
+    private void transferRecipeToMatterBall(List<IStackKey<?>> inputKeys, List<Long> amount, List<ItemStack> previous)
     {
         List<KeyAmount> packedContents = new ArrayList<>();
         for (int i = 0; i < inputKeys.size(); i++)
@@ -425,7 +444,8 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             if (key instanceof ItemStackKey itemStackKey)
             {
                 int need = (int) Math.min(Integer.MAX_VALUE, needL);
-                int remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), need);
+                int remaining = extractFromStacks(previous, itemStackKey.copyStack(), need);
+                remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), remaining);
                 if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
 
                 int extracted = need - remaining;
@@ -450,6 +470,22 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             matterBall.set(BDDataComponents.ISTACK_SLOTS, packedContents);
             craftSlots.setItem(0, matterBall);
         }
+    }
+
+    // Take items from these stacks and return the amount still needed
+    static int extractFromStacks(List<ItemStack> stacks, ItemStack template, int amount)
+    {
+        int remaining = amount;
+        for (ItemStack stack : stacks)
+        {
+            if (remaining > 0 && ItemStack.isSameItemSameComponents(stack, template))
+            {
+                int taken = Math.min(remaining, stack.getCount());
+                stack.shrink(taken);
+                remaining -= taken;
+            }
+        }
+        return remaining;
     }
 
     // Take items from the main inventory slots and return the amount still needed

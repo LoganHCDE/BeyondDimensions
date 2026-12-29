@@ -59,12 +59,14 @@ final class DropletTransfer
             return 0L;
         // Take whole millibuckets, rounded up, for the part that the remainder does not cover
         long needed = Math.ceilDiv(Math.max(0L, wanted - kept), FluidStack.DROPLETS);
+        // Storage rules run while the network changes and may move the same fluid, so hold the remainder meanwhile
+        FluidRemainders.set(net, fluid, 0L);
         long taken = needed > 0L ? c.extract(fluid, needed, false).amount() : 0L;
         long filled = taken == needed ? insert(tank, fluid, wanted, true) : 0L;
         long left = kept + taken * FluidStack.DROPLETS - filled;
         if (left >= FluidStack.DROPLETS)
             giveBack.accept(fluid, left / FluidStack.DROPLETS);
-        FluidRemainders.set(net, fluid, left % FluidStack.DROPLETS);
+        FluidRemainders.set(net, fluid, FluidRemainders.of(net, fluid) + left % FluidStack.DROPLETS);
         return filled;
     }
 
@@ -95,9 +97,10 @@ final class DropletTransfer
                 continue;
             long drained = extract(tank, variant, offered, true);
             long total = kept + drained;
+            // Write the remainder first: storage rules run during the insert and may empty another bottle
+            FluidRemainders.set(net, fluid, total % FluidStack.DROPLETS);
             if (total >= FluidStack.DROPLETS)
                 giveLeftover.accept(fluid, c.insert(fluid, total / FluidStack.DROPLETS, false).amount());
-            FluidRemainders.set(net, fluid, total % FluidStack.DROPLETS);
             return drained;
         }
         return 0L;

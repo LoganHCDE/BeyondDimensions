@@ -199,7 +199,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
     @Override
     public boolean stillValid(@NotNull Player player)
     {
-        return be != null && !be.isRemoved();
+        return canReach(player, be);
     }
 
     long getEnergyStored(UnifiedStorage storage)

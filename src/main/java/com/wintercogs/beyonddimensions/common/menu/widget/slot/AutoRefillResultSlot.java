@@ -106,17 +106,14 @@ public class AutoRefillResultSlot extends ResultSlot
                 // Fill with remaining items, if any
                 if (!recipeRemainder.isEmpty())
                 {
-                    // The remaining item count must equal the number of crafts (perhaps an item can return multiple products, but I have not seen that)
-                    // Currently getRemainingItemsFor has limitations: its count depends on the input amount and cannot be used directly
-                    // Change this if problems arise later
-                    int remainderCount = craftTimes;
+                    int remainderCount = recipeRemainder.getCount();
                     ItemStackKey remainderKey = new ItemStackKey(recipeRemainder);
 
-                    // First put at most one in the slot
-                    if (slotStack.isEmpty() && remainderCount > 0)
+                    // As in vanilla, an empty slot takes the whole stack
+                    if (slotStack.isEmpty())
                     {
-                        this.craftSlots.setItem(slotIndex, remainderKey.copyStackWithCount(1));
-                        remainderCount--;
+                        this.craftSlots.setItem(slotIndex, recipeRemainder.copy());
+                        remainderCount = 0;
                     }
                     // Continue filling storage
                     if (remainderCount > 0)

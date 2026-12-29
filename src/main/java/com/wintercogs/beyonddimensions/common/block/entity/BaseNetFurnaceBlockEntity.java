@@ -273,7 +273,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         @Override
         public void onChange()
         {
-            restartChangedLanes();
             if (level != null && !level.isClientSide())
                 level.blockEntityChanged(worldPosition);
         }
@@ -411,6 +410,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     public boolean shouldWork()
     {
         if (level == null) return false;
+        restartChangedLanes();
 
         // Always decrement fuel duration first, whether working or not. Timers change only while burning, so save the chunk; slots and settings mark their own changes.
         if (litTime.stream().anyMatch(t -> t > 0))
@@ -418,13 +418,21 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             litTime.replaceAll(i -> Math.max(0, i - 1));
             level.blockEntityChanged(worldPosition);
         }
-        // Update the block state.
-        setLit(!litTime.stream().allMatch(t -> t <= 0));
-
         // If the input and flag slots are empty, there is no intent to work.
         // Include output and fuelreturn so the eject and storage settings work correctly.
-        return super.shouldWork() &&
-                (!inputStorageSlots.isEmpty() || !inputFilterSlots.isEmpty() || !outputStorageSlots.isEmpty() || !fuelReturnSlots.isEmpty() || !fuelStorageSlots.isEmpty() || !fuelFilterSlots.isEmpty());
+        boolean works = super.shouldWork() &&
+                (!inputStorageSlots.isEmpty() || !inputFilterSlots.isEmpty() || !outputStorageSlots.isEmpty() || !fuelReturnSlots.isEmpty() || !fuelStorageSlots.isEmpty() || !fuelFilterSlots.isEmpty()
+                        || hasExperienceToSend());
+        // A working furnace updates the block state after refueling, so that it does not go out for a tick in between.
+        if (!works)
+            updateLit();
+        return works;
+    }
+
+    private void updateLit()
+    {
+        if (!isRemoved())
+            setLit(litTime.stream().anyMatch(t -> t > 0));
     }
 
     @Override
@@ -448,8 +456,9 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
                     int slot = inputSlot;
                     storage.extractInto(filterItem, filterItem.getVanillaMaxStackSize(), false,
-                            offer -> offer.amount() - inputStorageSlots.insert(slot, offer.key(), offer.amount(), true).amount(),
-                            taken -> inputStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
+                            offer -> isRemoved() ? 0L : offer.amount() - inputStorageSlots.insert(slot, offer.key(), offer.amount(), true).amount(),
+                            // A storage rule may break the machine while the network hands out the resource; it then goes back to the network.
+                            taken -> isRemoved() ? taken.amount() : inputStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
                 }
             }
             // 2. If automatic sorting is enabled, perform a quick sort every tick.
@@ -550,8 +559,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
                     int slot = fuelSlot;
                     storage.extractInto(filterStack.key(), filterStack.key().getVanillaMaxStackSize(), false,
-                            offer -> offer.amount() - fuelStorageSlots.insert(slot, offer.key(), offer.amount(), true).amount(),
-                            taken -> fuelStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
+                            offer -> isRemoved() ? 0L : offer.amount() - fuelStorageSlots.insert(slot, offer.key(), offer.amount(), true).amount(),
+                            taken -> isRemoved() ? taken.amount() : fuelStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
                 }
             }
         }
@@ -623,6 +632,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 }
             }
         }
+        updateLit();
     }
 
     /**
@@ -661,6 +671,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     // Restart smelting when the item changes, as in a vanilla furnace, including changes while unlit or stopped.
+    // Checked once per tick: a transaction may put an item in only to try and take it out again.
     private void restartChangedLanes()
     {
         for (int slot = 0; slot < capacity; slot++)
@@ -684,6 +695,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     {
         super.workContent();
         if (!(level instanceof ServerLevel serverLevel)) return;
+        // Automatic sorting and the network may have changed the inputs since the tick began
+        restartChangedLanes();
 
         // Start smelting.
         for (int inputSlot = 0; inputSlot < capacity; inputSlot++)
@@ -749,7 +762,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 if (!MachineSides.mode(this, dir).allowsOutput()) continue;
                 BlockPos targetPos = this.getBlockPos().relative(dir);
                 BlockEntity neighbor = level.getBlockEntity(targetPos);
-                if (neighbor == null || neighbor instanceof NetedBlockEntity) continue;
+                if (neighbor instanceof NetedBlockEntity) continue; // Composters have no block entity
 
                 Storage<ItemVariant> otherStorage = ItemStorage.SIDED.find(level, targetPos, null, neighbor, dir.getOpposite());
                 if (otherStorage != null) neighbors.add(otherStorage);
@@ -785,7 +798,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     // Store matching stacks in the network, leaving any excess in its original slot.
-    private static void moveToNetwork(StackHandler slots, UnifiedStorage storage, Predicate<IStackKey<?>> filter)
+    private void moveToNetwork(StackHandler slots, UnifiedStorage storage, Predicate<IStackKey<?>> filter)
     {
         for (int slot = 0; slot < slots.getSlots(); slot++)
         {
@@ -795,8 +808,14 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             KeyAmount extracted = slots.extract(slot, stack.amount(), false);
             KeyAmount remaining = storage.insert(extracted.key(), extracted.amount(), false);
             if (!remaining.isEmpty())
-                storage.putBack(remaining.key(), slots.insert(slot, remaining.key(), remaining.amount(), false).amount());
+                storage.putBack(remaining.key(), isRemoved() ? remaining.amount() : slots.insert(slot, remaining.key(), remaining.amount(), false).amount());
         }
+    }
+
+    // Experience the network had no room for waits here until it has
+    private boolean hasExperienceToSend()
+    {
+        return receiveMode() == ReceiveMode.OPEN && Math.round(storedExperience * XpExchangeItem.getConversionRate()) > 0L && getNet() != null;
     }
 
     private void transferStoredExperienceToNetwork(UnifiedStorage storage)
@@ -813,11 +832,16 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         if (fluidAmount <= 0L) return;
 
         FluidStackKey xpFluidKey = new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
-        KeyAmount remaining = storage.insert(xpFluidKey, fluidAmount, false);
-        long insertedFluid = Math.max(0L, fluidAmount - Math.max(0L, remaining.amount()));
-        if (insertedFluid <= 0L) return;
+        fluidAmount -= storage.insert(xpFluidKey, fluidAmount, true).amount();
+        if (fluidAmount <= 0L) return;
 
-        storedExperience = Math.max(0.0D, storedExperience - insertedFluid / (double) conversionRate);
+        // Take the experience out first, as a storage rule may break the machine while the network accepts it.
+        storedExperience = Math.max(0.0D, storedExperience - fluidAmount / (double) conversionRate);
+        long left = storage.insert(xpFluidKey, fluidAmount, false).amount();
+        if (left > 0L && isRemoved())
+            storage.putBack(xpFluidKey, left);
+        else if (left > 0L)
+            storedExperience += left / (double) conversionRate;
         setChanged();
     }
 
@@ -870,6 +894,9 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 dropList.add(stack);
             }
         }
+        // A transfer may still be running, so the slots must not keep what drops.
+        for (StackHandler handler : handlers)
+            handler.clearStorage();
 
         if (dropList.isEmpty()) return;
 
@@ -916,6 +943,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     @Override
     protected void saveAdditional(@NotNull ValueOutput output)
     {
+        // An input swapped since the last tick must not be saved with the progress of the old one
+        restartChangedLanes();
         super.saveAdditional(output);
         output.store("input_filter_slots", CompoundTag.CODEC, this.inputFilterSlots.serializeNBT(lookupProvider()));
         output.store("fuel_filter_slots", CompoundTag.CODEC, this.fuelFilterSlots.serializeNBT(lookupProvider()));
