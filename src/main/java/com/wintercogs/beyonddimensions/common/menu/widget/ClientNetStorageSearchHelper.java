@@ -138,14 +138,17 @@ public class ClientNetStorageSearchHelper
                     quoted = !quoted;
                 else if (!quoted && Character.isWhitespace(c))
                 {
-                    if (i > start)
+                    if (i > start && !parse(rule.substring(start, i)).isEmpty())
                         result.append(rule, start, i).append('|').append(alternative);
                     result.append(c);
                     start = i + 1;
                 }
             }
-            if (start == rule.length())
-                return rule.isBlank() ? alternative : result.toString();
+            if (parse(rule.substring(start)).isEmpty())
+            {
+                String expanded = result.toString();
+                return expanded.isBlank() ? alternative : expanded;
+            }
             result.append(rule, start, rule.length());
             if (trailingEscape)
                 result.append('\\');

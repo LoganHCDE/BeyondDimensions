@@ -15,6 +15,7 @@ import com.wintercogs.beyonddimensions.client.ui.component.BdSlot
 import com.wintercogs.beyonddimensions.client.ui.component.BdSlotGrid
 import com.wintercogs.beyonddimensions.client.ui.component.SLOT_PITCH
 import com.wintercogs.beyonddimensions.client.ui.component.bdWheelStep
+import com.wintercogs.beyonddimensions.client.ui.storage.StorageText
 import com.wintercogs.beyonddimensions.common.menu.DimensionsNetMenu
 import com.wintercogs.beyonddimensions.common.menu.widget.AnvilWidget
 import com.wintercogs.beyonddimensions.common.menu.widget.SmithingWidget
@@ -86,7 +87,7 @@ internal object CraftingWorkbench : StorageWorkbench {
 
     @Composable
     override fun Actions(context: StorageWorkbenchContext, scope: StorageWorkbenchScope) {
-        val clear = remember(context) { context.remember("clear") { WorkbenchClearText() } }
+        val clear = StorageText.current().clearButtons
         WorkbenchClearButtons(clear) { toStorage ->
             scope.gameThread.post { context.clearItems(toStorage) }
         }
@@ -124,7 +125,7 @@ internal object AnvilWorkbench : StorageWorkbench {
 
     @Composable
     override fun Actions(context: StorageWorkbenchContext, scope: StorageWorkbenchScope) {
-        val clear = remember(context) { context.remember("clear") { WorkbenchClearText() } }
+        val clear = StorageText.current().clearButtons
         WorkbenchClearButtons(clear) { toStorage ->
             scope.gameThread.post { context.clearItems(toStorage) }
         }
@@ -229,7 +230,7 @@ internal object SmithingWorkbench : StorageWorkbench {
 
     @Composable
     override fun Actions(context: StorageWorkbenchContext, scope: StorageWorkbenchScope) {
-        val clear = remember(context) { context.remember("clear") { WorkbenchClearText() } }
+        val clear = StorageText.current().clearButtons
         WorkbenchClearButtons(clear) { toStorage ->
             scope.gameThread.post { context.clearItems(toStorage) }
         }
@@ -294,7 +295,7 @@ internal object StonecutterWorkbench : StorageWorkbench {
 
     @Composable
     override fun Actions(context: StorageWorkbenchContext, scope: StorageWorkbenchScope) {
-        val clear = remember(context) { context.remember("clear") { WorkbenchClearText() } }
+        val clear = StorageText.current().clearButtons
         WorkbenchClearButtons(clear) { toStorage ->
             scope.gameThread.post { context.clearItems(toStorage) }
         }
