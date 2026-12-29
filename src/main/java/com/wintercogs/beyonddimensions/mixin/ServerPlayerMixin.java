@@ -1,22 +1,78 @@
 package com.wintercogs.beyonddimensions.mixin;
 
 import com.wintercogs.beyonddimensions.common.init.BDAttachments;
+import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * If the world was previously opened on NeoForge or Forge, read workstation items once from their respective keys.
- */
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerMixin
 {
+    // Import saved work areas once when a player switches loaders.
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void beyonddimensions$readOtherLoaders(ValueInput input, CallbackInfo ci)
     {
         BDAttachments.readOtherLoaders((ServerPlayer) (Object) this, input);
+    }
+
+    @Unique private int beyonddimensions$watchTicks;
+    @Unique private int beyonddimensions$confirmTicks;
+    @Unique private int beyonddimensions$droppedSlots;
+
+    @Inject(method = "doCloseContainer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;removed(Lnet/minecraft/world/entity/player/Player;)V",
+            shift = At.Shift.AFTER))
+    private void beyonddimensions$watchInventory(CallbackInfo ci)
+    {
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        if (player.containerMenu instanceof BDBaseMenu)
+            beyonddimensions$watchTicks = 200;
+        else if (beyonddimensions$watchTicks > 0 && player.containerMenu == player.inventoryMenu)
+        {
+            // An inventory close can reach the server before the client sees the
+            // terminal open. Its later clicks and creative edits need a final reply.
+            player.inventoryMenu.sendAllDataToRemote();
+        }
+    }
+
+    // Q has no state ID. Vanilla marks the drop as already seen, even if an older
+    // inventory update is still on its way. Confirm each affected slot after the burst.
+    @Inject(method = "drop(Z)V", at = @At("RETURN"))
+    private void beyonddimensions$rememberDrop(boolean all, CallbackInfo ci)
+    {
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        if (beyonddimensions$watchTicks == 0 && !(player.containerMenu instanceof BDBaseMenu)) return;
+        beyonddimensions$droppedSlots |= 1 << player.getInventory().getSelectedSlot();
+        beyonddimensions$confirmTicks = 5;
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void beyonddimensions$confirmDrops(CallbackInfo ci)
+    {
+        if (beyonddimensions$watchTicks > 0) beyonddimensions$watchTicks--;
+        if (beyonddimensions$confirmTicks == 0 || --beyonddimensions$confirmTicks != 0) return;
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        var inventory = player.getInventory();
+        var menu = player.inventoryMenu;
+        // Only the full inventory update protects newer creative edits.
+        if (player.hasInfiniteMaterials())
+        {
+            beyonddimensions$droppedSlots = 0;
+            menu.sendAllDataToRemote();
+            return;
+        }
+        while (beyonddimensions$droppedSlots != 0)
+        {
+            int slot = Integer.numberOfTrailingZeros(beyonddimensions$droppedSlots);
+            beyonddimensions$droppedSlots &= ~(1 << slot);
+            menu.findSlot(inventory, slot).ifPresent(index -> player.connection.send(
+                    new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), index, inventory.getItem(slot))));
+        }
     }
 }
