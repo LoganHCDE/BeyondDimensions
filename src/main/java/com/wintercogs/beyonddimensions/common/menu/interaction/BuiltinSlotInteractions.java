@@ -303,7 +303,7 @@ public final class BuiltinSlotInteractions
         {
             moved = round.applyAsLong(held);
         }
-        catch (RuntimeException failure)
+        catch (RuntimeException | Error failure)
         {
             carry(c, carried.copyWithCount(1));
             throw failure;
@@ -343,7 +343,7 @@ public final class BuiltinSlotInteractions
         if (handler == null)
             return 0L;
         // The handler works on a private copy. On failure discard that copy and refund the entire offer.
-        RuntimeException[] error = {null};
+        Throwable[] error = {null};
         KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
                 taken -> {
@@ -351,14 +351,16 @@ public final class BuiltinSlotInteractions
                     {
                         return handler.insert(taken.key().copyStackWithCount(taken.amount()), false);
                     }
-                    catch (RuntimeException failure)
+                    catch (RuntimeException | Error failure)
                     {
                         error[0] = failure;
                         return taken.amount();
                     }
                 });
-        if (error[0] != null)
-            throw error[0];
+        if (error[0] instanceof RuntimeException failure)
+            throw failure;
+        if (error[0] instanceof Error failure)
+            throw failure;
         if (moved.isEmpty() && key instanceof FluidStackKey fluid)
             return DropletTransfer.fill(c, held, fluid, amount, (k, n) -> restore(c, k, n));
         return moved.amount();
@@ -417,7 +419,10 @@ public final class BuiltinSlotInteractions
         int amount = c.requested() > 0 ? (int) Math.min(c.requested(), stack) : c.isLeft() ? stack : stack / 2 + (stack & 1);
         KeyAmount taken = c.extract(key, amount, false);
         if (!taken.isEmpty() && taken.toStack() instanceof ItemStack item)
+        {
             carry(c, item);
+            c.slot().onTake(c.player(), item);
+        }
         return true;
     }
 
@@ -438,7 +443,7 @@ public final class BuiltinSlotInteractions
         {
             return carried.copyWithCount((int) c.insert(new ItemStackKey(carried), count, false).amount());
         }
-        catch (RuntimeException failure)
+        catch (RuntimeException | Error failure)
         {
             carry(c, carried.copyWithCount(count));
             throw failure;
@@ -543,7 +548,10 @@ public final class BuiltinSlotInteractions
     {
         if (c.kind() == Kind.STORAGE && c.storage() instanceof UnifiedStorage storage)
             return storage.extractInto(key, amount, false, accepts, place);
-        return ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
+        KeyAmount moved = ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
+        if (!moved.isEmpty() && key instanceof ItemStackKey item)
+            c.slot().onTake(c.player(), item.copyStackWithCount(moved.amount()));
+        return moved;
     }
 
     // Return resources the recipient did not accept to the clicked resource slot.
@@ -551,6 +559,11 @@ public final class BuiltinSlotInteractions
     {
         if (c.typedSlot().getStorage() instanceof UnifiedStorage storage)
             storage.putBack(key, amount);
+        else if (c.kind() == Kind.ORDERED)
+        {
+            // A refund can go back to an output slot even though the player cannot insert there.
+            giveLeftover(c, key, c.typedSlot().getStorage().insert(c.storageSlot(), key, amount, false).amount());
+        }
         else
             giveLeftover(c, key, c.insert(key, amount, false).amount());
     }

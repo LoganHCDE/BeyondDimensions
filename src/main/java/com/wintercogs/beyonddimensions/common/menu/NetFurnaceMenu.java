@@ -5,6 +5,7 @@ import com.wintercogs.beyonddimensions.api.menu.BdMenuActions;
 import com.wintercogs.beyonddimensions.api.storage.handler.IStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.block.entity.BaseNetFurnaceBlockEntity;
 import com.wintercogs.beyonddimensions.common.menu.machine.MachineMenu;
 import com.wintercogs.beyonddimensions.common.menu.machine.MachineSettingsSync;
@@ -21,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -235,7 +237,21 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
         outputStorageStart = slots.size();
         for (int i = 0; i < 9; i++)
         {
-            OrderedStackTypedSlot storageSlot = new OrderedStackTypedSlot(this, outputStorageSlots, i, inventoryStartIndex, inventoryEndIndex, 0, 0);
+            OrderedStackTypedSlot storageSlot = new OrderedStackTypedSlot(this, outputStorageSlots, i, inventoryStartIndex, inventoryEndIndex, 0, 0)
+            {
+                @Override
+                public KeyAmount safeInsert(IStackKey<?> key, long amount, boolean simulate)
+                {
+                    // Only the furnace can produce items that count toward crafting statistics.
+                    return new KeyAmount(key, amount);
+                }
+
+                @Override
+                public void onTake(@NotNull Player player, @NotNull ItemStack result)
+                {
+                    be.takeResult(player, result);
+                }
+            };
             this.addSlot(storageSlot);
         }
     }
