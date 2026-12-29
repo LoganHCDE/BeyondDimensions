@@ -52,7 +52,6 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -782,10 +781,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 // Send only to sides that allow output.
                 if (!MachineSides.mode(this, dir).allowsOutput()) continue;
                 BlockPos targetPos = this.getBlockPos().relative(dir);
-                BlockEntity neighbor = level.getBlockEntity(targetPos);
-                if (neighbor == null || neighbor instanceof NetedBlockEntity) continue;
-
-                neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, dir.getOpposite()).ifPresent(neighbors::add);
+                IItemHandler handler = new MachineNeighbor(level, targetPos, dir.getOpposite()).items();
+                if (handler != null) neighbors.add(handler);
             }
         }
 

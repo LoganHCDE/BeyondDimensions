@@ -2,7 +2,6 @@ package com.wintercogs.beyonddimensions.common.block.entity;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.IStackHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
@@ -31,7 +30,6 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -118,12 +116,7 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
             if (!MachineSides.mode(this, dir).allowsInput())
                 continue;
             BlockPos targetPos = this.getBlockPos().relative(dir);
-            BlockEntity neighbor = level.getBlockEntity(targetPos);
-            if (neighbor != null && !(neighbor instanceof NetedBlockEntity))
-            {
-                CapabilityHelper.BlockCapabilityMap.forEach((typeId, cap) ->
-                        neighbor.getCapability(cap, dir.getOpposite()).ifPresent(handler -> handlers.put(typeId, handler)));
-            }
+            new MachineNeighbor(level, targetPos, dir.getOpposite()).collect(handlers);
         }
     }
 

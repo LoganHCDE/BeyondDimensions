@@ -95,6 +95,12 @@ Override `isSettingAvailable` to lock a setting for now; the talisman then skips
 copy than its settings, such as filter slots, overrides `exportConfig` and `applyConfig` and calls the default
 implementations first.
 
+## Vanilla containers
+
+When a block has no Forge handler, Network Interfaces, Pumps and Furnaces can use decorated pots, jukeboxes,
+shelves and composters. The same side and item restrictions apply as for hoppers. An Interface can fill an empty
+cauldron with a bucket of water or lava. A Pump can empty a full one. Both leave partial water levels alone.
+
 ## Furnace results, fuel and hopper speed
 
 Network Furnaces, Blast Furnaces and Smokers use the matching vanilla block to look up item fuel duration and cooking

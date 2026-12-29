@@ -38,7 +38,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -213,12 +212,8 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
             // Send only to sides that allow output.
             if (!MachineSides.mode(this, dir).allowsOutput())
                 continue;
-            BlockEntity neighbor = level.getBlockEntity(worldPosition.relative(dir));
-            if (neighbor == null || neighbor instanceof NetedBlockEntity)
-                continue;
             Multimap<Identifier, Object> handlers = ArrayListMultimap.create();
-            CapabilityHelper.BlockCapabilityMap.forEach((typeId, cap) ->
-                    neighbor.getCapability(cap, dir.getOpposite()).ifPresent(handler -> handlers.put(typeId, handler)));
+            new MachineNeighbor(level, worldPosition.relative(dir), dir.getOpposite()).collect(handlers);
             popStack(handlers);
         }
     }
