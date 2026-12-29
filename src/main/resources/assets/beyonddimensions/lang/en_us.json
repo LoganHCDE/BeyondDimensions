@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "Press [%s] to open the Dimensional Network",
   "tooltip.item.unstable_space_time.long_data": "Space-time is still stabilizing: %s more stabilization cycles needed. Keep it on you.",
   "tooltip.beyonddimensions.item.xp_exchange": "When held: Right-click to open settings\nIn storage GUIs: Right-click to store XP, Left-click liquid XP to retrieve XP",
-  "tooltip.jade.beyonddimensions.net.bound": "Network: %1$s (#%2$s) (%3$s)",
-  "tooltip.jade.beyonddimensions.net.unbound": "Network: Unbound",
-  "tooltip.jade.beyonddimensions.net.permission.none": "None",
-  "config.jade.plugin_beyonddimensions.net_info": "Network Info",
-  "config.jade.plugin_beyonddimensions.contents": "Device Contents",
 
   "istack.beyonddimensions.storage_num.item": "Stored: %s items",
   "istack.beyonddimensions.storage_num.fluid": "Stored: %s mB",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "XP Rod",
   "menu.text.beyonddimensions.net.default_name": "Network #%s",
   "menu.text.beyonddimensions.net.header_name": "Network",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "Member",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "Manager",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "Owner",
 
   "block.beyonddimensions.net_control": "Network Controller",
   "block.beyonddimensions.net_interface": "Network Interface",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "Beyond Dimensions - Items",
   "creativetab.beyonddimensions.blocks": "Beyond Dimensions - Blocks",
-
-  "beyonddimensions.message.insufficient_materials": "Not enough materials",
 
   "msg.beyonddimensions.network_created": "You tore open a rift in the cosmos...",
   "msg.beyonddimensions.item_net_bound": "Item bound to network #%d",

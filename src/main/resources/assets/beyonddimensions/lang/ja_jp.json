@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "【%s】でディメンションネットワークを開く",
   "tooltip.item.unstable_space_time.long_data": "時空は安定化中、残り%s回の安定化サイクルが必要です。常に携帯してください。",
   "tooltip.beyonddimensions.item.xp_exchange": "手に持った状態：右クリックで設定を開く\nストレージGUI内：右クリックで経験値を保存、液体経験値を左クリックで経験値を取り出す",
-  "tooltip.jade.beyonddimensions.net.bound": "ネットワーク：%1$s（#%2$s）（%3$s）",
-  "tooltip.jade.beyonddimensions.net.unbound": "ネットワーク：未バインド",
-  "tooltip.jade.beyonddimensions.net.permission.none": "なし",
-  "config.jade.plugin_beyonddimensions.net_info": "ネットワーク情報",
-  "config.jade.plugin_beyonddimensions.contents": "装置の中身",
 
   "istack.beyonddimensions.storage_num.item": "保存済み：%s個",
   "istack.beyonddimensions.storage_num.fluid": "保存済み：%smB",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "経験値の杖",
   "menu.text.beyonddimensions.net.default_name": "ネットワーク #%s",
   "menu.text.beyonddimensions.net.header_name": "ネットワーク",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "メンバー",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "管理者",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "所有者",
 
   "block.beyonddimensions.net_control": "ネットワーク制御装置",
   "block.beyonddimensions.net_interface": "ネットワークインターフェース",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "次元を超えて - アイテム",
   "creativetab.beyonddimensions.blocks": "次元を超えて - ブロック",
-
-  "beyonddimensions.message.insufficient_materials": "材料が不足しています",
 
   "msg.beyonddimensions.network_created": "あなたは宇宙に裂け目を開けました...",
   "msg.beyonddimensions.item_net_bound": "アイテムを%d番ネットワークにバインドしました",

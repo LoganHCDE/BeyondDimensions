@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "Appuyez sur [%s] pour ouvrir le réseau dimensionnel",
   "tooltip.item.unstable_space_time.long_data": "L'espace-temps se stabilise encore, %s cycles requis. Gardez-le sur vous en permanence.",
   "tooltip.beyonddimensions.item.xp_exchange": "En main : clic droit pour ouvrir les paramètres\nDans les interfaces de stockage : clic droit pour stocker l'XP, clic gauche sur l'XP liquide pour récupérer l'XP",
-  "tooltip.jade.beyonddimensions.net.bound": "Réseau : %1$s (#%2$s) (%3$s)",
-  "tooltip.jade.beyonddimensions.net.unbound": "Réseau : non lié",
-  "tooltip.jade.beyonddimensions.net.permission.none": "Aucune",
-  "config.jade.plugin_beyonddimensions.net_info": "Informations réseau",
-  "config.jade.plugin_beyonddimensions.contents": "Contenu de l'appareil",
 
   "istack.beyonddimensions.storage_num.item": "Stocké : %s unités",
   "istack.beyonddimensions.storage_num.fluid": "Stocké : %s mB",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "Baguette d'XP",
   "menu.text.beyonddimensions.net.default_name": "Réseau #%s",
   "menu.text.beyonddimensions.net.header_name": "Réseau",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "Membre",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "Gestionnaire",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "Propriétaire",
 
   "block.beyonddimensions.net_control": "Contrôleur Réseau",
   "block.beyonddimensions.net_interface": "Interface Réseau",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "Au-delà des Dimensions - Objets",
   "creativetab.beyonddimensions.blocks": "Au-delà des Dimensions - Blocs",
-
-  "beyonddimensions.message.insufficient_materials": "Matériaux insuffisants",
 
   "msg.beyonddimensions.network_created": "Vous avez déchiré une brèche dans le cosmos...",
   "msg.beyonddimensions.item_net_bound": "Objet lié au réseau n°%d",

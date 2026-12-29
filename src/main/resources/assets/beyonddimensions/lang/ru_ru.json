@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "Нажмите [%s], чтобы открыть сеть измерений",
   "tooltip.item.unstable_space_time.long_data": "Пространство-время стабилизируется, осталось %s циклов. Носите с собой постоянно.",
   "tooltip.beyonddimensions.item.xp_exchange": "В руке: ПКМ открывает настройки\nВ интерфейсах хранилища: ПКМ - сохранить опыт, ЛКМ по жидкому опыту - извлечь опыт",
-  "tooltip.jade.beyonddimensions.net.bound": "Сеть: %1$s (#%2$s) (%3$s)",
-  "tooltip.jade.beyonddimensions.net.unbound": "Сеть: не привязана",
-  "tooltip.jade.beyonddimensions.net.permission.none": "Нет",
-  "config.jade.plugin_beyonddimensions.net_info": "Информация о сети",
-  "config.jade.plugin_beyonddimensions.contents": "Содержимое устройства",
 
   "istack.beyonddimensions.storage_num.item": "Хранится: %s шт.",
   "istack.beyonddimensions.storage_num.fluid": "Хранится: %s мБ",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "Жезл опыта",
   "menu.text.beyonddimensions.net.default_name": "Сеть #%s",
   "menu.text.beyonddimensions.net.header_name": "Сеть",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "Участник",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "Менеджер",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "Владелец",
 
   "block.beyonddimensions.net_control": "Контроллер сети",
   "block.beyonddimensions.net_interface": "Сетевой интерфейс",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "За Гранью Измерений - Предметы",
   "creativetab.beyonddimensions.blocks": "За Гранью Измерений - Блоки",
-
-  "beyonddimensions.message.insufficient_materials": "Недостаточно материалов",
 
   "msg.beyonddimensions.network_created": "Вы прорвали брешь в космосе...",
   "msg.beyonddimensions.item_net_bound": "Предмет привязан к сети №%d",
