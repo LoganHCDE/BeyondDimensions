@@ -258,6 +258,9 @@ public final class BuiltinSlotInteractions
     private static boolean fillContainer(SlotClick c)
     {
         IStackKey<?> key = c.clicked().key();
+        // Consume the click without depositing the empty bucket or stripping fluid components.
+        if (key instanceof FluidStackKey fluid && c.carried().is(Items.BUCKET) && bucketOf(fluid).isEmpty())
+            return true;
         long amount = roundLimit(c.shift() ? Long.MAX_VALUE : key.getVanillaMaxStackSize());
         for (int round = 0; round < rounds(c); round++)
             if (useOneContainer(c, held -> fillRound(c, held, key, amount)) <= 0)
@@ -363,6 +366,8 @@ public final class BuiltinSlotInteractions
             throw failure;
         if (error[0] instanceof Error failure)
             throw failure;
+        if (c.kind() == Kind.ORDERED && !moved.isEmpty() && key instanceof ItemStackKey item)
+            c.slot().onTake(c.player(), item.copyStackWithCount(moved.amount()));
         return moved.amount();
     }
 
@@ -517,6 +522,7 @@ public final class BuiltinSlotInteractions
         List<Integer> targets = quickMoveTargets(c);
         if (targets.isEmpty())
             return;
+        long requested = moving.amount();
         for (int targetIndex : targets)
         {
             if (moving.isEmpty())
@@ -547,6 +553,8 @@ public final class BuiltinSlotInteractions
             }
             moving = new KeyAmount(moving.key(), moving.amount() - moved.amount());
         }
+        if (c.kind() == Kind.ORDERED && moving.key() instanceof ItemStackKey item && requested > moving.amount())
+            c.slot().onTake(c.player(), item.copyStackWithCount(requested - moving.amount()));
         c.typedSlot().setChanged();
     }
 
@@ -555,10 +563,7 @@ public final class BuiltinSlotInteractions
     {
         if (c.kind() == Kind.STORAGE && c.storage() instanceof UnifiedStorage storage)
             return storage.extractInto(key, amount, false, accepts, place);
-        KeyAmount moved = ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
-        if (!moved.isEmpty() && key instanceof ItemStackKey item)
-            c.slot().onTake(c.player(), item.copyStackWithCount(moved.amount()));
-        return moved;
+        return ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
     }
 
     // Return resources the recipient did not accept to the clicked resource slot.

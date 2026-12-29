@@ -85,8 +85,15 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         ItemStack stack = input.getItem();
         if (!stack.isEmpty())
         {
+            var entries = vanilla.getVisibleRecipes().entries();
+            int index = selected();
+            Identifier previous = index >= 0 && index < entries.size()
+                    ? entries.get(index).recipe().recipe().map(holder -> holder.id().identifier()).orElse(null)
+                    : null;
             input.set(ItemStack.EMPTY);
             input.set(stack);
+            if (previous != null)
+                filled(previous);
         }
     }
 

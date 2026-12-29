@@ -387,13 +387,15 @@ private fun SortColumnHeader(
                     OreText(reset, style = OreTheme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                OreButton(
-                    onClick = onReset,
-                    modifier = Modifier.height(13.dp).width(resetWidth),
-                    style = OreButtonStyle.Outlined,
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) {
-                    OreText(reset, style = OreTheme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                OreTooltip(reset, mode = OreTooltipMode.Immediate) {
+                    OreButton(
+                        onClick = onReset,
+                        modifier = Modifier.height(13.dp).width(resetWidth),
+                        style = OreButtonStyle.Outlined,
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                    ) {
+                        OreText(reset, style = OreTheme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

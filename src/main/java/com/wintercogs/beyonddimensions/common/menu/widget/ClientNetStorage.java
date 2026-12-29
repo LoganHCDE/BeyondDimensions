@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.client.CreativeModeTabSearchRegistry;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -413,9 +414,13 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         if (CreativeModeTabs.tryRebuildTabContents(cacheLevel.enabledFeatures(), false, cacheLevel.registryAccess()) && connection != null)
         {
             // The creative inventory skips its search index update if the tabs are already current.
-            List<ItemStack> items = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
-            connection.searchTrees().updateCreativeTooltips(cacheLevel.registryAccess(), items);
-            connection.searchTrees().updateCreativeTags(items);
+            for (CreativeModeTab tab : CreativeModeTabs.allTabs())
+            {
+                if (!tab.hasSearchBar()) continue;
+                List<ItemStack> items = List.copyOf(tab.getDisplayItems());
+                connection.searchTrees().updateCreativeTooltips(cacheLevel.registryAccess(), items, CreativeModeTabSearchRegistry.getNameSearchKey(tab));
+                connection.searchTrees().updateCreativeTags(items, CreativeModeTabSearchRegistry.getTagSearchKey(tab));
+            }
         }
 
         creativeRankCache.clear();
