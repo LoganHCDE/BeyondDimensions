@@ -180,7 +180,7 @@ public class NetMagnetItem extends BaseMachineItem
         // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
         boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(new ItemStackKey(original), original.getCount(), true).amount() < original.getCount()
                 || inventoryOpen && target != PickupTarget.NETWORK_ONLY
-                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(original) >= 0);
+                && player.getInventory().getNonEquipmentItems().stream().anyMatch(slot -> slot.isEmpty() || slot.getCount() < slot.getMaxStackSize() && ItemStack.isSameItemSameComponents(slot, original));
         if (!fits)
             return;
         WorldPickup.reserve(itemEntity);

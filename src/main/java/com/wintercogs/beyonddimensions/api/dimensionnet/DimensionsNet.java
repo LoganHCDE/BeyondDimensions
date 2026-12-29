@@ -1046,11 +1046,33 @@ public class DimensionsNet extends SavedData
             return;
         if (!canMerge(otherNet))
         {
-            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents", id, otherNet.id);
+            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents or another merge is running", id, otherNet.id);
             return;
         }
+        merging = true;
+        otherNet.merging = true;
+        try
+        {
+            merge(otherNet);
+        }
+        finally
+        {
+            merging = false;
+            otherNet.merging = false;
+        }
+    }
+
+    // Set during a merge. Listeners hear of new members before it is complete and must not start another merge with either network.
+    private boolean merging;
+
+    private void merge(DimensionsNet otherNet)
+    {
+        // Attachments first: the code of another mod may fail here, and nothing has moved yet
+        absorbAttachments(otherNet);
         // Merge unified storage as-is, without capacity or type limits. Listeners hear of it at the end, because they may use either network.
         List<KeyAmount> contents = unifiedStorage.takeAll(otherNet.unifiedStorage);
+        setDirty();
+        otherNet.setDirty();
         // Merge players and administrators
         PlayerNetIndex index = PlayerNetIndex.get(ServerLifecycleHooks.getCurrentServer());
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(ServerLifecycleHooks.getCurrentServer()).entrySet())
@@ -1064,8 +1086,6 @@ public class DimensionsNet extends SavedData
             if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
                 index.setPrimary(entry.getKey(), primary);
         }
-        absorbAttachments(otherNet);
-        setDirty();
 
         // Destroy the other network
         otherNet.destroySelf(contents);
@@ -1077,6 +1097,8 @@ public class DimensionsNet extends SavedData
      */
     public boolean canMerge(DimensionsNet otherNet)
     {
+        if (merging || otherNet.merging)
+            return false;
         for (KeyAmount stack : otherNet.unifiedStorage.getStorage())
         {
             if (unifiedStorage.getStackByKey(stack.key()).amount() > Long.MAX_VALUE - stack.amount())

@@ -287,7 +287,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     /**
      * Journal length at a point in time, restored on rollback
      */
-    private record Mark(int changes, int effects, int notices)
+    private record Mark(int changes, int effects)
     {
     }
 
@@ -326,7 +326,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         @Override
         protected Mark createSnapshot()
         {
-            return new Mark(changes.size(), effects.size(), heldNotices == null ? 0 : heldNotices.size());
+            return new Mark(changes.size(), effects.size());
         }
 
         @Override
@@ -339,8 +339,6 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             }
             while (effects.size() > mark.effects())
                 effects.removeLast();
-            while (heldNotices != null && heldNotices.size() > mark.notices())
-                heldNotices.removeLast();
         }
 
         @Override
@@ -370,10 +368,13 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     protected void onContentChanged(IStackKey<?> type, long size, boolean insert)
     {
         Runnable notice = () -> super.onContentChanged(type, size, insert);
-        if (heldNotices != null)
-            heldNotices.add(notice);
-        else
-            journal.runEffect(notice);
+        journal.runEffect(() ->
+        {
+            if (heldNotices != null)
+                heldNotices.add(notice);
+            else
+                notice.run();
+        });
     }
 
     // Set while several resources change together

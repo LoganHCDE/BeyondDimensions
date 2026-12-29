@@ -313,10 +313,12 @@ final class StorageTransaction
         }
         long step = unitStep;
         fits = search(fits, fails, step, mark, effectMark, apply);
-        // The search may have reached rules that the first attempts did not
-        long learned = searchedStep;
-        if (learned > step)
-            fits = search(fits, fails, learned, mark, effectMark, apply);
+        // The search may have reached rules that the first attempts did not, and so may each further search
+        for (long tried = step; searchedStep > tried && searchedStep < fails; )
+        {
+            tried = searchedStep;
+            fits = search(fits, fails, tried, mark, effectMark, apply);
+        }
         if (fits == 0L && step > 1L)
             fits = search(0L, fails, 1L, mark, effectMark, apply);
         if (fits > 0L && !apply.test(fits))
