@@ -24,6 +24,8 @@ import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreLongField
 import dev.compixel.ui.ore.layout.OreSurface
+import dev.compixel.ui.ore.overlay.OreTooltip
+import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
@@ -34,6 +36,7 @@ import net.minecraft.world.item.ItemStack
 /** Stock emitter: flag resources to monitor and set signal conditions and thresholds, with player inventory below; settings cover fuzzy matching. */
 class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetStockEmitterMenu>(menu, title) {
+    override val minFitHeightDp = 254
     private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_STOCK_EMITTER.get()))
     private val markSlot = menu.flagSlotIds().single()
     private val playerSlots = menu.playerSlotIds()
@@ -89,26 +92,24 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
             )
             Spacer(Modifier.height(3.dp))
             OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
-                Row(
-                    Modifier.fillMaxWidth().padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    BdSlot(slots, markSlot)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(Modifier.fillMaxWidth().padding(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        BdSlot(slots, markSlot)
                         OreText(
                             mark ?: text.unmarked,
                             color = colors[if (mark != null) OreColors.text else OreColors.disabledText],
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        OreText(
-                            tr("ui.beyonddimensions.emitter.amount", formatExact(amount)),
-                            color = colors[OreColors.mutedText],
-                            style = OreTheme.typography.caption,
-                            maxLines = 1,
-                        )
                     }
+                    OreText(
+                        tr("ui.beyonddimensions.emitter.amount", formatExact(amount)),
+                        color = colors[OreColors.mutedText],
+                        style = OreTheme.typography.caption,
+                    )
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -118,11 +119,12 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
                 }
             }
             Spacer(Modifier.height(4.dp))
-            BdSettingRow(text.threshold) {
+            BdSectionLabel(title = text.threshold)
+            OreTooltip(formatExact(threshold), mode = OreTooltipMode.Immediate) {
                 OreLongField(
                     value = threshold,
                     onValueChange = { value -> gameThread.post { container.requestThreshold(value) } },
-                    modifier = Modifier.width(78.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     range = 0L..Long.MAX_VALUE,
                     enabled = editable,
                 )
