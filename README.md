@@ -130,17 +130,15 @@ them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the de
 
 ## Installation
 
-This port is not on CurseForge, so build it yourself. Install Java 25 and run:
-
-```bash
-./gradlew build
-```
-
-Put `build/libs/beyonddimensions-26.4.1-forge-0.9.1.jar` in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-forge-0.9.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - CompixelUI, the library its screens are built with. It has no official Forge 26.4 version, so this branch contains a port
-  in [`compixelui-forge`](compixelui-forge), which the same command builds into `compixelui-forge/build/libs`. It includes
+  in [`compixelui-forge`](compixelui-forge), and the releases page has it as
+  `compixel-forge-26.4-0.3.4.jar`. It includes
   Kotlin.
+
+To build it yourself, install Java 25 and run `./gradlew build`. The jar is in `build/libs`, and the CompixelUI one
+in `compixelui-forge/build/libs`.
 
 ### Supported versions
 

@@ -116,15 +116,11 @@
 
 ## 安装
 
-本移植没有发布到 CurseForge，需要自行构建。安装 Java 25 后运行：
+本移植没有发布到 CurseForge。从[发布页](https://github.com/LoganHCDE/BeyondDimensions/releases)下载 `beyonddimensions-26.4.1-forge-0.9.1.jar`，放进 `mods` 文件夹，并安装：
 
-```bash
-./gradlew build
-```
+- CompixelUI：超越维度的界面库，没有官方的 Forge 26.4 版。本分支的 [`compixelui-forge`](compixelui-forge) 附带一份移植，发布页中的文件是 `compixel-forge-26.4-0.3.4.jar`。它已内含 Kotlin。
 
-把 `build/libs/beyonddimensions-26.4.1-forge-0.9.1.jar` 放进 `mods` 文件夹，并安装：
-
-- CompixelUI：超越维度的界面库，没有官方的 Forge 26.4 版。本分支的 [`compixelui-forge`](compixelui-forge) 附带一份移植，会一并构建到 `compixelui-forge/build/libs`。它已内含 Kotlin。
+自行构建时，安装 Java 25 后运行 `./gradlew build`，文件在 `build/libs`，CompixelUI 在 `compixelui-forge/build/libs`。
 
 ### 版本支持
 
