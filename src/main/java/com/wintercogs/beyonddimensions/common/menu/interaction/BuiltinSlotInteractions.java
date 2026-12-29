@@ -231,7 +231,7 @@ public final class BuiltinSlotInteractions
     {
         IStackKey<?> key = c.clicked().key();
         IStackHandlerWrapper<Object> handler = new HeldContainer(c.carried()).wrapper(key.getTypeId());
-        long amount = bundleLimit(c.carried(), key, roundLimit(key.getVanillaMaxStackSize()));
+        long amount = containerLimit(c.carried(), key, roundLimit(key.getVanillaMaxStackSize()));
         return amount > 0L && handler != null && handler.getSlots() > 0 && handler.insert(key.copyStackWithCount(amount), true) < amount;
     }
 
@@ -319,11 +319,15 @@ public final class BuiltinSlotInteractions
     }
 
     // A bundle stores each insertion as one stack or merges it with the same type, regardless of stack limits, and oversized stacks cannot be extracted.
-    // Limit each round to the stack limit; non-stackable items do not merge, so insert one per round. Other containers are unrestricted.
-    private static long bundleLimit(ItemStack container, IStackKey<?> key, long amount)
+    // Limit each round to the stack limit; non-stackable items do not merge, so insert one per round. All held containers must respect the item nesting restriction.
+    private static long containerLimit(ItemStack container, IStackKey<?> key, long amount)
     {
+        if (!(key instanceof ItemStackKey item))
+            return amount;
+        if (!item.getReadOnlyStack().getItem().canFitInsideContainerItems())
+            return 0L;
         BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
-        if (bundle == null || !(key instanceof ItemStackKey item))
+        if (bundle == null)
             return amount;
         ItemStack stack = item.copyStackWithCount(1);
         long held = 0L;
@@ -342,7 +346,7 @@ public final class BuiltinSlotInteractions
             return 0L;
         // The handler works on a private copy. On failure discard that copy and refund the entire offer.
         RuntimeException[] error = {null};
-        KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
+        KeyAmount moved = extractInto(c, key, containerLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
                 taken -> {
                     try
