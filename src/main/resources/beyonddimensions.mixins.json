@@ -5,6 +5,8 @@
   "mixins": [
     "SavedDataStorageMixin",
     "ServerSyncSessionsMixin",
+    "ItemEntityAccessor",
+    "QuickCraftMixin",
     "ServerPlayerMixin",
     "StructureTemplateMixin"
   ],

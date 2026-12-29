@@ -10,6 +10,7 @@ import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.init.BDMachineTypes;
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
 import com.wintercogs.beyonddimensions.common.menu.NetMagnetMenu;
+import com.wintercogs.beyonddimensions.mixin.ItemEntityAccessor;
 import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.ItemStackHelper;
 import com.wintercogs.beyonddimensions.util.MenuOpener;
@@ -99,13 +100,14 @@ public class NetMagnetItem extends BaseMachineItem
     @Override
     public boolean shouldWork(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
-        return super.shouldWork(stack, level, entity, slot)
+        return entity instanceof Player && super.shouldWork(stack, level, entity, slot)
                 && NetedItem.getNet(stack) != null;
     }
 
     @Override
     public void workContent(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
+        if (!(entity instanceof Player player)) return;
         super.workContent(stack, level, entity, slot);
 
         FilterMode filterMode = settings(stack).get(BDMachineSettings.FILTER.get());
@@ -131,7 +133,6 @@ public class NetMagnetItem extends BaseMachineItem
         if (hopperItemMode == HopperItemMode.ALLOW)
         {
             PickupTarget target = settings(stack).get(BDMachineSettings.PICKUP_TARGET.get());
-            Player player = entity instanceof Player p ? p : null;
             for (ItemEntity itemEntity : itemEntities)
             {
                 if (itemEntity == null || itemEntity.isRemoved() || itemEntity.getItem().isEmpty())
@@ -154,22 +155,24 @@ public class NetMagnetItem extends BaseMachineItem
         // Start extracting fluid.
         if (hopperFluidMode == HopperFluidMode.ALLOW)
         {
-            fluidCollect(filterMode, filterSlots, fuzzy, storage, level, searchArea, entity instanceof Player player ? player : null);
+            fluidCollect(filterMode, filterSlots, fuzzy, storage, level, searchArea, player);
         }
     }
 
     /**
      * Collect drops according to the destination: send to one place only, or send leftovers from the first to the second; leave any excess on the ground.
-     * Items can enter the inventory only when held by a player.
      */
-    private static void pickUp(ItemEntity itemEntity, UnifiedStorage storage, @Nullable Player player, PickupTarget target)
+    private static void pickUp(ItemEntity itemEntity, UnifiedStorage storage, Player player, PickupTarget target)
     {
+        var owner = ((ItemEntityAccessor) itemEntity).beyonddimensions$getTarget();
+        if (owner != null && !owner.equals(player.getUUID()))
+            return;
         ItemStack original = itemEntity.getItem();
         ItemStack left = original.copy();
         // The inventory accepts drops only after their pickup cooldown, so newly dropped items do not immediately return.
-        boolean inventoryOpen = player != null && !itemEntity.hasPickUpDelay();
+        boolean inventoryOpen = !itemEntity.hasPickUpDelay();
         // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
-        if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST && player != null))
+        if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST))
             return;
         // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
         boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(new ItemStackKey(original), original.getCount(), true).amount() < original.getCount()
@@ -207,12 +210,9 @@ public class NetMagnetItem extends BaseMachineItem
         if (taken <= 0)
             return;
         ItemStack picked = original.copyWithCount(taken);
-        if (player != null)
-        {
-            // Same statistics and advancements as vanilla item pickup.
-            player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
-            player.onItemPickup(itemEntity);
-        }
+        // Same statistics and advancements as vanilla item pickup.
+        player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
+        player.onItemPickup(itemEntity);
     }
 
     // Insert into the player's inventory and return any excess.
@@ -301,7 +301,7 @@ public class NetMagnetItem extends BaseMachineItem
     }
 
     // Collect fluid in the area.
-    private void fluidCollect(FilterMode filterMode, List<KeyAmount> filterSlots, boolean fuzzy, UnifiedStorage storage, Level level, AABB searchArea, @Nullable Player player)
+    private void fluidCollect(FilterMode filterMode, List<KeyAmount> filterSlots, boolean fuzzy, UnifiedStorage storage, Level level, AABB searchArea, Player player)
     {
 
         int minX = Mth.floor(searchArea.minX);
@@ -325,7 +325,7 @@ public class NetMagnetItem extends BaseMachineItem
                     FluidState fluidState = level.getFluidState(pos);
                     if (fluidState.isEmpty()) continue;
                     // As with a bucket, the holder must be allowed to change this block
-                    if (player != null && (!player.mayBuild() || !level.mayInteract(player, pos))) continue;
+                    if (!player.mayBuild() || !level.mayInteract(player, pos)) continue;
 
                     // Calculate the extraction amount (mB).
                     int amount = fluidState.isSource()
