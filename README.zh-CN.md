@@ -116,18 +116,14 @@ Fabric 26.4 上支持 [Trinkets Updated](https://modrinth.com/mod/trinkets-updat
 
 ## 安装
 
-本移植没有发布到 CurseForge，需要自行构建。安装 Java 25 后运行：
-
-```bash
-./gradlew build
-```
-
-把 `build/libs/beyonddimensions-26.4.1-fabric-0.9.1.jar` 放进 `mods` 文件夹，并安装：
+本移植没有发布到 CurseForge。从[发布页](https://github.com/LoganHCDE/BeyondDimensions/releases)下载 `beyonddimensions-26.4.1-fabric-0.9.1.jar`，放进 `mods` 文件夹，并安装：
 
 - [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 与 [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4，或适用于 26.4 的更新版本；
-- CompixelUI：超越维度的界面库，没有官方的 Fabric 版。本分支的 [`compixelui-fabric`](compixelui-fabric) 附带一份移植，会一并构建到 `compixelui-fabric/build/libs`。
+- CompixelUI：超越维度的界面库，没有官方的 Fabric 版。本分支的 [`compixelui-fabric`](compixelui-fabric) 附带一份移植，发布页中的文件是 `compixel-fabric-26.4-0.3.4.jar`。
 
 这是原生的 Fabric 版本，不需要 Kilt。
+
+自行构建时，安装 Java 25 后运行 `./gradlew build`，文件在 `build/libs`，CompixelUI 在 `compixelui-fabric/build/libs`。
 
 ### 版本支持
 

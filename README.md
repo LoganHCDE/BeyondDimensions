@@ -131,20 +131,18 @@ chemicals in them are kept as Error Data items. The [changelog](docs/CHANGELOG.m
 
 ## Installation
 
-This port is not on CurseForge, so build it yourself. Install Java 25 and run:
-
-```bash
-./gradlew build
-```
-
-Put `build/libs/beyonddimensions-26.4.1-fabric-0.9.1.jar` in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-fabric-0.9.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 and
   [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4, or newer versions for 26.4;
 - CompixelUI, the library its screens are built with. It has no official Fabric version, so this branch contains a port in
-  [`compixelui-fabric`](compixelui-fabric), which the same command builds into `compixelui-fabric/build/libs`.
+  [`compixelui-fabric`](compixelui-fabric), and the releases page has it as
+  `compixel-fabric-26.4-0.3.4.jar`.
 
 This is a native Fabric version. It doesn't need Kilt.
+
+To build it yourself, install Java 25 and run `./gradlew build`. The jar is in `build/libs`, and the CompixelUI one
+in `compixelui-fabric/build/libs`.
 
 ### Supported versions
 
