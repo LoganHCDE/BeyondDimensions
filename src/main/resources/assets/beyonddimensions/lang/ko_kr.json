@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "블록이 %d번 네트워크에서 바인딩 해제됨",
   "msg.beyonddimensions.item_need_bound": "아이템을 사용하기 전에 바인딩해야 합니다",
   "msg.beyonddimensions.error_item_net": "이 아이템에 바인딩된 네트워크를 사용할 수 없습니다",
+  "msg.beyonddimensions.network_required": "먼저 네트워크를 만들거나 가입하세요",
+  "msg.beyonddimensions.already_has_network": "이미 네트워크에 속해 있습니다",
   "msg.beyonddimensions.cant_merge_net": "대상 네트워크를 병합할 수 없습니다. 다른 네트워크를 병합하려면 네트워크 소유자여야 합니다",
   "msg.beyonddimensions.merge_too_large": "네트워크를 병합할 수 없습니다. 합치면 한 네트워크에 저장할 수 있는 양을 초과하는 자원이 있습니다",
   "msg.beyonddimensions.no_right_to_bound_item": "이 아이템의 네트워크 바인딩을 변경할 권한이 없습니다",

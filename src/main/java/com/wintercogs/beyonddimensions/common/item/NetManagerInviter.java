@@ -26,11 +26,15 @@ public class NetManagerInviter extends NetedItem implements IAddNetMemberHandler
             if (DimensionsNet.getPrimaryNetFromPlayer(player) == null)
             {
                 DimensionsNet net = NetedItem.getNet(itemstack);
-                if (net != null && !binderHasRight(itemstack, net::isOwner))
+                if (net == null)
+                {
+                    player.sendSystemMessage(missingNetworkMessage(itemstack));
+                }
+                else if (!binderHasRight(itemstack, net::isOwner))
                 {
                     player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_item"));
                 }
-                else if (net != null)
+                else
                 {
                     boolean flag = AddPlayerToNet(net, player);
                     if (flag)
@@ -38,6 +42,10 @@ public class NetManagerInviter extends NetedItem implements IAddNetMemberHandler
                         itemstack.consume(1, player);
                     }
                 }
+            }
+            else
+            {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.already_has_network"));
             }
         }
         return InteractionResult.SUCCESS;
