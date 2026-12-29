@@ -5,13 +5,18 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "SavedDataStorageMixin",
+    "HopperTransferMixin",
     "ItemEntityAccessor",
+    "SpectatorMenuMixin",
     "QuickCraftMixin",
+    "ServerGamePacketListenerMixin",
     "ServerPlayerMixin",
     "ServerSyncSessionsMixin",
     "StructureTemplateMixin"
   ],
   "client": [
+    "ColorEditorAccessor",
+    "ColorPickerMixin",
     "CreativeInventoryMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",

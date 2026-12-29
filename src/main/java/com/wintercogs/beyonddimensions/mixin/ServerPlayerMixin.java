@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.mixin;
 
 import com.wintercogs.beyonddimensions.common.init.BDCapabilities;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
+import com.wintercogs.beyonddimensions.common.menu.InventoryWatch;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.ValueInput;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
-abstract class ServerPlayerMixin
+abstract class ServerPlayerMixin implements InventoryWatch
 {
     // Import saved work areas once when a player switches loaders.
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
@@ -34,11 +35,25 @@ abstract class ServerPlayerMixin
         if (player.containerMenu instanceof BDBaseMenu)
             beyonddimensions$watchTicks = 200;
         else if (beyonddimensions$watchTicks > 0 && player.containerMenu == player.inventoryMenu)
-        {
-            // An inventory close can reach the server before the client sees the
-            // terminal open. Its later clicks and creative edits need a final reply.
-            player.inventoryMenu.sendAllDataToRemote();
-        }
+            beyonddimensions$replyAfterClose = true;
+    }
+
+    @Unique private boolean beyonddimensions$replyAfterClose;
+
+    // A reply to the active menu can arrive after the client closed it. Wait until
+    // vanilla has copied the remote slots before sending the final inventory.
+    @Inject(method = "doCloseContainer", at = @At("RETURN"))
+    private void beyonddimensions$replyAfterClose(CallbackInfo ci)
+    {
+        if (!beyonddimensions$replyAfterClose) return;
+        beyonddimensions$replyAfterClose = false;
+        ((ServerPlayer) (Object) this).inventoryMenu.sendAllDataToRemote();
+    }
+
+    @Override
+    public void beyonddimensions$confirmCreativeEdit()
+    {
+        if (beyonddimensions$watchTicks > 0) beyonddimensions$confirmTicks = 5;
     }
 
     // Q has no state ID. Vanilla marks the drop as already seen, even if an older
@@ -53,11 +68,20 @@ abstract class ServerPlayerMixin
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void beyonddimensions$confirmDrops(CallbackInfo ci)
+    private void beyonddimensions$confirmInventory(CallbackInfo ci)
     {
         if (beyonddimensions$watchTicks > 0) beyonddimensions$watchTicks--;
         if (beyonddimensions$confirmTicks == 0 || --beyonddimensions$confirmTicks != 0) return;
         ServerPlayer player = (ServerPlayer) (Object) this;
+        // A pending chest click must see a new revision for the chest itself.
+        // Updating the inventory alone would undo the click on the client.
+        if (player.containerMenu != player.inventoryMenu && !(player.containerMenu instanceof BDBaseMenu))
+        {
+            beyonddimensions$droppedSlots = 0;
+            beyonddimensions$replyAfterClose = true;
+            player.containerMenu.sendAllDataToRemote();
+            return;
+        }
         var inventory = player.getInventory();
         var menu = player.inventoryMenu;
         // Only the full inventory update protects newer creative edits.
