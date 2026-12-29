@@ -4,6 +4,7 @@ import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnordere
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedSlotGroupSync;
 import com.wintercogs.beyonddimensions.util.TooltipHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -55,7 +56,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     private CategoryFilter category = CategoryFilter.ALL;
 
     /**
-     * Discard derived caches and rebuild the view after a language, resource pack or advanced tooltips change
+     * Discard derived caches and rebuild the view after a tag, language, resource pack or advanced tooltips change
      *
      * @return whether the cache was reset
      */
@@ -82,9 +83,6 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
      */
     public void sourceChanged(List<IStackKey<?>> keys)
     {
-        // When sorting by time, any change can change the order
-        if (isTimeSort(lastSortProperties.primarySortPolicy()) || isTimeSort(lastSortProperties.secondarySortPolicy()))
-            cacheIndexes = null;
         for (IStackKey<?> key : keys)
         {
             if (!sourceStorage.hasStack(key))
@@ -94,9 +92,30 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         }
     }
 
-    private static boolean isTimeSort(@Nullable StorageSort value)
+    // A removal and reinsertion can arrive as one update. Compare times before overwriting them.
+    public void checkSortTimes(List<DisorderedSlotGroupSync.Change> changes)
     {
-        return value == StorageSort.INSERTED_TIME || value == StorageSort.MODIFIED_TIME;
+        if (cacheIndexes == null)
+            return;
+        boolean inserted = sortsBy(StorageSort.INSERTED_TIME);
+        boolean modified = sortsBy(StorageSort.MODIFIED_TIME);
+        if (!inserted && !modified)
+            return;
+
+        for (var change : changes)
+        {
+            if (inserted && sourceStorage.getCreationTimeMap().getOrDefault(change.key(), 0L) != change.inserted()
+                    || modified && sourceStorage.getLastModifiedTimeMap().getOrDefault(change.key(), 0L) != change.modified())
+            {
+                cacheIndexes = null;
+                return;
+            }
+        }
+    }
+
+    private boolean sortsBy(StorageSort policy)
+    {
+        return lastSortProperties.primarySortPolicy() == policy || lastSortProperties.secondarySortPolicy() == policy;
     }
 
     /**
@@ -224,9 +243,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         }
 
         // If only amounts changed, sorting is needed only when sorting by quantity
-        boolean quantitySort = lastSortProperties.primarySortPolicy() == StorageSort.QUANTITY
-                || lastSortProperties.secondarySortPolicy() == StorageSort.QUANTITY;
-        if (membershipChanged || amountsChanged && quantitySort)
+        if (membershipChanged || amountsChanged && sortsBy(StorageSort.QUANTITY))
         {
             this.cacheIndexes = null;
         }

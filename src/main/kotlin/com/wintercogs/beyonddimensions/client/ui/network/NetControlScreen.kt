@@ -247,20 +247,7 @@ private fun MemberPanel(
         OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
             Column(Modifier.fillMaxWidth().padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 MemberName(member)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    RoleBadge(member.role, text.roles.getValue(member.role))
-                    if (member.self) {
-                        OreText(
-                            text.you,
-                            color = colors[OreColors.mutedText],
-                            style = OreTheme.typography.caption,
-                            maxLines = 1,
-                        )
-                    }
-                }
+                RoleBadge(member.role, text.roles.getValue(member.role))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.util;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
+import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -39,6 +40,7 @@ public final class TooltipHelper
     private static final LinkedHashMap<Key, List<Component>> CACHE = new LinkedHashMap<>(256, 0.75f, true);
     private static final LinkedHashMap<Key, KeyAmount> PENDING = new LinkedHashMap<>();
     private static long observedEpoch = -1;
+    private static int observedTags;
     private static WeakReference<Level> world = new WeakReference<>(null);
     private static WeakReference<Player> player = new WeakReference<>(null);
     private static Language language;
@@ -51,13 +53,16 @@ public final class TooltipHelper
     {
         Minecraft mc = Minecraft.getInstance();
         Language currentLanguage = Language.getInstance();
-        if (observedEpoch == REQUESTED_EPOCH.get() && world.get() == mc.level && player.get() == mc.player && language == currentLanguage)
+        int tags = AbstractUnorderedStackHandler.tagGeneration();
+        if (observedEpoch == REQUESTED_EPOCH.get() && tags == observedTags
+                && world.get() == mc.level && player.get() == mc.player && language == currentLanguage)
             return;
         CACHE.clear();
         PENDING.clear();
         world = new WeakReference<>(mc.level);
         player = new WeakReference<>(mc.player);
         language = currentLanguage;
+        observedTags = tags;
         observedEpoch = REQUESTED_EPOCH.incrementAndGet();
     }
 
