@@ -116,16 +116,12 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 ## 安装
 
-本移植没有发布到 CurseForge，需要自行构建。安装 Java 25 后运行：
-
-```bash
-./gradlew build
-```
-
-把 `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` 放进 `mods` 文件夹，并安装：
+本移植没有发布到 CurseForge。从[发布页](https://github.com/LoganHCDE/BeyondDimensions/releases)下载 `beyonddimensions-26.4.1-neoforge-0.9.1.jar`，放进 `mods` 文件夹，并安装：
 
 - [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 的 NeoForge 26.4 版：超越维度的界面库；
 - Kotlin：安装 [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge)（或其他兼容的 Kotlin 运行时模组）。
+
+自行构建时，安装 Java 25 后运行 `./gradlew build`，文件在 `build/libs`。
 
 ### 版本支持
 

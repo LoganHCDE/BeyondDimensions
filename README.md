@@ -129,17 +129,13 @@ and named in the log, and trying again needs that backup. The [changelog](docs/C
 
 ## Installation
 
-This port is not on CurseForge, so build it yourself. Install Java 25 and run:
-
-```bash
-./gradlew build
-```
-
-Put `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-neoforge-0.9.1.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4, the library its screens are built with;
 - Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
   compatible Kotlin runtime mod).
+
+To build it yourself, install Java 25 and run `./gradlew build`. The jar is in `build/libs`.
 
 ### Supported versions
 
