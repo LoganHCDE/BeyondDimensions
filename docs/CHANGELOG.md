@@ -19,7 +19,7 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 - Buckets are not filled with fluids that have extra components, such as a custom name, because a bucket cannot hold them.
 - Lowering the slot capacity of the Network Interface in the config no longer deletes the items in the removed slots. They drop when the block is broken and come back when the capacity is raised.
 - A failed transfer no longer empties a network that holds close to the maximum amount.
-- Merging two networks is refused when together they would hold more of a resource than one network can store. The excess used to be deleted. A listener can no longer take items from both networks during the merge.
+- Merging two networks is refused when together they would hold more of a resource than one network can store. The excess used to be deleted. A listener can no longer take items from both networks during the merge or start a second one.
 - Emptying a bottle while a rule closes the screen no longer loses the rest of the droplets.
 - A deleted network refuses items even when a discard rule matches them.
 - Crafting recipes that return several items keep all of them.
