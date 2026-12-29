@@ -6,6 +6,7 @@ import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.mojang.serialization.DataResult;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.DimensionsNetEvent;
+import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.ErrorData;
@@ -1217,6 +1218,9 @@ public class DimensionsNet extends SavedData
         }
 
         PlayerNetIndex.get(server).addMembership(playerId, id, switchPrimary);
+        var online = server.getPlayerList().getPlayer(playerId);
+        if (online != null)
+            PlayerWorkbenches.of(online).setGuest(false);
     }
 
     private void syncPlayerRemoval(UUID playerId)
