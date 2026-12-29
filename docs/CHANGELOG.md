@@ -59,7 +59,7 @@
 
 - If another mod blocks a drop from storage, only the items it did not take go back into the network.
 - A drop request that arrives after you disconnect leaves your items in storage.
-- Separate deposits during nested transfers now respect the network limit on resource types.
+- Separate deposits now respect the limit on resource types even if another transfer rolls back.
 - A failed bottle fill no longer charges energy or reports a successful transfer.
 - A vanilla hopper with every slot occupied can skip items that would never fit when pulling from a Network Pathway.
 - Saving a large network takes less server time.
@@ -107,6 +107,7 @@
 ### Interface
 
 - Open machine and network screens now update their labels and item names when you reload language files.
+- The Energy Pathway updates its peak reading when you change languages, even if no energy is moving.
 - The narrator reads focused machine settings, sides, tabs and storage controls.
 - The narrator identifies the network search field and rename button, each setting choice and the plus and minus buttons.
 - A focused switch announces its new state even if the server takes time to reply.
