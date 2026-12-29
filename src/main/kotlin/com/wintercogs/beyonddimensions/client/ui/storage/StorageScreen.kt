@@ -274,7 +274,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
             !client.options.keyInventory.matches(event) &&
             dropBinding.matches(event)
         ) {
-            val target = pointerSlot(client)
+            val target = focusedSlotWidget?.slot() ?: pointerSlot(client)
             if (target is DisorderedStackTypedSlot && !target.isFake) {
                 if (initialDropPress && controller.dropKey) {
                     dropFrom(target, event)

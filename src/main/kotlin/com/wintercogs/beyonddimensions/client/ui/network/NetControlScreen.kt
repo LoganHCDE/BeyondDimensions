@@ -270,7 +270,7 @@ private fun MemberPanel(
                 val hint = if (leaving) text.leaveHint else text.actionHints.getValue(action)
                 val danger = action == NetControlAction.RemovePlayer
                 val enabled = action in member.actions
-                OreTooltip(hint, Modifier.fillMaxWidth(), mode = OreTooltipMode.Immediate) {
+                OreTooltip("$label\n$hint", Modifier.fillMaxWidth(), mode = OreTooltipMode.Immediate) {
                     OreButton(
                         onClick = { onAction(action) },
                         modifier = Modifier.fillMaxWidth().height(16.dp),
