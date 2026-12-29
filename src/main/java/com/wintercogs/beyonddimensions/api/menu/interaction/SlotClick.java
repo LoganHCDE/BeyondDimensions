@@ -291,7 +291,7 @@ public final class SlotClick
         return switch (kind)
         {
             case STORAGE -> typed.getStorage().insert(key, amount, simulate);
-            case ORDERED -> typed.getStorage().insert(typed.getSlotIndex(), key, amount, simulate);
+            case ORDERED -> typed.safeInsert(key, amount, simulate);
             case FLAG, VANILLA -> new KeyAmount(key, amount);
         };
     }
