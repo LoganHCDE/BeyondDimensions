@@ -345,28 +345,35 @@ public final class BuiltinSlotInteractions
         IStackHandlerWrapper<Object> handler = held.wrapper(key.getTypeId());
         if (handler == null)
             return 0L;
-        // The handler works on a private copy. On failure discard that copy and refund the entire offer.
-        Throwable[] error = {null};
-        KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
+        KeyAmount moved = fillFromSlot(c, key, bundleLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
-                taken -> {
-                    try
-                    {
-                        return handler.insert(taken.key().copyStackWithCount(taken.amount()), false);
-                    }
-                    catch (RuntimeException | Error failure)
-                    {
-                        error[0] = failure;
-                        return taken.amount();
-                    }
-                });
+                taken -> handler.insert(taken.key().copyStackWithCount(taken.amount()), false));
+        if (moved.isEmpty() && key instanceof FluidStackKey fluid)
+            return DropletTransfer.fill(c, held, fluid, amount, (k, n) -> restore(c, k, n));
+        return moved.amount();
+    }
+
+    // The handler works on a private copy. On failure discard that copy and refund the entire offer.
+    static KeyAmount fillFromSlot(SlotClick c, IStackKey<?> key, long amount,
+                                  ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
+    {
+        Throwable[] error = {null};
+        KeyAmount moved = extractInto(c, key, amount, accepts, taken -> {
+            try
+            {
+                return place.applyAsLong(taken);
+            }
+            catch (RuntimeException | Error failure)
+            {
+                error[0] = failure;
+                return taken.amount();
+            }
+        });
         if (error[0] instanceof RuntimeException failure)
             throw failure;
         if (error[0] instanceof Error failure)
             throw failure;
-        if (moved.isEmpty() && key instanceof FluidStackKey fluid)
-            return DropletTransfer.fill(c, held, fluid, amount, (k, n) -> restore(c, k, n));
-        return moved.amount();
+        return moved;
     }
 
     // Drain the first container content storage can accept: simulate both sides, then drain only what fits.

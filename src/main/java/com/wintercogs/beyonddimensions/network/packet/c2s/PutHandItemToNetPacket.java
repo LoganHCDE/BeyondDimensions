@@ -31,7 +31,7 @@ import java.util.Optional;
 public record PutHandItemToNetPacket(int slot, Item item, Optional<BlockPos> pickBlock, int pickEntity) implements CustomPacketPayload
 {
     public static final Type<PutHandItemToNetPacket> TYPE =
-            new Type<>(BeyondDimensions.makeId("put_hand_item_to_net_packet"));
+            new Type<>(BeyondDimensions.makeId("put_hand_item_to_net_packet_v2"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PutHandItemToNetPacket> STREAM_CODEC =
             StreamCodec.composite(

@@ -21,6 +21,11 @@ import java.util.Optional;
 
 public class ItemStackHelper
 {
+    public static int getFuelBurnTime(ItemStack stack, BlockEntity blockEntity, SlotProvider container)
+    {
+        return getFuelBurnTime(stack, blockEntity, blockEntity.getBlockState().getBlock(), container);
+    }
+
     /**
      * Query the burn duration of an item fuel in the given machine and container context.
      * Uses the same component resolution entry point as vanilla AbstractFurnaceBlockEntity.getBurnDuration,

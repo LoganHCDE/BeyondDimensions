@@ -328,6 +328,7 @@ public final class ServerCommands
         DimensionsNet net = getNetOrFail(netId);
 
         net.destroySelf();
+        if (!net.deleted) return 0;
 
         source.sendSuccess(
                 () -> Component.literal("Deleted network: netId=" + netId + " (marked deleted)."),
@@ -347,6 +348,7 @@ public final class ServerCommands
 
         int netId = net.getId();
         net.destroySelf();
+        if (!net.deleted) return 0;
 
         source.sendSuccess(
                 () -> Component.literal("Deleted the network that the player belongs to: player=" + target.getGameProfile().name() + ", netId=" + netId + "."),

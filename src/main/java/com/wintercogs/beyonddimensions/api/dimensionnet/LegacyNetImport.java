@@ -76,6 +76,13 @@ final class LegacyNetImport
         {
             int next = paths.map(path -> NET_FILE.matcher(path.getFileName().toString())).filter(Matcher::matches)
                     .mapToInt(matcher -> Integer.parseInt(matcher.group(1)) + 1).max().orElse(0);
+            // Before 0.7.9 the numbered files were the only record of allocated networks.
+            if (next > 0 && Files.notExists(registryFile) && Files.notExists(data.resolve(PLAYER_INDEX_FILE)))
+            {
+                LOGGER.warn("No network or player index in {}. Assuming a save from before Beyond Dimensions 0.7.9 and using {} as the next network number."
+                        + " If this is a partial backup, restore the complete world before playing to avoid reusing missing network numbers.", data, next);
+                return next;
+            }
             // A partial backup can lack both the registry and the highest numbered network.
             CompoundTag registry = parse(bytes(registryFile)).getCompound("data").orElseThrow();
             for (Tag active : registry.getList("ActiveNetIds").orElseThrow())

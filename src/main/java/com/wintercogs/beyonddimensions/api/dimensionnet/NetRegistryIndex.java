@@ -87,13 +87,19 @@ public final class NetRegistryIndex extends SavedData
     private static NetRegistryIndex fromTag(CompoundTag tag)
     {
         NetRegistryIndex index = new NetRegistryIndex();
-        ListTag activeNetIds = tag.getListOrEmpty(ACTIVE_NET_IDS);
-        activeNetIds.forEach(element -> element.asInt().ifPresent(netId -> index.observeExistingNet(netId, true)));
+        index.incomplete = !(tag.get(ACTIVE_NET_IDS) instanceof ListTag);
+        for (var element : tag.getListOrEmpty(ACTIVE_NET_IDS))
+        {
+            if (element instanceof IntTag id && id.intValue() >= 0)
+                index.observeExistingNet(id.intValue(), true);
+            else
+                index.incomplete = true;
+        }
         index.nextNetId = Math.max(index.nextNetId, tag.getIntOr(NEXT_NET_ID, 0));
         index.origin = SaveOrigin.CODEC.byName(tag.getStringOr(ORIGIN, ""), SaveOrigin.CURRENT);
         // Treat an unknown import state as complete: importing again would restore resources already taken
         index.initialized = tag.getBooleanOr(INITIALIZED, index.origin == SaveOrigin.IMPORTED);
-        index.incomplete = !tag.contains(NEXT_NET_ID) || !tag.contains(INITIALIZED);
+        index.incomplete |= !tag.contains(NEXT_NET_ID) || !tag.contains(INITIALIZED);
         return index;
     }
 
