@@ -110,8 +110,6 @@
   "creativetab.beyonddimensions.items": "Jenseits der Dimensionen - Gegenstände",
   "creativetab.beyonddimensions.blocks": "Jenseits der Dimensionen - Blöcke",
 
-  "beyonddimensions.message.insufficient_materials": "Nicht genug Materialien",
-
   "msg.beyonddimensions.network_created": "Du hast einen Riss in den Kosmos gerissen...",
   "msg.beyonddimensions.item_net_bound": "Gegenstand an Netzwerk %d gebunden",
   "msg.beyonddimensions.item_net_unbound": "Gegenstand von Netzwerk %d gelöst",

@@ -110,8 +110,6 @@
   "creativetab.beyonddimensions.items": "超越維度 - 物品",
   "creativetab.beyonddimensions.blocks": "超越維度 - 方塊",
 
-  "beyonddimensions.message.insufficient_materials": "缺少足夠材料",
-
   "msg.beyonddimensions.network_created": "你從宇宙中撕開了一個裂隙...",
   "msg.beyonddimensions.item_net_bound": "物品被綁定到%d號網路",
   "msg.beyonddimensions.item_net_unbound": "物品從%d號網路解除綁定",
