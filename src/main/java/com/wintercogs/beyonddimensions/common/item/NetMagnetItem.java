@@ -174,26 +174,38 @@ public class NetMagnetItem extends BaseMachineItem
         // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
         if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST && player != null))
             return;
+        // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
+        boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(new ItemStackKey(original), original.getCount(), true).amount() < original.getCount()
+                || inventoryOpen && target != PickupTarget.NETWORK_ONLY
+                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(original) >= 0);
+        if (!fits)
+            return;
         WorldPickup.reserve(itemEntity);
-        switch (target)
+        try
         {
-            case NETWORK_ONLY -> left = intoNetwork(storage, left);
-            case NETWORK_FIRST ->
+            switch (target)
             {
-                left = intoNetwork(storage, left);
-                if (inventoryOpen)
-                    left = intoInventory(player, left);
+                case NETWORK_ONLY -> left = intoNetwork(storage, left);
+                case NETWORK_FIRST ->
+                {
+                    left = intoNetwork(storage, left);
+                    if (inventoryOpen)
+                        left = intoInventory(player, left);
+                }
+                case INVENTORY_FIRST ->
+                {
+                    if (inventoryOpen)
+                        left = intoInventory(player, left);
+                    left = intoNetwork(storage, left);
+                }
+                case INVENTORY_ONLY -> left = intoInventory(player, left);
             }
-            case INVENTORY_FIRST ->
-            {
-                if (inventoryOpen)
-                    left = intoInventory(player, left);
-                left = intoNetwork(storage, left);
-            }
-            case INVENTORY_ONLY -> left = intoInventory(player, left);
         }
-
-        WorldPickup.release(itemEntity, original, left);
+        finally
+        {
+            // A transfer can fail, for example when another transfer is running
+            WorldPickup.release(itemEntity, original, left);
+        }
         int taken = original.getCount() - left.getCount();
         if (taken <= 0)
             return;

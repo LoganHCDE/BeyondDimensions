@@ -1037,11 +1037,15 @@ public class DimensionsNet extends SavedData
      */
     public void mergeOtherNet(DimensionsNet otherNet)
     {
+        if (otherNet == this || deleted || otherNet.deleted)
+            return;
         if (!canMerge(otherNet))
         {
             LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents", id, otherNet.id);
             return;
         }
+        // Merge unified storage as-is, without capacity or type limits. Listeners hear of it at the end, because they may use either network.
+        List<KeyAmount> contents = unifiedStorage.takeAll(otherNet.unifiedStorage);
         // Merge players and administrators
         PlayerNetIndex index = PlayerNetIndex.get(Platform.getCurrentServer());
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(Platform.getCurrentServer()).entrySet())
@@ -1055,18 +1059,12 @@ public class DimensionsNet extends SavedData
             if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
                 index.setPrimary(entry.getKey(), primary);
         }
-        // Merge unified storage as-is, without capacity or type limits. Empty the other network first, so that nobody told about the new contents can still take the old ones.
-        List<KeyAmount> contents = otherNet.closeStorage();
-        for (KeyAmount stack : contents)
-        {
-            unifiedStorage.restore(stack.key(), stack.amount());
-        }
-        unifiedStorage.onChange();
         absorbAttachments(otherNet);
         setDirty();
 
         // Destroy the other network
         otherNet.destroySelf(contents);
+        unifiedStorage.announce(contents);
     }
 
     /**
@@ -1080,16 +1078,6 @@ public class DimensionsNet extends SavedData
                 return false;
         }
         return true;
-    }
-
-    // Clear capacity and type limits too, so screens and devices still holding this storage return any further insertions unchanged. Return what it held.
-    private List<KeyAmount> closeStorage()
-    {
-        unifiedStorage.setSlotCapacity(0);
-        unifiedStorage.setSlotMaxSize(0);
-        List<KeyAmount> contents = List.copyOf(unifiedStorage.getStorage());
-        unifiedStorage.clearStorage();
-        return contents;
     }
 
     /**
@@ -1132,7 +1120,10 @@ public class DimensionsNet extends SavedData
         this.managers.clear();
         this.players.clear();
         this.id = DELETED_ID; // Use -99 as a special marker for deletion
-        closeStorage();
+        // Clear capacity and type limits too, so screens and devices still holding this storage return any further insertions unchanged
+        this.unifiedStorage.setSlotCapacity(0);
+        this.unifiedStorage.setSlotMaxSize(0);
+        this.unifiedStorage.clearStorage();
         this.attachments.clear();
         this.unknownAttachments.clear();
         this.quarantinedAttachments.clear();

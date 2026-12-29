@@ -298,10 +298,21 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
+     * Put a stack into the player's inventory, or drop it if the inventory is full or no longer kept
+     */
+    public static void giveTo(Player player, ItemStack stack)
+    {
+        if (canReceive(player))
+            player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+        else
+            player.drop(stack, false, Prediction.SERVER_ONLY);
+    }
+
+    /**
      * Whether items placed in the inventory remain there: on disconnect it is already saved; on death it is dropped unless inventory is kept or the player is a spectator.
      * When changing dimensions the player leaves the old dimension before the menu closes, but keeps the inventory, so return items as with a vanilla crafting table.
      */
-    private static boolean canReceive(Player player)
+    public static boolean canReceive(Player player)
     {
         if (!(player instanceof ServerPlayer serverPlayer))
             return player.isAlive();

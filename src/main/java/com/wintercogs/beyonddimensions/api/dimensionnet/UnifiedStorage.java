@@ -286,7 +286,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     /**
      * Journal length at a point in time, restored on rollback
      */
-    private record Mark(int changes, int effects)
+    private record Mark(int changes, int effects, int notices)
     {
     }
 
@@ -325,7 +325,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         @Override
         protected Mark createSnapshot()
         {
-            return new Mark(changes.size(), effects.size());
+            return new Mark(changes.size(), effects.size(), heldNotices == null ? 0 : heldNotices.size());
         }
 
         @Override
@@ -338,6 +338,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             }
             while (effects.size() > mark.effects())
                 effects.removeLast();
+            while (heldNotices != null && heldNotices.size() > mark.notices())
+                heldNotices.removeLast();
         }
 
         @Override

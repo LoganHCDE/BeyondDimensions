@@ -20,6 +20,7 @@ import com.wintercogs.beyonddimensions.common.init.BDTags;
 import com.wintercogs.beyonddimensions.common.item.MatterCompressionBall;
 import com.wintercogs.beyonddimensions.common.item.XpExchangeItem;
 import com.wintercogs.beyonddimensions.common.menu.NetInterfaceBaseMenu;
+import com.wintercogs.beyonddimensions.common.menu.widget.CraftingWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.WorkstationWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedStackTypedSlot;
@@ -213,7 +214,7 @@ public final class BuiltinSlotInteractions
     private static void depositXp(SlotClick c, IStackKey<?> fluid, int levels)
     {
         int xp = XpUtil.xpToTakeForLevels(c.player(), levels);
-        XpExchangeItem.storeExperience(c.player(), (amount, simulate) -> c.insert(fluid, amount, simulate).amount(), xp);
+        XpExchangeItem.storeExperience(c.player(), (amount, simulate) -> c.insert(fluid, amount, simulate).amount(), rest -> restore(c, fluid, rest), xp);
     }
 
     private static FluidStackKey xpFluid()
@@ -307,7 +308,7 @@ public final class BuiltinSlotInteractions
         if (rest.isEmpty())
             carry(c, held.stack().copy());
         else
-            c.player().getInventory().placeItemBackInInventory(held.stack().copy(), Prediction.SERVER_ONLY);
+            CraftingWidget.giveTo(c.player(), held.stack().copy());
         return moved;
     }
 
@@ -395,7 +396,7 @@ public final class BuiltinSlotInteractions
             }
             KeyAmount remaining = c.insert(key, taken.amount(), false);
             if (!remaining.isEmpty())
-                c.player().getInventory().placeItemBackInInventory(key.copyStackWithCount(remaining.amount()), Prediction.SERVER_ONLY);
+                CraftingWidget.giveTo(c.player(), key.copyStackWithCount(remaining.amount()));
         }
         return true;
     }
@@ -434,7 +435,7 @@ public final class BuiltinSlotInteractions
                 || ItemStack.isSameItemSameComponents(held, stack) && held.getCount() + stack.getCount() <= limit))
             c.setCarried(stack.copyWithCount(held.getCount() + stack.getCount()));
         else
-            c.player().getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            CraftingWidget.giveTo(c.player(), stack);
     }
 
     // Swap the carried item with a different item in an ordered slot only if both fit in full.
@@ -528,7 +529,7 @@ public final class BuiltinSlotInteractions
     private static void giveLeftover(SlotClick c, IStackKey<?> key, long amount)
     {
         if (amount > 0L)
-            c.player().getInventory().placeItemBackInInventory(MatterCompressionBall.holding(key, amount), Prediction.SERVER_ONLY);
+            CraftingWidget.giveTo(c.player(), MatterCompressionBall.holding(key, amount));
     }
 
     // Vanilla slots cannot simulate insertion: check whether the slot permits it, then simulate using the container's item handler and return the accepted amount.
@@ -572,7 +573,7 @@ public final class BuiltinSlotInteractions
         }
         ItemStack left = target.safeInsert(filled);
         if (!left.isEmpty())
-            c.player().getInventory().placeItemBackInInventory(left, Prediction.SERVER_ONLY);
+            CraftingWidget.giveTo(c.player(), left);
         return true;
     }
 
@@ -633,7 +634,7 @@ public final class BuiltinSlotInteractions
     {
         ItemStack left = insertInto(c, stack, targets, false);
         if (!left.isEmpty())
-            c.player().getInventory().placeItemBackInInventory(left, Prediction.SERVER_ONLY);
+            CraftingWidget.giveTo(c.player(), left);
     }
 
     private static List<Integer> inventorySlots(SlotClick c)

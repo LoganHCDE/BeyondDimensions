@@ -8,9 +8,11 @@ import com.wintercogs.beyonddimensions.api.menu.widget.MenuWidget;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.menu.sync.BDMenuCommands;
 import com.wintercogs.beyonddimensions.common.menu.sync.BDMenuResources;
+import com.wintercogs.beyonddimensions.common.menu.widget.CraftingWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedSlotGroupSync;
 import dev.compixel.slots.SlotTransferRoutes;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -355,6 +357,13 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public void removed(@NotNull Player player)
     {
+        // A device screen closes as soon as the device drops at death. Vanilla would then put the cursor stack into the inventory that the respawn discards.
+        if (!player.level().isClientSide() && !getCarried().isEmpty() && !CraftingWidget.canReceive(player))
+        {
+            ItemStack carried = getCarried();
+            setCarried(ItemStack.EMPTY);
+            player.drop(carried, false, Prediction.SERVER_ONLY);
+        }
         super.removed(player);
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();

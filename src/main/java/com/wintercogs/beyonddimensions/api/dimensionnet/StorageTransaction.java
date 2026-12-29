@@ -105,6 +105,8 @@ final class StorageTransaction
     private long supportedUnits;
     // After an attempt, the units must be a multiple of this so that the rules further down get whole units
     private long unitStep = 1L;
+    // The common multiple of the unit steps that the last search met
+    private long searchedStep = 1L;
     // The amount last accepted or given is always a multiple of this
     private long amountStep = 1L;
     private static final int MAX_DIRECT_ATTEMPTS = 64;
@@ -311,6 +313,10 @@ final class StorageTransaction
         }
         long step = unitStep;
         fits = search(fits, fails, step, mark, effectMark, apply);
+        // The search may have reached rules that the first attempts did not
+        long learned = searchedStep;
+        if (learned > step)
+            fits = search(fits, fails, learned, mark, effectMark, apply);
         if (fits == 0L && step > 1L)
             fits = search(0L, fails, 1L, mark, effectMark, apply);
         if (fits > 0L && !apply.test(fits))
@@ -327,16 +333,19 @@ final class StorageTransaction
     {
         long low = fits / step;
         long high = (fails - 1L) / step + 1L;
+        long learned = step;
         while (high - low > 1L)
         {
             long middle = low + (high - low) / 2;
             boolean ok = apply.test(middle * step);
+            learned = multiply(learned / gcd(learned, unitStep), unitStep);
             rollback(mark, effectMark);
             if (ok)
                 low = middle;
             else
                 high = middle;
         }
+        searchedStep = learned;
         return Math.max(fits, low * step);
     }
 

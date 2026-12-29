@@ -7,7 +7,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -81,7 +80,7 @@ public class AutoRefillResultSlot extends ResultSlot
             if (isOpen(player) && this.craftSlots.getItem(slotIndex).isEmpty())
                 this.craftSlots.setItem(slotIndex, replacement);
             else
-                player.getInventory().placeItemBackInInventory(replacement, Prediction.SERVER_ONLY);
+                CraftingWidget.giveTo(player, replacement);
         }
 
         for (int gridRow = 0; gridRow < craftingGrid.height(); gridRow++)
@@ -104,23 +103,9 @@ public class AutoRefillResultSlot extends ResultSlot
                         this.craftSlots.setItem(slotIndex, recipeRemainder.copy());
                         remainderCount = 0;
                     }
-                    // Continue filling storage
+                    // Then storage, the player inventory, or the ground
                     if (remainderCount > 0)
-                    {
-                        remainderCount = (int) crafting.storage().insert(remainderKey, remainderCount, false).amount();
-                    }
-                    // Then fill the player inventory
-                    if (remainderCount > 0)
-                    {
-                        ItemStack insertStack = remainderKey.copyStackWithCount(remainderCount);
-                        this.player.getInventory().add(insertStack);
-                        remainderCount = insertStack.getCount();
-                    }
-                    // Drop any remainder
-                    if (remainderCount > 0)
-                    {
-                        this.player.drop(remainderKey.copyStackWithCount(remainderCount), false, Prediction.SERVER_ONLY);
-                    }
+                        CraftingWidget.returnStack(this.player, crafting.storage(), remainderKey.copyStackWithCount(remainderCount), true);
                 }
             }
         }
