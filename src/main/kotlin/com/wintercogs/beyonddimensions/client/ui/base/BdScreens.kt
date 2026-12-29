@@ -7,6 +7,7 @@ import dev.compixel.forge.ComposeMenuScreen
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.slots.ComposeMenuSlots
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.AbstractContainerMenu
 
@@ -63,6 +64,9 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
         // Consume printable keys while editing text so recipe viewers do not treat R, U, and similar keys as shortcuts.
         return handled || (editing && event.isPrintable)
     }
+
+    override fun mouseReleased(event: MouseButtonEvent): Boolean =
+        adapter.release { super.mouseReleased(event) }
 
     override fun menuClosed() {
         adapter.close()

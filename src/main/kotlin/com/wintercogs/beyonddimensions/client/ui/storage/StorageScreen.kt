@@ -220,6 +220,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     override fun inventoryTick() {
         dropKeyDown = isDropKeyHeld(Minecraft.getInstance())
         super.inventoryTick()
+        if (storageMenu.hasShiftDown && !Minecraft.getInstance().hasShiftDown()) releaseShift()
         val epoch = TooltipHelper.epoch()
         if (epoch != resourceEpoch) {
             resourceEpoch = epoch
@@ -292,12 +293,14 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     override fun keyReleased(event: KeyEvent): Boolean {
         if (Minecraft.getInstance().options.keyDrop.matches(event)) dropKeyDown = false
         val handled = super.keyReleased(event)
-        if (event.isShiftKey) {
-            storageMenu.hasShiftDown = false
-            storageMenu.markForceAllUpdateClientView()
-            storageMenu.updateViewerStorage(false)
-        }
+        if (event.isShiftKey && !Minecraft.getInstance().hasShiftDown()) releaseShift()
         return handled
+    }
+
+    private fun releaseShift() {
+        storageMenu.hasShiftDown = false
+        storageMenu.markForceAllUpdateClientView()
+        storageMenu.updateViewerStorage(false)
     }
 
     private fun dropFrom(slot: Slot, event: KeyEvent) =
