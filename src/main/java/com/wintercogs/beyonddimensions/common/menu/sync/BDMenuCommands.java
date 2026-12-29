@@ -378,7 +378,7 @@ public final class BDMenuCommands
 
     public void flushPreference()
     {
-        if (pendingPreference != null && menu.menuSync().hasSnapshot()
+        if (pendingPreference != null && !menu.player.isSpectator() && menu.menuSync().hasSnapshot()
                 && menu.menuSync().request(WORKBENCH_PREFERENCE, pendingPreference).queued())
             pendingPreference = null;
     }
