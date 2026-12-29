@@ -360,7 +360,8 @@ final class StorageTransaction
         long current = amountOf(key);
         if (current <= 0L && slotsInUse >= storage.slotMaxSize)
             return 0L;
-        long room = current >= storage.slotCapacity ? 0L : storage.slotCapacity - current;
+        long limit = storage.insertionLimit(key);
+        long room = current >= limit ? 0L : limit - current;
         long added = Math.min(room, amount);
         if (added > 0L)
             change(key, added);
@@ -429,7 +430,7 @@ final class StorageTransaction
         long[] delivered = {taken.amount()};
         storage.changeTogether(() -> {
             writeChanges();
-            long left = Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
+            long left = storage.placeWithRefund(taken, place, changes);
             if (left == 0L)
                 return;
             delivered[0] -= left;

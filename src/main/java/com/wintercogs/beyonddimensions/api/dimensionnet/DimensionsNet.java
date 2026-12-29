@@ -1092,7 +1092,7 @@ public class DimensionsNet extends SavedData
      */
     public boolean canMerge(DimensionsNet otherNet)
     {
-        if (merging || otherNet.merging)
+        if (merging || otherNet.merging || unifiedStorage.hasPendingRefund() || otherNet.unifiedStorage.hasPendingRefund())
             return false;
         for (KeyAmount stack : otherNet.unifiedStorage.getStorage())
         {
@@ -1129,6 +1129,7 @@ public class DimensionsNet extends SavedData
                 Map.copyOf(this.attachments)
         );
 
+        this.deleted = true;
         List<UUID> playerIds = new ArrayList<>(this.players);
         for (UUID playerId : playerIds)
         {
@@ -1142,21 +1143,19 @@ public class DimensionsNet extends SavedData
         this.managers.clear();
         this.players.clear();
         this.id = DELETED_ID; // Use -99 as a special marker for deletion
-        // Clear capacity and type limits too, so screens and devices still holding this storage return any further insertions unchanged
-        this.unifiedStorage.setSlotCapacity(0);
-        this.unifiedStorage.setSlotMaxSize(0);
-        this.unifiedStorage.clearStorage();
         this.attachments.clear();
         this.unknownAttachments.clear();
         this.quarantinedAttachments.clear();
         this.lastWrittenAttachments.clear();
-        this.deleted = true;
         MinecraftServer server = Platform.getCurrentServer();
         if (server != null)
         {
             NetRegistryIndex.get(server).unregisterNet(server, previousNetId);
         }
-        setDirty();
+        // Notify storage listeners once, after lookup and extraction are both unavailable.
+        this.unifiedStorage.slotCapacity = 0L;
+        this.unifiedStorage.slotMaxSize = 0;
+        this.unifiedStorage.clearStorage();
         DimensionsNetEvent.Destroyed.EVENT.invoker().accept(destroyedEvent);
     }
 
