@@ -17,12 +17,13 @@ These need permission level 2 (operators). Network IDs are the numbers shown aft
 | `/bdtools network deleteNet <netId>` | Deletes a network and everything in it |
 | `/bdtools network deleteNetByPlayer <player>` | Deletes the player's primary network |
 
+A failed network command sets both the result and the success count to zero. A conditional command block after it skips its command.
+
 On the client, `/bdtoolsclient searchCache clear` clears the tooltip text that search keeps.
 
 ## Server configuration
 
-Each world keeps its settings in `serverconfig/beyonddimensions-server.toml`; a modpack sets the defaults for new worlds
-with `defaultconfigs/beyonddimensions-server.toml`. With Mod Menu installed, the config screen in
+Edit `config/beyonddimensions-synced.toml` in the game or server directory. With Mod Menu installed, the config screen in
 the mod list edits it too.
 
 | Option | Default | Does |
