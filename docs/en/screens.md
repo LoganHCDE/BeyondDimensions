@@ -77,7 +77,7 @@ vertically scrollable `Column`:
 | Member of `StorageSidePanel` | Does |
 | --- | --- |
 | `appliesTo(context)` | Whether this storage screen mounts the panel; `true` by default, checked once when the screen opens |
-| `width(context)` | Content width in dp (excluding the divider and spacing); defaults to `127` and is clamped to `80..220` |
+| `width(context)` | Requested content width in dp, excluding the divider and spacing. It defaults to `127` and is clamped to `80..220`. The panel can shrink further to fit beside the grid. |
 | `onOpen(context)` | Called on the game thread when the panel opens |
 | `onClose(context)` | Called on the game thread when the panel closes, is replaced by another panel, or the screen closes |
 | `Content(context, scope)` | Draws the panel on the game thread |
