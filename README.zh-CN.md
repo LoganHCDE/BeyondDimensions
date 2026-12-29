@@ -15,6 +15,11 @@
 
 </div>
 
+> [!IMPORTANT]
+> 这是**非官方的 Minecraft 26.4 移植**，由 [LoganHCDE](https://github.com/LoganHCDE) 借助 AI 完成，处于测试阶段，与原作者无关。
+> 原模组由 [Frostbite-time](https://github.com/Frostbite-time/BeyondDimensions) 开发，正式版本请前往原仓库与 [CurseForge](https://www.curseforge.com/projects/1222890)。
+> 请不要向原作者反馈本移植的问题。使用前请备份存档。
+
 ## 简介
 
 超越维度带来了**维度网络**：一个无需区块加载、可通过快捷键在任何地方打开的存储系统。网络可以与朋友共享，也可以接入管道、机器和其他物流模组。
@@ -111,16 +116,23 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 ## 安装
 
-在 [CurseForge](https://www.curseforge.com/projects/1222890) 下载对应 Minecraft 版本的文件，所需前置以文件页面为准。使用 CompixelUI 界面的版本还需要安装：
+本移植没有发布到 CurseForge，需要自行构建。安装 Java 25 后运行：
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758)：超越维度的界面库；
+```bash
+./gradlew build
+```
+
+把 `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` 放进 `mods` 文件夹，并安装：
+
+- [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 的 NeoForge 26.4 版：超越维度的界面库；
 - Kotlin：安装 [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge)（或其他兼容的 Kotlin 运行时模组）。
 
 ### 版本支持
 
 | Minecraft | 加载器 | 分支 | 状态 |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | 当前分支 | 更新中 |
+| 26.4 | NeoForge | 当前分支 | 测试版（非官方） |
+| 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | 测试版（非官方） |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | 更新中 |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | 更新中 |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | 更新中 |
@@ -147,29 +159,11 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 ## 开发者
 
-[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-neoforge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-neoforge/maven-metadata.xml)
-
-超越维度发布在 wintercogs Maven 仓库，可通过以下方式引入：
-
-```groovy
-repositories {
-    google()
-    maven { url = 'https://maven.wintercogs.com/releases' }
-}
-
-dependencies {
-    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:${beyond_dimensions_version}"
-
-    // 开发环境运行时还需要将 Kotlin 库加入类路径
-    runtimeOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
-}
-```
+本移植没有发布到 Maven 仓库。用 `./gradlew publishToMavenLocal` 安装到本地后，坐标为 `com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1`。正式版本的引入方式见[原仓库](https://github.com/Frostbite-time/BeyondDimensions)。
 
 ## 参与贡献
 
-问题请在 [Issues](https://github.com/Frostbite-time/BeyondDimensions/issues) 中反馈。提交代码前，请先阅读[贡献指南](docs/CONTRIBUTING.md)。
+模组本身的问题与建议请在[原仓库](https://github.com/Frostbite-time/BeyondDimensions/issues)反馈，并确认问题在正式版本上也存在。提交代码前，请先阅读[贡献指南](docs/CONTRIBUTING.md)。
 
 ## 许可证
 

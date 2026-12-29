@@ -14,6 +14,12 @@ A storage mod for Minecraft. Store everything and access it from anywhere.
 
 </div>
 
+> [!IMPORTANT]
+> This is an **unofficial Minecraft 26.4 port** by [LoganHCDE](https://github.com/LoganHCDE), made with the help of AI. It is
+> a beta and is not affiliated with the original author. The mod is made by [Frostbite-time](https://github.com/Frostbite-time/BeyondDimensions);
+> get the official versions from that repository and from [CurseForge](https://www.curseforge.com/projects/1222890).
+> Please don't report problems with this port to the original author. Back up your worlds before using it.
+
 ## About
 
 Beyond Dimensions adds the **Dimensional Network**: a storage system you can open anywhere with a hotkey, without keeping
@@ -123,10 +129,15 @@ and named in the log, and trying again needs that backup. The [changelog](docs/C
 
 ## Installation
 
-Download the file for your Minecraft version from [CurseForge](https://www.curseforge.com/projects/1222890); its file
-page lists the dependencies it needs. Versions with the CompixelUI interface also need:
+This port is not on CurseForge, so build it yourself. Install Java 25 and run:
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with;
+```bash
+./gradlew build
+```
+
+Put `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` in the `mods` folder, and also install:
+
+- [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4, the library its screens are built with;
 - Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
   compatible Kotlin runtime mod).
 
@@ -134,7 +145,8 @@ page lists the dependencies it needs. Versions with the CompixelUI interface als
 
 | Minecraft | Loader | Branch | Status |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | this branch | Active |
+| 26.4 | NeoForge | this branch | Beta (unofficial) |
+| 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | Beta (unofficial) |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | Active |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | Active |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | Active |
@@ -164,30 +176,14 @@ For add-on developers:
 
 ## For developers
 
-[![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fcom%2Fwintercogs%2Fbeyonddimensions%2Fbeyonddimensions-26.4.1-neoforge%2Fmaven-metadata.xml&label=maven)](https://maven.wintercogs.com/releases/com/wintercogs/beyonddimensions/beyonddimensions-26.4.1-neoforge/maven-metadata.xml)
-
-Beyond Dimensions is published to the wintercogs Maven repository. Add it like this:
-
-```groovy
-repositories {
-    google()
-    maven { url = 'https://maven.wintercogs.com/releases' }
-}
-
-dependencies {
-    implementation "com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:${beyond_dimensions_version}"
-
-    // Development runs also need the Kotlin libraries on the classpath
-    runtimeOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
-}
-```
+This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+to depend on the official versions.
 
 ## Contributing
 
-Report bugs in the [issue tracker](https://github.com/Frostbite-time/BeyondDimensions/issues). Pull requests are
-welcome; please read [CONTRIBUTING.md](docs/CONTRIBUTING.md) first.
+Report bugs of the mod itself in the [original issue tracker](https://github.com/Frostbite-time/BeyondDimensions/issues), after checking that they
+also happen in an official version. Please read [CONTRIBUTING.md](docs/CONTRIBUTING.md) before contributing.
 
 ## License
 
