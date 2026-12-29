@@ -75,6 +75,13 @@ public class NetedItem extends Item
         return null;
     }
 
+    public static Component missingNetworkMessage(ItemStack stack)
+    {
+        return stack.getOrDefault(BDDataComponents.NET_ID_DATA.get(), -1) >= 0
+                ? Component.translatable("msg.beyonddimensions.error_item_net")
+                : Component.translatable("msg.beyonddimensions.item_need_bound");
+    }
+
     // The return value indicates whether the modification succeeded.
     public static boolean setNet(ItemStack itemstack, Player player)
     {
@@ -103,7 +110,12 @@ public class NetedItem extends Item
             }
 
             DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);
-            if (playerNet != null && item.validToReWrite(playerNet, player))
+            if (playerNet == null)
+            {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                return false;
+            }
+            if (item.validToReWrite(playerNet, player))
             {
                 itemstack.set(BDDataComponents.NET_ID_DATA.get(), playerNet.getId());
                 item.onBound(itemstack, player);

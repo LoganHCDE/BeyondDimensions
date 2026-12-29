@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "Блок отвязан от сети №%d",
   "msg.beyonddimensions.item_need_bound": "Предмет должен быть привязан перед использованием",
   "msg.beyonddimensions.error_item_net": "Сеть, связанная с этим предметом, недоступна",
+  "msg.beyonddimensions.network_required": "Сначала создайте сеть или присоединитесь к ней",
+  "msg.beyonddimensions.already_has_network": "У вас уже есть сеть",
   "msg.beyonddimensions.cant_merge_net": "Невозможно объединить целевую сеть. Вы должны быть владельцем сети, чтобы объединять другие сети",
   "msg.beyonddimensions.merge_too_large": "Невозможно объединить сети. Вместе они содержали бы больше ресурса, чем может хранить одна сеть",
   "msg.beyonddimensions.no_right_to_bound_item": "У вас нет прав для изменения привязки этого предмета к сети",

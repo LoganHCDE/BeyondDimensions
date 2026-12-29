@@ -4,18 +4,34 @@
 
 ### Machines and items
 
+- The Network Restocker now shows templates in the same order as the slots they fill.
+- A Stock Emitter in fuzzy mode stops counting as soon as it reaches the threshold.
+- The Stock Emitter shows the full threshold and stored amount even for very large numbers.
+- A container stays on the cursor if another mod fails while filling or emptying it.
 - Drying a wet sponge in a Network Furnace fills the empty bucket if it is still alone in the fuel return slot.
 - Binding or unbinding an item no longer uses the item in your other hand.
 - Holding Shift and right-click now changes the binding only once per press.
 
+### Storage transfers
+
+- Clicks and recipe transfers can still identify a resource that just ran out.
+- Storage rules only charge for the amount the destination actually accepts.
+- The network saves changes and updates open terminals even if the destination throws an error.
+
 ### Access
 
+- The controller, generator, connectors and terminals now explain when a network is missing, gone or already set.
+- Binding without a network now tells you to create or join one first.
 - The Network Controller clears the selection when a member disappears, so clicking Remove twice cannot make you leave.
 - The controller closes when you move out of reach or the block disappears.
 - Offline members with no cached name show the last eight digits of their UUID, with the full UUID on hover.
 
 ### Interface
 
+- The default portable terminal key moves from P to M to avoid Social Interactions, and saved bindings stay unchanged.
+- Shift double-clicking a stack in your inventory no longer sends extra clicks for every matching stack.
+- The terminal resumes showing new resources when you release Shift in the color editor.
+- A damaged categories file no longer disconnects you when you open storage.
 - Tooltip searches ignore the stored amount instead of matching a count of one.
 - Clicking a category suggestion adds an alternative to the whole rule, even when it has several terms.
 - Durability searches now work on tools with very high maximum durability.

@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "Bloc délié du réseau n°%d",
   "msg.beyonddimensions.item_need_bound": "L'objet doit être lié avant utilisation",
   "msg.beyonddimensions.error_item_net": "Le réseau lié à cet objet n'est pas disponible",
+  "msg.beyonddimensions.network_required": "Créez ou rejoignez d'abord un réseau",
+  "msg.beyonddimensions.already_has_network": "Vous avez déjà un réseau",
   "msg.beyonddimensions.cant_merge_net": "Impossible de fusionner le réseau cible. Vous devez être propriétaire du réseau pour fusionner d'autres réseaux",
   "msg.beyonddimensions.merge_too_large": "Impossible de fusionner les réseaux. Ensemble, ils contiendraient plus d'une ressource qu'un réseau ne peut en stocker",
   "msg.beyonddimensions.no_right_to_bound_item": "Vous n'avez pas la permission de modifier la liaison réseau de cet objet",
