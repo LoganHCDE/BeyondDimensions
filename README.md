@@ -72,6 +72,8 @@ copies and pastes their settings in a few clicks.
 
 ### Tools
 
+Press `N` to open a bound portable terminal. Existing key bindings stay as saved. You can change the key in Controls.
+
 | Item | What it does |
 | --- | --- |
 | Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
@@ -83,8 +85,8 @@ copies and pastes their settings in a few clicks.
 ### Shared networks
 
 Each network has an owner, managers and members. Bind a **Member Connector** or **Manager Connector** to your network
-and give it to another player; using it brings them in. A player in several networks picks a primary one in the network
-switcher.
+and give it to another player. They can join without changing their primary network. Use the network switcher to
+choose a different primary network.
 
 ### Color schemes
 
