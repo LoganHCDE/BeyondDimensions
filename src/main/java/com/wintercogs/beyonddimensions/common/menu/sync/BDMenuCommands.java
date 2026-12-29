@@ -118,6 +118,21 @@ public final class BDMenuCommands
                 return true;
             });
 
+    /**
+     * Bundles inside bundles without end overflow the stack while they are read. That error would stop the server, an exception only refuses the action.
+     */
+    private static IStackKey<?> readKey(SyncCodec<IStackKey<?>> codec, DataInput in) throws IOException
+    {
+        try
+        {
+            return codec.read(in);
+        }
+        catch (StackOverflowError e)
+        {
+            throw new IOException("The resource contains too many nested items");
+        }
+    }
+
     // Resource key codecs depend on this menu's registry context, so create the following actions per menu instance.
     public final MenuAction<BDBaseMenu, Click> CLICK;
     public final MenuAction<BDBaseMenu, Take> TAKE;
@@ -141,7 +156,7 @@ public final class BDMenuCommands
                 },
                 in -> {
                     long handle = in.readLong();
-                    return new Key(handle, handle == LITERAL ? nativeKey.read(in) : null);
+                    return new Key(handle, handle == LITERAL ? readKey(nativeKey, in) : null);
                 });
 
         var clickCodec = SyncCodec.<Click>of("beyonddimensions:click/2:" + keyCodec.id(),

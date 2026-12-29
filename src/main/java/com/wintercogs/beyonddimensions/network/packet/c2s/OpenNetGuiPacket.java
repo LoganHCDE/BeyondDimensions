@@ -6,6 +6,7 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.client.gui.NetMenuType;
 import com.wintercogs.beyonddimensions.common.init.BDMenus;
 import com.wintercogs.beyonddimensions.common.item.NetTerminalItem;
+import com.wintercogs.beyonddimensions.common.item.NetedItem;
 import com.wintercogs.beyonddimensions.common.menu.DimensionsNetMenu;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.Utf8String;
@@ -18,6 +19,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public record OpenNetGuiPacket(String uuid, NetMenuType target) implements CustomPacketPayload
 {
@@ -52,41 +56,41 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
         Player player = context.getSender();
 
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
-        if (net != null)
+        NetMenuType targetMenu = this.target();
+        if (targetMenu == NetMenuType.NET_MENU && net != null)
         {
-            NetMenuType targetMenu = this.target();
-            if (targetMenu == NetMenuType.NET_MENU)
+            DimensionsNetMenu.open(player, new SimpleMenuProvider(
+                    (containerId, playerInventory, _player) -> new DimensionsNetMenu(BDMenus.Dimensions_Net_Menu.get(), containerId, playerInventory, net.getUnifiedStorage()),
+                    Component.translatable("menu.title.beyonddimensions.dimensionnetmenu")
+            ));
+        }
+        else if (targetMenu == NetMenuType.NET_TERMINAL)
+        {
+            // Take the first terminal that works; one without a network must not hide it
+            ItemStack terminalStack = null;
+            boolean unusable = false;
+            List<ItemStack> carried = new ArrayList<>(List.of(player.getMainHandItem(), player.getOffhandItem()));
+            carried.addAll(player.getInventory().getNonEquipmentItems());
+            for (ItemStack itemStack : carried)
             {
-                DimensionsNetMenu.open(player, new SimpleMenuProvider(
-                        (containerId, playerInventory, _player) -> new DimensionsNetMenu(BDMenus.Dimensions_Net_Menu.get(), containerId, playerInventory, net.getUnifiedStorage()),
-                        Component.translatable("menu.title.beyonddimensions.dimensionnetmenu")
-                ));
+                if (!(itemStack.getItem() instanceof NetTerminalItem))
+                    continue;
+                if (NetedItem.getNet(itemStack) != null)
+                {
+                    terminalStack = itemStack;
+                    break;
+                }
+                unusable = true;
             }
-            else if (targetMenu == NetMenuType.NET_TERMINAL)
+
+            if (terminalStack != null)
             {
-                ItemStack terminalStack = null;
-                if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof NetTerminalItem)
-                    terminalStack = player.getItemInHand(InteractionHand.MAIN_HAND);
-                else if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof NetTerminalItem)
-                    terminalStack = player.getItemInHand(InteractionHand.OFF_HAND);
-                else
-                {
-                    for (ItemStack itemStack : player.getInventory().getNonEquipmentItems())
-                    {
-                        if (itemStack.getItem() instanceof NetTerminalItem)
-                        {
-                            terminalStack = itemStack;
-                            break;
-                        }
-
-                    }
-                }
-
-                if (terminalStack != null)
-                {
-                    NetTerminalItem.contextMap.put(player, new NetTerminalItem.MenuTriggerContext(InteractionHand.MAIN_HAND, terminalStack));
-                    DimensionsNetMenu.open(player, (NetTerminalItem) terminalStack.getItem());
-                }
+                NetTerminalItem.contextMap.put(player, new NetTerminalItem.MenuTriggerContext(InteractionHand.MAIN_HAND, terminalStack));
+                DimensionsNetMenu.open(player, (NetTerminalItem) terminalStack.getItem());
+            }
+            else if (unusable)
+            {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_need_bound"));
             }
         }
     }

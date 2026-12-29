@@ -196,7 +196,7 @@ public final class BuiltinSlotInteractions
             int maxXp = XpUtil.xpToGiveForLevels(c.player(), levels);
             int given = XpExchangeItem.extractExperience(c.storage(), (FluidStackKey) clicked, c.storageSlot(), maxXp);
             if (given > 0)
-                c.player().giveExperiencePoints(given);
+                XpUtil.changeExperience(c.player(), given);
         }
         return true;
     }
@@ -209,13 +209,10 @@ public final class BuiltinSlotInteractions
 
     private static void depositXp(SlotClick c, IStackKey<?> fluid, int levels)
     {
-        int rate = XpExchangeItem.getConversionRate();
-        double level = XpUtil.levelAsDouble(c.player());
-        int xp = BDMath.clampLongToInt(XpUtil.xpBetweenLevels(Math.max(level - levels, 0), level));
-        KeyAmount remaining = c.insert(fluid, (long) xp * rate, false);
-        if (!remaining.isEmpty())
-            xp -= BDMath.clampLongToInt(remaining.amount() / rate);
-        c.player().giveExperiencePoints(-xp);
+        int xp = XpUtil.xpToTakeForLevels(c.player(), levels);
+        int stored = XpExchangeItem.storeExperience((amount, simulate) -> c.insert(fluid, amount, simulate).amount(), xp);
+        if (stored > 0)
+            XpUtil.changeExperience(c.player(), -stored);
     }
 
     private static FluidStackKey xpFluid()
@@ -295,18 +292,19 @@ public final class BuiltinSlotInteractions
         if (carried.isEmpty())
             return 0L;
         HeldContainer held = new HeldContainer(carried);
+        // Take the container off the cursor first: a storage rule may close the menu, which returns whatever the cursor holds
+        ItemStack rest = carried.copyWithCount(carried.getCount() - 1);
+        c.setCarried(rest);
         long moved = round.applyAsLong(held);
         if (moved <= 0L)
+        {
+            carry(c, carried.copyWithCount(1));
             return 0L;
-        if (carried.getCount() == 1)
-        {
-            c.setCarried(held.stack().copy());
         }
+        if (rest.isEmpty())
+            carry(c, held.stack().copy());
         else
-        {
-            c.setCarried(carried.copyWithCount(carried.getCount() - 1));
             c.player().getInventory().placeItemBackInInventory(held.stack().copy(), Prediction.SERVER_ONLY);
-        }
         return moved;
     }
 
@@ -384,6 +382,12 @@ public final class BuiltinSlotInteractions
         if (dropped == null || !dropped.isAddedToLevel())
         {
             // If the drop is cancelled, return the actual extracted items without using the carried item as temporary storage.
+            // Undoing the extraction is not a new deposit, so storage rules and their fees do not apply.
+            if (c.storage() instanceof UnifiedStorage storage)
+            {
+                storage.putBack(key, taken.amount());
+                return true;
+            }
             KeyAmount remaining = c.insert(key, taken.amount(), false);
             if (!remaining.isEmpty())
                 c.player().getInventory().placeItemBackInInventory(key.copyStackWithCount(remaining.amount()), Prediction.SERVER_ONLY);
@@ -399,7 +403,7 @@ public final class BuiltinSlotInteractions
         int amount = c.requested() > 0 ? (int) Math.min(c.requested(), stack) : c.isLeft() ? stack : stack / 2 + (stack & 1);
         KeyAmount taken = c.extract(key, amount, false);
         if (!taken.isEmpty() && taken.toStack() instanceof ItemStack item)
-            c.setCarried(item);
+            carry(c, item);
         return true;
     }
 
@@ -408,9 +412,24 @@ public final class BuiltinSlotInteractions
     {
         ItemStack carried = c.carried();
         int count = c.isLeft() ? carried.getCount() : 1;
-        int inserted = count - (int) c.insert(new ItemStackKey(carried), count, false).amount();
-        c.setCarried(carried.getCount() - inserted <= 0 ? ItemStack.EMPTY : carried.copyWithCount(carried.getCount() - inserted));
+        // Take the items off the cursor first: a storage rule may close the menu, which returns whatever the cursor holds
+        c.setCarried(carried.copyWithCount(carried.getCount() - count));
+        carry(c, carried.copyWithCount((int) c.insert(new ItemStackKey(carried), count, false).amount()));
         return true;
+    }
+
+    // Put a stack on the cursor. Give it to the player instead if the menu has closed or the cursor holds something else by now.
+    private static void carry(SlotClick c, ItemStack stack)
+    {
+        if (stack.isEmpty())
+            return;
+        ItemStack held = c.menu().getCarried();
+        int limit = Math.max(stack.getMaxStackSize(), c.carried().getCount());
+        if (c.player().containerMenu == c.menu() && (held.isEmpty()
+                || ItemStack.isSameItemSameComponents(held, stack) && held.getCount() + stack.getCount() <= limit))
+            c.setCarried(stack.copyWithCount(held.getCount() + stack.getCount()));
+        else
+            c.player().getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
     }
 
     // Swap the carried item with a different item in an ordered slot only if both fit in full.
@@ -426,8 +445,10 @@ public final class BuiltinSlotInteractions
         KeyAmount taken = c.extract(inSlot.key(), inSlot.amount(), false);
         if (c.insert(new ItemStackKey(carried), carried.getCount(), true).isEmpty() && taken.key() instanceof ItemStackKey item)
         {
-            c.insert(new ItemStackKey(carried), carried.getCount(), false);
-            c.setCarried(item.copyStackWithCount(taken.amount()));
+            c.setCarried(ItemStack.EMPTY);
+            long left = c.insert(new ItemStackKey(carried), carried.getCount(), false).amount();
+            carry(c, item.copyStackWithCount(taken.amount()));
+            carry(c, carried.copyWithCount((int) left));
         }
         else
         {
@@ -518,30 +539,22 @@ public final class BuiltinSlotInteractions
         return Math.clamp(slot.getMaxStackSize(stack) - content.getCount(), 0, stack.getCount());
     }
 
-    // Bucket containing this fluid, or empty if there is no corresponding bucket.
+    // Bucket containing this fluid, or empty if there is no corresponding bucket. A bucket cannot hold the fluid's extra components.
     private static ItemStack bucketOf(FluidStackKey fluid)
     {
+        if (!fluid.equals(new FluidStackKey(new FluidStack(fluid.getSource(), 1))))
+            return ItemStack.EMPTY;
         return BuiltInRegistries.ITEM.getOptional(fluid.getSource().getBucket()).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
-    // Extract an empty bucket and a bucket of fluid from storage and put the filled bucket in the target slot; simulate all three first. Return whether filling succeeded.
+    // Extract an empty bucket and a bucket of fluid from storage and put the filled bucket in the target slot; change nothing if any of the three fails. Return whether filling succeeded.
     private static boolean fillBucketInto(SlotClick c, FluidStackKey fluid, Slot target)
     {
         ItemStackKey bucket = new ItemStackKey(new ItemStack(Items.BUCKET));
         ItemStack filled = bucketOf(fluid);
-        if (c.extract(fluid, 1000, true).amount() < 1000
-                || c.storage().extract(bucket, 1, true, false).isEmpty()
-                || accepts(target, filled) < 1)
+        if (accepts(target, filled) < 1 || !(c.storage() instanceof UnifiedStorage storage)
+                || !storage.extractAll(List.of(new KeyAmount(fluid, 1000), new KeyAmount(bucket, 1))))
             return false;
-        long taken = c.extract(fluid, 1000, false).amount();
-        long buckets = taken < 1000 ? 0L : c.storage().extract(bucket, 1, false, false).amount();
-        if (buckets < 1)
-        {
-            // Return the fluid if the bucket was taken elsewhere while extracting it.
-            if (taken > 0L)
-                restore(c, fluid, taken);
-            return false;
-        }
         ItemStack left = target.safeInsert(filled);
         if (!left.isEmpty())
             c.player().getInventory().placeItemBackInInventory(left, Prediction.SERVER_ONLY);
@@ -655,19 +668,9 @@ public final class BuiltinSlotInteractions
         if (batchCraft(c) instanceof BatchCraftWidget batch && !c.clicked().isEmpty())
         {
             ItemStack product = c.slot().getItem();
-            craft(c, batch, spaceFor(c, product) / product.getCount(), inventorySlots(c));
+            craft(c, batch, inventorySlots(c).size() * product.getMaxStackSize() / product.getCount(), inventorySlots(c));
         }
         return true;
-    }
-
-    // Number of items of this type that still fit in inventory including hotbar.
-    private static int spaceFor(SlotClick c, ItemStack stack)
-    {
-        ItemStack full = stack.copyWithCount(stack.getMaxStackSize());
-        int space = 0;
-        for (int index : inventorySlots(c))
-            space += (int) accepts(c.menu().slots.get(index), full);
-        return space;
     }
 
     // Craft up to times times from the output slot: take and craft one output only if it fits entirely in targets; stop if it changes or does not fit.
@@ -679,7 +682,7 @@ public final class BuiltinSlotInteractions
             for (int i = 0; i < times; i++)
             {
                 ItemStack product = result.getItem();
-                if (!ItemStack.isSameItem(product, first) || !insertInto(c, product, targets, true).isEmpty())
+                if (!ItemStack.isSameItemSameComponents(product, first) || !insertInto(c, product, targets, true).isEmpty())
                     return;
                 ItemStack crafted = result.safeTake(product.getCount(), Integer.MAX_VALUE, c.player());
                 if (crafted.isEmpty())

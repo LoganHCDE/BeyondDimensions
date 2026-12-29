@@ -20,6 +20,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -103,7 +104,7 @@ public interface NetInterfaceAccess extends Machine
 
     void onMenuDataChanged();
 
-    static boolean transferToNet(DimensionsNet net, StackHandler stackHandler, StackHandler fakeStackHandler, int slotCount)
+    static boolean transferToNet(DimensionsNet net, StackHandler stackHandler, StackHandler fakeStackHandler, int slotCount, FuzzyMode fuzzyMode, BooleanSupplier removed)
     {
         if (net == null) return false;
         // Apply configured resource type restrictions to the resource that finally enters the network, including resources produced by conversion rules.
@@ -114,7 +115,7 @@ public interface NetInterfaceAccess extends Machine
         for (int i = 0; i < slotCount; i++)
         {
             KeyAmount flag = fakeStackHandler.getStackBySlot(i);
-            if (!flag.isEmpty() && flag.key().isSameTypeSameComponents(stackHandler.getStackBySlot(i).key()))
+            if (matchesFlag(flag, stackHandler.getStackBySlot(i), fuzzyMode))
                 continue;
 
             KeyAmount stack = stackHandler.getStackBySlot(i);
@@ -124,7 +125,7 @@ public interface NetInterfaceAccess extends Machine
             int slot = i;
             KeyAmount moved = ResourceTransfer.move(stack.key(), stack.amount(),
                     (key, amount, simulate) -> stackHandler.extract(slot, amount, simulate),
-                    (key, amount) -> storage.putBack(key, stackHandler.insert(slot, key, amount, false).amount()),
+                    (key, amount) -> storage.putBack(key, removed.getAsBoolean() ? amount : stackHandler.insert(slot, key, amount, false).amount()),
                     offer -> offer.amount() - storage.insert(offer.key(), offer.amount(), true, admits).amount(),
                     taken -> storage.insert(taken.key(), taken.amount(), false, admits).amount());
             changed |= !moved.isEmpty();
@@ -132,7 +133,15 @@ public interface NetInterfaceAccess extends Machine
         return changed;
     }
 
-    static boolean transferFromNet(DimensionsNet net, StackHandler stackHandler, StackHandler fakeStackHandler, int slotCount, FuzzyMode fuzzyMode)
+    // Whether the slot holds what its flag asks for; with fuzzy matching every variant counts
+    private static boolean matchesFlag(KeyAmount flag, KeyAmount stack, FuzzyMode fuzzyMode)
+    {
+        if (flag.isEmpty() || stack.isEmpty())
+            return false;
+        return fuzzyMode == FuzzyMode.ENABLE ? flag.key().isSame(stack.key()) : flag.key().isSameTypeSameComponents(stack.key());
+    }
+
+    static boolean transferFromNet(DimensionsNet net, StackHandler stackHandler, StackHandler fakeStackHandler, int slotCount, FuzzyMode fuzzyMode, BooleanSupplier removed)
     {
         if (net == null) return false;
         boolean changed = false;
@@ -142,17 +151,19 @@ public interface NetInterfaceAccess extends Machine
             if (flag.isEmpty()) continue;
 
             KeyAmount current = stackHandler.getStackBySlot(i);
-            if (!current.isEmpty() && !current.key().isSameTypeSameComponents(flag.key()))
+            if (!current.isEmpty() && !matchesFlag(flag, current, fuzzyMode))
                 continue;
 
             long currentAmount = current.isEmpty() ? 0 : current.amount();
-            long missing = flag.key().getVanillaMaxStackSize() - currentAmount;
+            IStackKey<?> wanted = current.isEmpty() ? flag.key() : current.key();
+            long missing = wanted.getVanillaMaxStackSize() - currentAmount;
             if (missing <= 0) continue;
             int slot = i;
             // A populated slot only receives the same resource; choose variants by fuzzy matching only for an empty slot.
-            KeyAmount moved = net.getUnifiedStorage().extractInto(flag.key(), missing, current.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
-                    offer -> offer.amount() - stackHandler.insert(slot, offer.key(), offer.amount(), true).amount(),
-                    taken -> stackHandler.insert(slot, taken.key(), taken.amount(), false).amount());
+            KeyAmount moved = net.getUnifiedStorage().extractInto(wanted, missing, current.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
+                    offer -> removed.getAsBoolean() ? 0L : offer.amount() - stackHandler.insert(slot, offer.key(), offer.amount(), true).amount(),
+                    // A storage rule may break the machine while the network hands out the resource; it then goes back to the network.
+                    taken -> removed.getAsBoolean() ? taken.amount() : stackHandler.insert(slot, taken.key(), taken.amount(), false).amount());
             changed |= !moved.isEmpty();
         }
         return changed;

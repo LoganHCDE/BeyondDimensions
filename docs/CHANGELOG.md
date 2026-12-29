@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.9.1.2 for Minecraft 26.4
+
+This version fixes bugs found in a test of all three loaders. Some of them already existed in earlier versions.
+
+### Lost or duplicated resources
+
+- A crash or power loss while the world is being saved no longer destroys a network. The mod now replaces its save files in one step, as NeoForge already does.
+- Storage rules and listeners of other mods can no longer duplicate or lose items by closing the screen or moving items while the crafting grid is cleared, the cursor stack is stored, a stack is taken or a bucket is emptied. A withdrawal of several resources is written in full before anyone is told about it.
+- A failed bucket fill no longer costs energy, and an item drop that another mod cancels goes back into the network without a new deposit fee.
+- Breaking a Network Interface or Network Furnace from a storage rule while it exchanges items or experience no longer loses or duplicates them.
+- The Network Restocker no longer overwrites items that a storage rule puts into the slot it is filling, and it stores exactly what it takes out of a slot.
+- A Compressed Matter Orb that is moved out of the hand while the network accepts its contents no longer keeps them.
+- Buckets are not filled with fluids that have extra components, such as a custom name, because a bucket cannot hold them.
+- Lowering the slot capacity of the Network Interface in the config no longer deletes the items in the removed slots. They drop when the block is broken and come back when the capacity is raised.
+- A deleted network refuses items even when a discard rule matches them.
+- Crafting recipes that return several items keep all of them.
+- Filling a recipe with a full inventory and a full network uses the ingredients already in the grid instead of dropping them.
+- Error Data items stack to 99, so an unreadable stack keeps its whole count.
+- The XP rod moves whole points and exact amounts. It lost part of a point when the network was almost full, and it created or destroyed points at very high levels.
+- The XP rod no longer stores experience that another mod kept with the player.
+- Ctrl + Q on a crafting or stonecutting result drops at most one stack instead of using up everything in the network.
+- The Network Hopper and the Network Magnet drop kelp and seagrass when they take the water, leave blocks with built-in fluid alone, and no longer pick up the display item of `/give`.
+
+### Access
+
+- A Network Gifter or connector stops working when the player who bound it loses the right to give it out. A former owner could take over a whole network with an old gifter. Items bound before this version keep working until they are bound again.
+- Screens of blocks close when the player is too far away, like vanilla containers. The terminal screen also closes when the terminal is unbound, bound to another network, or no longer carried.
+- Pasting settings with the Machine Configuration Talisman respects land claims.
+- Spectators and dead players can no longer move items with the pick and store keys. The magnet ignores spectators and drains fluids only where its holder may build.
+- A malformed screen action can no longer stop the server.
+- Merging two networks keeps the primary network of members who had chosen another one.
+
+### Machines and items
+
+- The Network Hopper and the Network Magnet cover the same distance on every side, and the whole-chunk range covers the whole chunk.
+- Filters of the hopper also apply to flowing fluid. The hopper removed flowing water that was on its denylist.
+- The Network Interface no longer moves items in and out again when fuzzy matching is on.
+- An empty furnace still delivers experience that the network had no room for.
+- Conversion rules that feed another rule accept every full unit.
+- Sides set to input or output stay on the correct side when a structure is placed mirrored.
+- The virtual anvil no longer damages a real anvil at the place where the screen was opened.
+- The Network Restocker puts one item in an armor slot, leaves armor with Curse of Binding on, and keeps topping up a stack that it chose by fuzzy matching.
+- The Network Feeder feeds below half and below 10%, as its hints say, and tries the next food when a rule reserves the first one.
+- The timer of an Unstable Space-Time Fragment starts when it is first carried and ends on time.
+- A connector is not used up by someone who already belongs to the network. It makes the network their primary one again.
+- Network furnaces show their fire when they receive just enough energy for each tick, and no longer flicker when they refuel.
+
+### Interface
+
+- Category tabs keep hand-picked items with enchantments after reconnecting, and a damaged category file is kept as `storage_categories.json.broken` instead of being overwritten.
+- `/bdtools network removePlayer` and `removeManager` report an error when there is nothing to remove.
+- Shift-crafting stops when the result changes, and Space-crafting continues while ingredients free inventory slots.
+- Double-click no longer collects items from a workbench that is not shown.
+- The terminal key skips terminals without a network, the magnet keys find a magnet in the off hand, and both work for players without a network of their own.
+- Right-clicking a filter with a container copies its first item, even when the first slot is empty.
+- Search ignores a `|` with nothing beside it, the network switcher finds networks by the number it shows, renaming without a change keeps the name, and 999,999 is no longer shown as 1000K.
+
 ## 0.9.1.1 for Minecraft 26.4
 
 - The comments in the config files are in English, and so are the source code comments and all documentation. The game itself keeps its ten languages.

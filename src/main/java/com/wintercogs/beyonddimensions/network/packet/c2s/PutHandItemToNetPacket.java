@@ -33,7 +33,7 @@ public record PutHandItemToNetPacket(InteractionHand hand) implements CustomPack
     private void handleInServer(final CustomPayloadEvent.Context context)
     {
         Player player = context.getSender();
-        if (player.getMainHandItem().isEmpty()) return;
+        if (!player.isAlive() || player.isSpectator() || player.getMainHandItem().isEmpty()) return;
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
         if (net == null) return;
         UnifiedStorage storage = net.getUnifiedStorage();

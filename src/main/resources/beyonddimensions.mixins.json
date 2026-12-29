@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.wintercogs.beyonddimensions.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SavedDataStorageMixin",
+    "StructureTemplateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
