@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 什么都不做的keyRender
+ * A keyRender that does nothing
  */
 public class EmptyStackKeyRender implements IStackRender
 {

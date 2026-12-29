@@ -10,19 +10,19 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * 维度网络统一存储的插入与提取规则。
+ * Insertion and extraction rules for dimensional network unified storage.
  * <p>
- * 资源进入或离开维度网络时，按表中顺序找第一条匹配且给出计划的规则。计划里加入或扣除的资源会再经过规则，
- * 但同一条转换链上每条规则最多生效一次。规则不区分来源：界面、自动化和其他模组的操作一视同仁。
+ * When resources enter or leave the network, find the first matching rule that provides a plan, in table order. Resources added or deducted by the plan go through rules again,
+ * but each rule applies at most once per conversion chain. Rules treat screen, automation and other mod operations alike.
  * <p>
- * 插入与提取各有一张表，id 在各自的表里唯一
+ * Insertion and extraction have separate tables; ids are unique within each
  */
 public final class UnifiedStorageRules
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * 新规则在表中的位置
+     * Position of a new rule in the table
      */
     public sealed interface Placement
     {
@@ -82,7 +82,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 表中的一条规则
+     * A rule in the table
      */
     public static final class Entry<R>
     {
@@ -119,7 +119,7 @@ public final class UnifiedStorageRules
         }
 
         /**
-         * 规则出错时记录日志，同一条规则只记录第一次
+         * Log rule errors only the first time for each rule
          */
         public void report(String stage, Throwable failure)
         {
@@ -131,7 +131,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 某一时刻的规则表：按资源精确匹配的规则按资源分组，其余逐条判断
+     * Rule table snapshot: exact resource matches are grouped by resource; other rules are tested individually
      */
     public static final class Table<R>
     {
@@ -152,7 +152,7 @@ public final class UnifiedStorageRules
         }
 
         /**
-         * 与 key 匹配、排在 previous 之后的第一条规则；previous 为 null 时从头找
+         * First rule matching key after previous; start at the beginning if previous is null
          */
         public @Nullable Entry<R> next(IStackKey<?> key, @Nullable Entry<R> previous)
         {
@@ -187,7 +187,7 @@ public final class UnifiedStorageRules
     private static final class Rules<R>
     {
         private final String kind;
-        // 存储在服务端线程读取，注册可能来自模组加载线程或脚本重载：每次改动换一张新表
+        // Storage is read on the server thread; registration may come from mod loading or script reload threads, so replace the table on each change
         private volatile List<Registration<R>> registrations = List.of();
         private volatile Table<R> table = new Table<>(List.of());
 
@@ -260,7 +260,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册只处理 key 这一种资源的插入规则，放在表尾
+     * Register an insertion rule for key only at the end of the table
      */
     public static void insert(Identifier id, IStackKey<?> key, InsertRule rule)
     {
@@ -268,9 +268,9 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册只处理 key 这一种资源的插入规则。
+     * Register an insertion rule for key only.
      *
-     * @throws IllegalStateException id 已被注册，或 {@code placement} 引用的规则不存在
+     * @throws IllegalStateException id is already registered, or the rule referenced by {@code placement} does not exist
      */
     public static void insert(Identifier id, IStackKey<?> key, InsertRule rule, Placement placement)
     {
@@ -278,7 +278,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册按条件匹配资源的插入规则，放在表尾
+     * Register a predicate-matching insertion rule at the end of the table
      */
     public static void insertMatching(Identifier id, Predicate<IStackKey<?>> matcher, InsertRule rule)
     {
@@ -286,9 +286,9 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册按条件匹配资源的插入规则。条件每次插入都会判断，应当足够便宜
+     * Register a predicate-matching insertion rule. The predicate runs on every insertion and should be cheap
      *
-     * @throws IllegalStateException id 已被注册，或 {@code placement} 引用的规则不存在
+     * @throws IllegalStateException id is already registered, or the rule referenced by {@code placement} does not exist
      */
     public static void insertMatching(Identifier id, Predicate<IStackKey<?>> matcher, InsertRule rule, Placement placement)
     {
@@ -296,7 +296,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 移除插入规则，返回是否存在
+     * Remove an insertion rule and return whether it existed
      */
     public static boolean removeInsert(Identifier id)
     {
@@ -304,7 +304,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册只处理 key 这一种资源的提取规则，放在表尾
+     * Register an extraction rule for key only at the end of the table
      */
     public static void extract(Identifier id, IStackKey<?> key, ExtractRule rule)
     {
@@ -312,9 +312,9 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册只处理 key 这一种资源的提取规则。
+     * Register an extraction rule for key only.
      *
-     * @throws IllegalStateException id 已被注册，或 {@code placement} 引用的规则不存在
+     * @throws IllegalStateException id is already registered, or the rule referenced by {@code placement} does not exist
      */
     public static void extract(Identifier id, IStackKey<?> key, ExtractRule rule, Placement placement)
     {
@@ -322,7 +322,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册按条件匹配资源的提取规则，放在表尾
+     * Register a predicate-matching extraction rule at the end of the table
      */
     public static void extractMatching(Identifier id, Predicate<IStackKey<?>> matcher, ExtractRule rule)
     {
@@ -330,9 +330,9 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 注册按条件匹配资源的提取规则。条件每次提取都会判断，应当足够便宜
+     * Register a predicate-matching extraction rule. The predicate runs on every extraction and should be cheap
      *
-     * @throws IllegalStateException id 已被注册，或 {@code placement} 引用的规则不存在
+     * @throws IllegalStateException id is already registered, or the rule referenced by {@code placement} does not exist
      */
     public static void extractMatching(Identifier id, Predicate<IStackKey<?>> matcher, ExtractRule rule, Placement placement)
     {
@@ -340,7 +340,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 移除提取规则，返回是否存在
+     * Remove an extraction rule and return whether it existed
      */
     public static boolean removeExtract(Identifier id)
     {
@@ -348,7 +348,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 当前插入规则的 id，按查找顺序
+     * Current insertion rule ids in lookup order
      */
     public static List<Identifier> insertIds()
     {
@@ -356,7 +356,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 当前提取规则的 id，按查找顺序
+     * Current extraction rule ids in lookup order
      */
     public static List<Identifier> extractIds()
     {
@@ -364,7 +364,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 当前的插入规则表
+     * Current insertion rule table
      */
     public static Table<InsertRule> insertTable()
     {
@@ -372,7 +372,7 @@ public final class UnifiedStorageRules
     }
 
     /**
-     * 当前的提取规则表
+     * Current extraction rule table
      */
     public static Table<ExtractRule> extractTable()
     {

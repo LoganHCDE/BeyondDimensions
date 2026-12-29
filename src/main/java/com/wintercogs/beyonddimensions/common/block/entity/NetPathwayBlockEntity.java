@@ -21,7 +21,7 @@ public class NetPathwayBlockEntity extends NetedBlockEntity
         super(BDBlockEntities.NET_PATHWAY_BLOCK_ENTITY.get(), pos, blockState);
     }
 
-    // 能力注册
+    // Register capabilities.
     public static void registerCapability(RegisterCapabilitiesEvent event)
     {
 
@@ -32,7 +32,7 @@ public class NetPathwayBlockEntity extends NetedBlockEntity
                             (BlockCapability<? super Object, ? extends Direction>) directionBlockCapability,
                             BDBlockEntities.NET_PATHWAY_BLOCK_ENTITY.get(),
                             (be, side) -> {
-                                DimensionsNet net = be.getNet(); // getNet已经在基类中完成缓存处理
+                                DimensionsNet net = be.getNet(); // The base class already handles caching for getNet.
                                 if (net != null && handler != null)
                                 {
                                     if (handler.isContextual())

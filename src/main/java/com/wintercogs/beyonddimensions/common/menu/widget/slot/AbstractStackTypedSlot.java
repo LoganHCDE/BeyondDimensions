@@ -14,58 +14,58 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 专用于IStackKey泛型类的slot组件，内部自带click、quick-click以及数据的网络同步处理，以便于在本模组的不同UI中使用时可以被快速而泛化的添加。
- * <p>请确保其只被添加到BDBaseMenu及其子类</p>
- * <p>如果你需要将其添加到你自定义的菜单或ui，你需要修改他们，以确保会正确调用click函数以及同步函数</p>
+ * Slot component for IStackKey generics, with click, quick-click and network synchronization handling for quick, generic use in this mod's UIs.
+ * <p>Add it only to BDBaseMenu or its subclasses.</p>
+ * <p>To add it to a custom menu or UI, modify them to call the click and synchronization functions correctly.</p>
  */
 public abstract class AbstractStackTypedSlot extends Slot
 {
     /**
-     * 本模组经验棒的中键操作。原版 slotClicked 保留 SDL 中键编号2，
-     * AbstractContainerMenu 仅为左右键公开了容器点击常量。
+     * Middle-click operation for this mod's XP rod. Vanilla slotClicked retains SDL middle button number 2,
+     * while AbstractContainerMenu exposes container click constants only for left and right buttons.
      */
     protected static final int CONTAINER_CLICK_MIDDLE = 2;
 
     /**
-     * 一个空容器，仅用于欺骗父类构造函数
+     * Empty container used only to satisfy the superclass constructor
      */
     private static final Container empty_inv = new SimpleContainer(0);
 
     /**
-     * 对应的实际存储，客户端用于显示数据，服务端用于操作数据
+     * Actual storage: the client displays its data and the server operates on it
      */
     protected final IStackHandler storage;
 
     /**
-     * 可供快速转移物品的slots区间起始
-     * <p>注意：slots指的是Menu的slots列表，索引对应的也是这个列表</p>
-     * <p>其使用前应当进行数据校验，不正确的数值应当阻止quickMove函数调用（需自行实现）</p>
-     * <p>区间范围：前闭后开</p>
+     * Start of the slots range available for quick item transfers
+     * <p>slots refers to the menu slots list, and indices refer to that list.</p>
+     * <p>Validate the values before use; invalid values must prevent quickMove calls (implement this separately).</p>
+     * <p>The range is inclusive at the start and exclusive at the end.</p>
      */
     protected final int quickMoveSlotStartIndex;
 
     /**
-     * 可供快速转移物品的slots区间结束
+     * End of the slots range available for quick item transfers
      */
     protected final int quickMoveSlotEndIndex;
 
     /**
-     * 此slot所对应的存储物在IStackHandler中的具体索引
+     * Index of this slot's stored content in IStackHandler
      */
     protected int theSlot;
 
     /**
-     * 假槽位/标记槽位
+     * Fake slot / flag slot
      */
     protected boolean fake;
 
     /**
-     * 是否启用
+     * Whether enabled
      */
     protected boolean active = true;
 
     /**
-     * 对应的menu，用于提供上下文
+     * Associated menu, providing context
      */
     protected final BDBaseMenu menu;
 
@@ -95,12 +95,12 @@ public abstract class AbstractStackTypedSlot extends Slot
         this.quickMoveSlotEndIndex = quickMoveSlotEndIndex;
     }
 
-    // 自定义的点击和同步处理--------------------------------------------------------------------------------------------------
-    // 注意，此处的函数除loadChange外请仅在服务端调用，重写时也只考虑服务端逻辑
-    // 客户端请通过loadChange从服务端接收数据，然后处理
+    // ---- Custom click and synchronization handling ----
+    // Except for loadChange, call these functions only on the server and consider only server logic when overriding
+    // The client receives data from the server through loadChange and then processes it
 
     /**
-     * 获取容器
+     * Get the container
      */
     public IStackHandler getStorage()
     {
@@ -108,14 +108,14 @@ public abstract class AbstractStackTypedSlot extends Slot
     }
 
     /**
-     * 是否为有序容器槽位
+     * Whether this is an ordered container slot
      */
     public abstract boolean isOrdered();
 
-    // 点击与 Shift 转移由 api.menu.interaction.SlotInteractions 中注册的交互处理
+    // Clicks and Shift transfers use interactions registered in api.menu.interaction.SlotInteractions
 
     /**
-     * Shift 转移的目标槽位区间起点（含），没有时为 -1
+     * Start of the target slot range for Shift transfer (inclusive), or -1 if absent
      */
     public int quickMoveStart()
     {
@@ -123,16 +123,16 @@ public abstract class AbstractStackTypedSlot extends Slot
     }
 
     /**
-     * Shift 转移的目标槽位区间终点（不含），没有时为 -1
+     * End of the target slot range for Shift transfer (exclusive), or -1 if absent
      */
     public int quickMoveEnd()
     {
         return quickMoveSlotEndIndex;
     }
 
-    // 其他有用的slot方法或者为slot运行所用的方法-------------------------------------------------------------------------------
+    // ---- Other useful slot methods and methods used by slots ----
 
-    // 获取槽位容量
+    // Get slot capacity
     public long getSlotCap()
     {
         return storage.getSlotCapacity(theSlot);
@@ -157,7 +157,7 @@ public abstract class AbstractStackTypedSlot extends Slot
         }
     }
 
-    // 获取不超过原版最大堆叠数的Stack，一般仅用于GUI类，可以保留Item实现
+    // Get a Stack no larger than the vanilla maximum stack size, generally for GUI classes; the Item implementation may be retained
     public KeyAmount getVanillaActualStack()
     {
         KeyAmount stack = getTypedStackFromUnifiedStorage();
@@ -174,7 +174,7 @@ public abstract class AbstractStackTypedSlot extends Slot
 
     }
 
-    // 获取原版最大堆叠数的Stack，一般仅用于GUI类，可以保留Item实现
+    // Get a Stack of the vanilla maximum stack size, generally for GUI classes; the Item implementation may be retained
     public KeyAmount getVanillaMaxSizeStack()
     {
         KeyAmount stack = getTypedStackFromUnifiedStorage();
@@ -192,36 +192,36 @@ public abstract class AbstractStackTypedSlot extends Slot
         return storage.getStackBySlot(getSlotIndex());
     }
 
-    // 以下这些重写 覆盖了slot中最基本的要素，以便将Container驱动的inv系统，替换成IStackKey驱动------------------------------
+    // These overrides replace the basic slot elements, changing the inventory system from Container-driven to IStackKey-driven
     public void setStackDirectly(IStackKey<?> key, long amount)
     {
-        // 绕过一切限制直接设置目标槽位的内容
-        // 因为这种操作很难进行数据校验，因此抽象类仅提供空实现
-        // 仅在确定需要的时候再重写（如标记槽）
-        // 不建议对于非标记槽进行重写，可能导致数据包漏洞
-        // 涉及非标记槽的直接设置建议从服务端获取storage进行，而不是通过slot进行
+        // Set the target slot contents directly, bypassing all restrictions
+        // This operation is hard to validate, so the abstract class provides only an empty implementation
+        // Override only when needed (such as for flag slots)
+        // Overriding for non-flag slots is discouraged because it may cause packet vulnerabilities
+        // For direct changes to non-flag slots, use server storage instead of the slot
     }
 
-    // 有序槽位只取出当前槽中数量，无序槽位从整个存储中取出
-    // 另一种类型的safeInsert，专用于此种槽位
-    // 返回余量
+    // Ordered slots extract only the amount in the current slot; unordered slots extract from all storage
+    // Another safeInsert variant for this kind of slot
+    // Return the remainder
     public KeyAmount safeInsert(IStackKey<?> key, long amount)
     {
         return safeInsert(key, amount, false);
     }
 
-    // simulate 为真时只算出余量，不改动存储
+    // When simulate is true, calculate the remainder without changing storage
     public abstract KeyAmount safeInsert(IStackKey<?> key, long amount, boolean simulate);
 
-    // 对于有序槽位，应当从当前槽位中取出对应种类stack的对应数量
-    // 对于无序槽位，应当从整个存储中取出对应种类stack的对应数量
-    // 返回取出量
+    // For ordered slots, extract the specified amount of the stack type from the current slot
+    // For unordered slots, extract the specified amount of the stack type from all storage
+    // Return the amount extracted
     public abstract KeyAmount safeExtract(IStackKey<?> key, long amount);
 
     @Override
     public @NotNull ItemStack getItem()
     {
-        // 原版整包同步不携带虚拟资源，它们由菜单的资源同步负责
+        // Vanilla full-packet synchronization does not carry virtual resources; menu resource synchronization handles them
         if (menu.isVanillaSnapshot())
             return ItemStack.EMPTY;
         if (getSlotIndex() < 0)
@@ -238,14 +238,14 @@ public abstract class AbstractStackTypedSlot extends Slot
     @Override
     public boolean hasItem()
     {
-        //检查当前槽是否为空
+        // Check whether the current slot is empty
         return !storage.getStackBySlot(getSlotIndex()).isEmpty();
     }
 
     @Override
     public void setChanged()
     {
-        // IStackHandler系列均应当在实际变化后自行调用onchange，此处不重复处理
+        // IStackHandler implementations should call onchange after actual changes; do not repeat it here
     }
 
     @Override
@@ -259,7 +259,7 @@ public abstract class AbstractStackTypedSlot extends Slot
     {
         if (other instanceof AbstractStackTypedSlot)
         {
-            // 比较二者是否是同一个引用  或许以后可以用其他更注重数据的方式比较？
+            // Compare whether both are the same reference. Perhaps use a more data-oriented comparison later?
             return this.storage == ((AbstractStackTypedSlot) other).storage;
         }
         return false;
@@ -312,49 +312,49 @@ public abstract class AbstractStackTypedSlot extends Slot
         this.active = active;
     }
 
-    // 仅对原版slot的重写，但不实际使用它们-------------------------------------------------------------------------------------
-    // 如果发现意外使用则可能需要重写原版方法
-    // 大部分情况下，我们仅提供空实现或其他占位实现，因为我们不希望被原版方法干扰
+    // ---- Vanilla slot overrides that are not actually used ----
+    // Vanilla methods may need overriding if they are used unexpectedly
+    // Most have empty or placeholder implementations to avoid interference from vanilla methods
 
     @Override
     public void set(@NotNull ItemStack stack)
     {
-        // 此方法会在AbstractContainerMenu初始化时被数据包处理调用
+        // Packet handling calls this method during AbstractContainerMenu initialization
     }
 
     @Override
     public void setByPlayer(@NotNull ItemStack newStack, @NotNull ItemStack oldStack)
     {
-        // 当玩家拿着物品点击这个槽会发生什么
-        // 点击事件交由其他函数处理，此处废弃
+        // What happens when a player clicks this slot while carrying an item
+        // Other functions handle clicks, so this is unused
     }
 
     @Override
     public int getMaxStackSize()
     {
-        // 获取槽位可存储物品的最大值
+        // Get the maximum number of items the slot can hold
         return Integer.MAX_VALUE;
     }
 
     @Override
     public int getMaxStackSize(@NotNull ItemStack stack)
     {
-        // 获取槽位可存储物品的最大值
+        // Get the maximum number of items the slot can hold
         return Integer.MAX_VALUE;
     }
 
     @Override
     public @NotNull ItemStack remove(int amount)
     {
-        // 交由点击函数一并处理，此处废弃
-        return ItemStack.EMPTY; // 表示没有物品被移除
+        // Click handling covers this, so it is unused here
+        return ItemStack.EMPTY; // No items were removed
     }
 
     @Override
     public @NotNull ItemStack safeInsert(@NotNull ItemStack stack, int increment)
     {
-        // 此处废弃
-        return stack; // 剩余原有的所有物品，即没有物品被插入
+        // Unused here
+        return stack; // All original items remain, so none were inserted
     }
 
 }

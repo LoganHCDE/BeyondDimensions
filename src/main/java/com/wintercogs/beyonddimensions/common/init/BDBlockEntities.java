@@ -108,7 +108,7 @@ public class BDBlockEntities
                     )
             );
 
-    // 1.21.1 的 0.9.x 把方块实体注册为 net_xxx_block_entity，升级上来的世界靠别名找到它们
+    // 0.9.x on 1.21.1 registered block entities as net_xxx_block_entity; aliases let upgraded worlds find them.
     private static void addLegacyAliases()
     {
         for (var entry : BLOCK_ENTITY_TYPES.getEntries())

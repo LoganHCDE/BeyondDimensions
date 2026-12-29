@@ -15,15 +15,15 @@ import java.util.function.LongPredicate;
 import java.util.function.Predicate;
 
 /**
- * 统一存储的一次操作：按规则把请求算成网络的变化，先记在这里，不碰真实存储。
- * 模拟时直接丢弃；执行时一次性写入存储，再运行各计划的效果
+ * One unified storage operation: calculate network changes from the request according to the rules, recording them here without touching storage.
+ * Discard on simulation; on execution write to storage at once, then run the planned effects
  */
 final class StorageTransaction
 {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * 规则出错，整个操作作废；日志已由规则表记录
+     * A rule failed, invalidating the entire operation; the rule table has already logged it
      */
     static final class RuleFailed extends RuntimeException
     {
@@ -44,7 +44,7 @@ final class StorageTransaction
     }
 
     /**
-     * 一条转换链上已经生效的规则
+     * Rules already applied on a conversion chain
      */
     private record Path(UnifiedStorageRules.Entry<?> entry, @Nullable Path parent)
     {
@@ -96,14 +96,14 @@ final class StorageTransaction
     private final @Nullable Predicate<IStackKey<?>> admits;
     private final UnifiedStorageRules.Table<InsertRule> insertRules = UnifiedStorageRules.insertTable();
     private final UnifiedStorageRules.Table<ExtractRule> extractRules = UnifiedStorageRules.extractTable();
-    // 相对存储现有数量的增减，按首次变化的顺序
+    // Changes relative to existing storage amounts, in order of first change
     private final Map<IStackKey<?>, Long> changes = new LinkedHashMap<>();
     private final List<Undo> journal = new ArrayList<>();
     private final List<Effect> effects = new ArrayList<>();
     private int slotsInUse;
 
     /**
-     * @param admits 只接收最终加入的每种资源都满足它的部分，null 表示不限
+     * @param admits accepts only portions whose final added resources all satisfy this predicate; null means unrestricted
      */
     StorageTransaction(UnifiedStorage storage, @Nullable Predicate<IStackKey<?>> admits)
     {
@@ -123,7 +123,7 @@ final class StorageTransaction
     }
 
     /**
-     * 加入 amount 个 key，返回接收的数量
+     * Add amount units of key and return the amount accepted
      */
     long insert(IStackKey<?> key, long amount)
     {
@@ -131,7 +131,7 @@ final class StorageTransaction
     }
 
     /**
-     * 交出 amount 个 key，返回交出的数量
+     * Give out amount units of key and return the amount given
      */
     long extract(IStackKey<?> key, long amount)
     {
@@ -195,7 +195,7 @@ final class StorageTransaction
     }
 
     /**
-     * 按计划处理请求，返回接收或交出的请求数量
+     * Process the request according to the plan and return the amount accepted or given
      */
     private long apply(UnifiedStorageRules.Entry<?> entry, StoragePlan plan, Request request, Path path)
     {
@@ -213,12 +213,12 @@ final class StorageTransaction
     }
 
     /**
-     * k 个单位的变化是否全部成立；不成立时可能留下部分变化，由调用方退回
+     * Whether all changes for k units succeed; partial changes may remain on failure and must be rolled back by the caller
      */
     private boolean applyUnits(StoragePlan plan, Request request, long k, Path path)
     {
         long amount = k * plan.unit();
-        // 请求的资源只由这一条规则决定，直接存入或扣出；计划里列出的变化才再经过规则
+        // This rule alone decides the requested resource, which is stored or deducted directly; planned changes go through rules again
         if (plan instanceof InsertPlan insertPlan)
         {
             if (insertPlan.keepsInput() && add(request.key(), amount) < amount)
@@ -247,7 +247,7 @@ final class StorageTransaction
     }
 
     /**
-     * 能完整成立的最大单位数：先试全部，不行再二分。成立的那份变化留在事务里
+     * Maximum number of whole units that can succeed: try all, then binary search. Leave the successful changes in the transaction
      */
     private long fit(long units, LongPredicate apply)
     {
@@ -271,7 +271,7 @@ final class StorageTransaction
         }
         if (fits > 0L && !apply.test(fits))
         {
-            // 同样的状态给出了不同的计划，放弃这一步
+            // The same state produced a different plan, so abandon this step
             rollback(mark, effectMark);
             return 0L;
         }
@@ -339,11 +339,11 @@ final class StorageTransaction
     }
 
     /**
-     * 写入存储，再把效果按顺序交给 effectRunner：没有外层事务时立即运行，有时推迟到它提交
+     * Write to storage, then pass effects to effectRunner in order: run immediately without an outer transaction, otherwise defer until it commits
      */
     void commit(Consumer<Runnable> effectRunner)
     {
-        // 先扣后加，种类上限不会在中途被占满
+        // Deduct before adding so the type limit cannot fill up midway
         for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
         {
             long amount = -change.getValue();
@@ -353,7 +353,7 @@ final class StorageTransaction
         for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
         {
             long amount = change.getValue();
-            // 监听者在这一批写完之前又存入了别的资源时，剩下的仍要写入，否则会丢失
+            // If a listener inserts other resources before this batch finishes, still write the rest to avoid loss
             if (amount > 0L)
                 storage.putBack(change.getKey(), amount);
         }

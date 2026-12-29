@@ -30,8 +30,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.stream.Stream;
 
 /**
- * Mekanism 的化学品。26.4 起化学品是数据包注册表，每个世界、每一端各有一份，
- * 所以相等与哈希只看注册名，不看 Holder 或 Chemical 实例；空键不带 Holder
+ * Mekanism chemical. Since 26.4 chemicals are a data pack registry, with one per world and side,
+ * so equality and hashes use only the registry name, not Holder or Chemical instances; empty keys have no Holder.
  */
 public final class ChemicalStackKey implements IStackKey<ChemicalStack>
 {
@@ -41,17 +41,17 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
     private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE;
 
     /**
-     * 写成 {"chemical": "<注册名>"}；未注册的化学品解析失败，由 IStackKey.CODEC 封装成错误数据
+     * Write as {"chemical": "<registry name>"}; unregistered chemicals fail parsing and IStackKey.CODEC wraps them as error data
      */
     public static final MapCodec<ChemicalStackKey> TYPE_CODEC = ChemicalInstance.CHEMICAL_HOLDER_CODEC
             .fieldOf("chemical").xmap(ChemicalStackKey::new, key -> key.chemical);
 
     public static final Codec<ChemicalStackKey> CODEC = TYPE_CODEC.codec();
 
-    // 唯一实际存储，空键为 null
+    // Only actual storage; null for an empty key
     private final @Nullable Holder<Chemical> chemical;
 
-    // 对外缓存
+    // External cache
     private ChemicalStack serverCache = ChemicalStack.EMPTY;
     private ChemicalStack clientCache = ChemicalStack.EMPTY;
 
@@ -70,7 +70,7 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
         return chemical == null ? null : chemical.unwrapKey().orElse(null);
     }
 
-    // ===== IStackKey 的实现 =====
+    // ---- IStackKey implementation ----
 
     @Override
     public Identifier getTypeId()
@@ -121,7 +121,7 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
     {
         if (chemical == null)
             return ChemicalStack.EMPTY;
-        // 外界可能把缓存的数量改成 0，那时重新创建
+        // External code may set the cached amount to 0, so recreate it then
         if (serverCache.isEmpty())
             serverCache = new ChemicalStack(chemical, 1);
         serverCache.setAmount(1);
@@ -135,7 +135,7 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
     }
 
     /**
-     * 化学品本身；空键没有对应的化学品，返回类型 id
+     * The chemical itself; an empty key has no chemical, so return the type id
      */
     @Override
     public @NotNull Object getSource()
@@ -229,12 +229,12 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
     @Override
     public boolean isSameTypeSameComponents(IStackKey<?> other)
     {
-        // 化学品没有组件
+        // Chemicals have no components
         return equals(other);
     }
 
     /**
-     * 与 {@link #isSame} 一致，按注册名分组
+     * Group by registry name, consistent with {@link #isSame}
      */
     @Override
     public Object fuzzyGroup()
@@ -281,7 +281,7 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
                 .orElse(EMPTY);
     }
 
-    // —— 渲染支持 —— //
+    // ---- Rendering support ---- //
     @Override
     public @NotNull IStackRender getRender()
     {
@@ -299,13 +299,13 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
         return clientCache;
     }
 
-    // —— 相等与哈希 —— //
+    // ---- Equality and hashing ---- //
 
     @Override
     public boolean equals(Object other)
     {
         if (this == other) return true;
-        // 注册名是驻留的，同名即同一实例
+        // Registry names are interned, so equal names are the same instance
         return other instanceof ChemicalStackKey key && registryName() == key.registryName();
     }
 
@@ -316,7 +316,7 @@ public final class ChemicalStackKey implements IStackKey<ChemicalStack>
         return name == null ? 0 : name.identifier().hashCode();
     }
 
-    // 日志与错误数据里用来说明是哪种资源
+    // Identifies the resource in logs and error data
     @Override
     public String toString()
     {

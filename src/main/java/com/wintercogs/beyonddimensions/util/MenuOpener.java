@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * 打开菜单并附带发给客户端的数据。打开数据由 {@link MenuProvider} 自己写入，这里在原来的提供者外包一层
+ * Open a menu with data sent to the client. The {@link MenuProvider} writes opening data itself; wrap the original provider here.
  */
 public final class MenuOpener
 {
@@ -24,7 +24,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开方块的菜单，附带方块位置
+     * Open a block menu with its position
      */
     public static void open(Player player, @Nullable MenuProvider provider, BlockPos pos)
     {
@@ -37,7 +37,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开数据取决于服务端刚构造出来的菜单时使用
+     * Use when opening data depends on the menu just constructed by the server
      */
     public static void open(Player player, @Nullable MenuProvider provider, BiConsumer<AbstractContainerMenu, RegistryFriendlyByteBuf> data)
     {

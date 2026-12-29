@@ -1,6 +1,6 @@
 # Color schemes
 
-[简体中文](../zh-CN/color-schemes.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 Beyond Dimensions' screens take their colors from [CompixelUI color schemes](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/themes.md)
 under the namespace `beyonddimensions`. Players pick a scheme and change any color with the palette button on each

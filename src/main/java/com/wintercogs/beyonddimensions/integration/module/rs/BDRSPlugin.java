@@ -10,11 +10,11 @@ public class BDRSPlugin
 
     public static void register()
     {
-        // 对于RS的存储元件而言，目前没有看到除修改模组本体以外的方式能将非RS主动操作导致的变化推送回RS
-        // 所以，只能选用外部存储兼容，RS会对外部存储保持定期遍历来更新物品
-        // 这里通过内部缓存和增量更新机制尽可能降低键转换开销
-        // 由于RS的定期扫描机制，仍然会存在一个额外开销
-        // 但是比起直接扫描普通容器，这里的性能还是高了很多很多倍
+        // For RS storage components, there appears to be no way to push changes not initiated by RS back to RS without modifying the mod itself
+        // Therefore use external storage compatibility; RS periodically scans external storage to update items
+        // Internal caching and incremental updates reduce key conversion costs where possible
+        // The periodic RS scan still adds overhead
+        // Even so, performance is many times better than directly scanning a normal container
         api.addExternalStorageProviderFactory(new BD_RSExternalStorageProviderFactory());
     }
 }

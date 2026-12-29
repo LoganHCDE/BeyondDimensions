@@ -11,7 +11,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 将 {@link StackHandler} 中的能量暴露为 {@link EnergyHandler}，支持事务回滚
+ * Exposes energy in a {@link StackHandler} as an {@link EnergyHandler}, with transaction rollback
  */
 public class EnergyStackTypedHandler implements EnergyHandler
 {
@@ -85,7 +85,7 @@ public class EnergyStackTypedHandler implements EnergyHandler
     }
 
     /**
-     * 先并入已有的能量，再使用空槽位；只记录实际改变的槽位
+     * Merge into existing energy first, then use empty slots; record only changed slots
      */
     @Override
     public int insert(int amount, @NotNull TransactionContext transaction)

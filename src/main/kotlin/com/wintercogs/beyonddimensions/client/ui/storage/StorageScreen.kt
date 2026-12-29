@@ -56,7 +56,7 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
-/** 界面不会变化的部分：槽位编号、图标、工作台与文字，在游戏线程构造 */
+/** Unchanging screen data: slot IDs, icons, workstations, and text, constructed on the game thread */
 class StorageLayout(menu: DimensionsNetMenu, workbenches: StorageWorkbenchHost) {
     val storageStart = menu.storageStartIndex
     val playerSlots = (menu.inventoryStartIndex until menu.inventoryEndIndex).toList()
@@ -163,7 +163,7 @@ class StorageText private constructor() {
     val sortNames = StorageSort.entries.associateWith { tr("ui.beyonddimensions.storage.sort.${it.name.lowercase()}") }
 }
 
-/** 存储终端与合成终端 */
+/** Storage terminal and crafting terminal */
 class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<DimensionsNetMenu>(storageMenu, title), StorageSidePanelOwner {
     private val workbenches = StorageWorkbenchHost(storageMenu, this, this.inventory, gameThread, ::requestClose)
@@ -267,7 +267,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
                 }
                 return true
             }
-            // 原版 hoveredSlot 来自上一帧渲染；指针已移出存储格时改用当前命中的槽位，避免误丢上一帧的存储格。
+            // Vanilla hoveredSlot comes from the previous rendered frame. If the cursor left the storage slot, use the current hit slot to avoid dropping from the previous frame's slot.
             val hovered = hoveredSlot?.slot()
             if (hovered is DisorderedStackTypedSlot && !hovered.isFake) {
                 if (target != null && target.hasItem()) {
@@ -301,20 +301,20 @@ private const val SCROLLBAR_WIDTH = 6
 private const val SCREEN_MARGIN = 8
 private const val SIDE_PANEL_MILLIS = 170
 
-/** 格子区域（OreSlotGroup）+ 间隔 + 滚动条总宽 */
+/** Total width of slot area (OreSlotGroup) + gap + scrollbar */
 internal fun contentWidth(columns: Int) = columns * SLOT_PITCH + 3 + SCROLLBAR_WIDTH
 
-/** 窗口中除格子内容区外的宽度 */
+/** Window width excluding the slot content area */
 private const val CHROME_WIDTH = SHELL_BORDER_X + RAIL_CHROME_WIDTH + PAGE_PADDING_X * 2
 
-/** 右侧可展开侧边面板占用的分隔栏宽度 */
+/** Separator width occupied by the expandable side panel on the right */
 internal const val SIDE_PANEL_CHROME_WIDTH = GAP + 1 + GAP
 
-/** 除格子行与下方各区外的固定高度 */
+/** Fixed height excluding slot rows and sections below them */
 private const val CHROME_HEIGHT =
     SHELL_BORDER_Y + HEADER_TOTAL_HEIGHT + PAGE_PADDING_TOP + TOOLBAR_HEIGHT + 3 + CATEGORY_BAR_HEIGHT + 3 + PAGE_PADDING_BOTTOM
 
-/** 存储界面的缩放模式：0 为自动，-1 为跟随游戏，正整数为固定整数倍率 */
+/** Storage screen scale mode: 0 automatic, -1 follow game, positive integer fixed scale */
 internal object StorageUiScale {
     const val FOLLOW_GAME = -1
     const val AUTO = 0
@@ -335,8 +335,8 @@ private fun availableGridSize(
     preferredColumns: Int,
     bottomHeight: (contentWidth: Int) -> Int,
 ): Pair<Int, Int> {
-    // 页签栏已计入 CHROME_WIDTH。窗口为了让网格居中会左移半个页签栏，所以在居中预算里再留一个页签栏的宽度，
-    // 列数到上限时左侧仍保有屏幕边距
+    // The tab rail is already in CHROME_WIDTH. The window shifts left by half the rail to center the grid, so reserve another rail width
+    // in the centering budget to retain the screen margin on the left at the maximum column count.
     val fitColumns =
         (screenWidth - SCREEN_MARGIN * 2 - CHROME_WIDTH - RAIL_CHROME_WIDTH - contentWidth(0) - sidePanelWidth) /
                 SLOT_PITCH
@@ -410,7 +410,7 @@ private fun StorageView(
     var searchFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    // 仅在顶层订阅影响窗口尺寸/布局结构的状态；滚轮、搜索文本、分类、右键菜单各自在叶节点订阅，减少重组范围
+    // Subscribe at the top level only to state affecting window size or layout; wheel, search text, categories, and context menu subscribe at leaves to limit recomposition.
     val gridColumns by gameState { controller.columns }
     val gridRows by gameState { controller.rows }
     val activePanel by gameState { sidePanels.activeState() }

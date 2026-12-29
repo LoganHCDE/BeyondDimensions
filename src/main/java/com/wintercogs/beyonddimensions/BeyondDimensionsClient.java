@@ -24,11 +24,11 @@ public class BeyondDimensionsClient
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modEventBus.register(this);
         BDScreens.register(modEventBus);
-        // 存储界面工作区里自带的工作台与右侧展开面板，附属注册的排在它们之后
+        // Workstations and right-hand panels built into the storage screen work area; addon registrations follow them
         BDWorkbenches.register();
         BDSidePanels.register();
 
-        // 分发集成模块
+        // Dispatch integration modules
         IntegrationManager.bootstrapClient(modEventBus, NeoForge.EVENT_BUS);
     }
 

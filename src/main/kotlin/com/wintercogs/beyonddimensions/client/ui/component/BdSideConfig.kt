@@ -69,14 +69,14 @@ data class SideFace(
 @Immutable
 data class SidesState(val faces: List<SideFace>, val modes: Map<SideMode, String>)
 
-/** 生成设置页上的面配置（游戏线程）；相邻方块不变时沿用已有图标 */
+/** Generate side configuration for the settings page on the game thread; reuse icons when adjacent blocks do not change. */
 class MachineSidesView(private val level: Level, private val pos: BlockPos) {
     private val neighbors = EnumMap<Direction, Neighbor>(Direction::class.java)
     private val title = tr("ui.beyonddimensions.side.title")
 
     private class Neighbor(val block: Block, val icon: ItemIcon?, val name: String?)
 
-    /** 快速计算自身朝向与六个相邻方块的签名，供设置缓存判断是否需要重建 */
+    /** Quickly compute a signature of this block's orientation and six adjacent blocks for the settings cache to decide whether to rebuild. */
     fun neighborSignature(): Int {
         var h = FacingRule.orientation(level.getBlockState(pos)).hashCode()
         for (dir in Direction.entries) {
@@ -138,7 +138,7 @@ fun machineSidesView(be: BlockEntity?): MachineSidesView? = be?.level?.let { Mac
 private const val CELL = 20
 private const val CELL_GAP = 2
 
-/** 六面展开配置图：左键顺时针切换模式，右键逆时针切换 */
+/** Unfolded six-face configuration: left-click cycles modes clockwise, right-click cycles counterclockwise. */
 @Composable
 fun BdMachineSides(title: String, state: SidesState, shown: Boolean, onPick: (MachineSettingPick) -> Unit) {
     val colors = OreTheme.colors
@@ -236,7 +236,7 @@ private fun FaceCell(
                 .background(fill)
                 .border(1.dp, edge)
                 .drawBehind {
-                    // 焦点环画在单元外侧的留隙中，不覆盖表示面模式的色边。
+                    // Draw the focus ring in the gap outside the cell without covering the colored border that indicates the face mode.
                     if (focused && enabled) {
                         val width = 1.dp.toPx()
                         drawRect(
@@ -289,7 +289,7 @@ fun SideLegend(modes: Map<SideMode, String>) {
     }
 }
 
-/** 色样表示模式，文字不直接使用可能与气泡底色接近的自定义模式色。 */
+/** A color swatch indicates the mode. Text does not use the custom mode color, which may be close to the bubble background. */
 @Composable
 private fun SideLabel(tint: Color?, label: String, ink: Color) {
     val colors = OreTheme.colors

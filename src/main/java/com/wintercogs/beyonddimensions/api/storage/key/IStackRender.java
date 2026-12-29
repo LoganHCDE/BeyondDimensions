@@ -16,25 +16,25 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 用与StackKey的渲染器，实现一般可以使用单例模式
+ * Renderer for StackKey; implementations may generally use a singleton
  */
 public interface IStackRender
 {
     /**
-     * 提示框第一行是名称，与后面的内容之间留出原版的间距
+     * The first tooltip line is the name, with vanilla spacing before the following content
      */
     int TOOLTIP_TITLE_LINES = 1;
 
     /**
-     * UI渲染，即绘制当前资源的图标
+     * UI rendering: draw the current resource icon
      * <p>
-     * 必须以注解标注为仅客户端
+     * Must be annotated as client-only
      */
     void render(GuiGraphicsExtractor gui, IStackKey<?> key, int x, int y);
 
     /**
-     * 在 (x, y) 处 16×16 图标的右下角画出数量，写法见 {@link #getCountText}。
-     * 字号为原版的 2/3，文字连同投影收在图标内，与存储界面格子里的数量一致
+     * Draw the amount in the lower right of the 16x16 icon at (x, y), formatted as in {@link #getCountText}.
+     * The font is 2/3 of vanilla size, with text and shadow inside the icon, matching storage screen slot counts.
      */
     default void renderAmount(GuiGraphicsExtractor gui, long amount, int x, int y)
     {
@@ -45,7 +45,7 @@ public interface IStackRender
         float scale = 2f / 3f;
         Matrix3x2fStack pose = gui.pose();
         pose.pushMatrix();
-        // 原版数字连同投影高 8 像素、宽为 font.width
+        // Vanilla digits including shadow are 8 pixels high and font.width wide
         pose.translate(x + 16 - font.width(text) * scale, y + 16 - 8 * scale);
         pose.scale(scale, scale);
         gui.text(font, text, 0, 0, 0xFFFFFFFF, true);
@@ -53,7 +53,7 @@ public interface IStackRender
     }
 
     /**
-     * 格子里的数量写法，默认与存储界面相同，见 {@link StringFormat#formatCompact}
+     * Slot count formatting, matching the storage screen by default; see {@link StringFormat#formatCompact}
      */
     default String getCountText(long count)
     {
@@ -61,12 +61,12 @@ public interface IStackRender
     }
 
     /**
-     * 获取资源名称
+     * Get the resource name
      */
     Component getDisplayName(IStackKey<?> key);
 
     /**
-     * 获取资源的工具提示
+     * Get the resource tooltip
      */
     List<Component> getTooltipLines(IStackKey<?> key, long amount, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag);
 
@@ -76,7 +76,7 @@ public interface IStackRender
     Optional<TooltipComponent> getTooltipImage(IStackKey<?> key);
 
     /**
-     * 绘制工具提示，必须要标记为仅客户端
+     * Draw the tooltip; must be marked client-only
      */
     void renderTooltip(GuiGraphicsExtractor gui, Font font, IStackKey<?> key, long amount, int mouseX, int mouseY);
 }

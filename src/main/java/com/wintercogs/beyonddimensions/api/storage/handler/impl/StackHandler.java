@@ -25,11 +25,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /**
- * 有序、固定槽位的堆叠容器实现（箱子类）。
- * - 槽位数固定，允许同一 Key 占用多个槽位（与虚拟容器相反）
- * - 采用数组存储 + 多级索引（类型桶/精确 Key 桶） + BitSet 空槽位快速定位
- * - insert(key, ...) 优先合并已有同 Key 的槽位，再填充空槽
- * - insert(slot, ...) 仅对指定槽位尝试
+ * Ordered, fixed-slot stack container implementation (like a chest).
+ * - Fixed slot count; the same Key may occupy multiple slots (unlike a virtual container).
+ * - Array storage, multi-level indexes (type and exact Key buckets), and a BitSet to locate empty slots quickly.
+ * - insert(key, ...) merges existing slots with the same Key before filling empty slots.
+ * - insert(slot, ...) tries only the specified slot.
  */
 public class StackHandler implements IStackHandler
 {
@@ -50,31 +50,31 @@ public class StackHandler implements IStackHandler
 
     public static final Codec<StackHandler> CODEC = TYPE_CODEC.codec();
 
-    /* ================= 基本存储（固定大小） ================= */
+    /* ---- Basic storage (fixed size) ---- */
 
     private final int size;
 
     /**
-     * 槽位上的 Key（EmptyStackKey.INSTANCE 代表空，不使用 null）
+     * Key in each slot (EmptyStackKey.INSTANCE means empty; null is not used)
      */
     private final IStackKey<?>[] keys;
 
     /**
-     * 槽位上的数量（空槽位必须为 0，与 keys 同步）
+     * Amount in each slot (empty slots must be 0, synchronized with keys)
      */
     private final long[] amounts;
 
     /**
-     * 读档时每个资源在存档里的原样数据，保存时编码不了就写回它；正常编码过一次后不再需要
+     * Original saved data for each loaded resource, written back if encoding fails; no longer needed after a successful encoding
      */
     private final Map<IStackKey<?>, Tag> loadedKeys = new HashMap<>();
 
     /**
-     * key -> 具体存储物的对照（只维护类型，不维护数量；不缓存 EmptyStackKey）
+     * key -> stored object mapping (type only, not amount; EmptyStackKey is not cached)
      */
     private final Map<IStackKey<?>, Object> key2stackMap = new HashMap<>();
 
-    /* ================= 只读视图 ================= */
+    /* ---- Read-only view ---- */
 
     private final List<KeyAmount> entriesView = Collections.unmodifiableList(new AbstractList<>()
     {
@@ -94,10 +94,10 @@ public class StackHandler implements IStackHandler
         }
     });
 
-    /* ================= 索引（类型桶 / 精确 Key 桶 / 空桶） ================= */
+    /* ---- Indexes (type / exact Key / empty buckets) ---- */
 
     /**
-     * 一组槽位，总按槽位号升序：能力按下标访问这里，顺序只取决于内容，事务回滚后与改动前完全一致
+     * A set of slots, always in ascending slot order. Capabilities access by index; order depends only on contents and is restored by rollback.
      */
     public static final class SlotBucket
     {
@@ -128,10 +128,10 @@ public class StackHandler implements IStackHandler
         List<Integer> snapshot()
         {
             return new ArrayList<>(slots);
-        } // 防御性副本
+        } // Defensive copy
     }
 
-    // typeId -> 该类型下所有非空槽位【不包含 EmptyStackKey】
+    // typeId -> all non-empty slots of this type [excluding EmptyStackKey]
     private final Map<Identifier, SlotBucket> typeBuckets = new HashMap<>();
 
     private SlotBucket bucketOf(Identifier typeId)
@@ -144,7 +144,7 @@ public class StackHandler implements IStackHandler
         return Optional.ofNullable(typeBuckets.get(typeId));
     }
 
-    // 精确 Key -> 该 Key 占用的所有槽位（允许同 Key 多槽）【包含 EmptyStackKey，一个“空桶”】
+    // Exact Key -> all slots occupied by that Key (multiple slots per Key allowed) [including EmptyStackKey, an "empty bucket"]
     private final Map<IStackKey<?>, SlotBucket> keyBuckets = new HashMap<>();
 
     private SlotBucket bucketOf(IStackKey<?> key)
@@ -157,7 +157,7 @@ public class StackHandler implements IStackHandler
         return Optional.ofNullable(keyBuckets.get(key));
     }
 
-    /* ================= 构造 ================= */
+    /* ---- Construction ---- */
 
     public StackHandler(int size)
     {
@@ -165,11 +165,11 @@ public class StackHandler implements IStackHandler
         this.keys = new IStackKey<?>[this.size];
         this.amounts = new long[this.size];
 
-        // 初始全部置空：使用 EmptyStackKey.INSTANCE，不使用 null
+        // Initially all empty: use EmptyStackKey.INSTANCE, not null
         Arrays.fill(this.keys, EmptyStackKey.INSTANCE);
         Arrays.fill(this.amounts, 0L);
 
-        // 初始化“空桶”：所有槽都是空
+        // Initialize the empty bucket: all slots are empty
         SlotBucket eb = bucketOf(EmptyStackKey.INSTANCE);
         for (int i = 0; i < this.size; i++)
         {
@@ -194,7 +194,7 @@ public class StackHandler implements IStackHandler
         }
     }
 
-    /* ================= IStackHandler 实现 ================= */
+    /* ---- IStackHandler implementation ---- */
 
     @Override
     public List<KeyAmount> getStorage()
@@ -204,7 +204,7 @@ public class StackHandler implements IStackHandler
 
     @Override
     public void onChange()
-    { /* 根据需要覆写（保存/脏标记/事件） */ }
+    { /* Override as needed (saving, dirty flag, events) */ }
 
     @Override
     public int getSlots()
@@ -215,18 +215,18 @@ public class StackHandler implements IStackHandler
     @Override
     public void clearStorage()
     {
-        // 清空数组（用 EmptyStackKey.INSTANCE 作为空标记）
+        // Clear the arrays (using EmptyStackKey.INSTANCE as the empty marker)
         Arrays.fill(keys, EmptyStackKey.INSTANCE);
         Arrays.fill(amounts, 0L);
 
-        // 清空索引
+        // Clear indexes
         typeBuckets.clear();
         keyBuckets.clear();
 
-        // 清空外部类型缓存
+        // Clear the external type cache
         key2stackMap.clear();
 
-        // 重建空桶
+        // Rebuild the empty bucket
         SlotBucket eb = bucketOf(EmptyStackKey.INSTANCE);
         for (int i = 0; i < size; i++)
         {
@@ -249,7 +249,7 @@ public class StackHandler implements IStackHandler
         if (key == null || key == EmptyStackKey.INSTANCE) return new KeyAmount(EmptyStackKey.INSTANCE, 0L);
         SlotBucket b = keyBuckets.get(key);
         if (b == null || b.size() == 0) return new KeyAmount(key, 0L);
-        int slot = b.get(0); // “第一个找到的堆叠”
+        int slot = b.get(0); // First stack found
         return new KeyAmount(key, amounts[slot]);
     }
 
@@ -266,11 +266,11 @@ public class StackHandler implements IStackHandler
     {
         if (slot < 0 || slot >= size) return;
 
-        // 先移除旧的槽位映射（谨慎：用 get()，不创建新桶）
+        // Remove the old slot mapping first (use get(), not a new bucket)
         IStackKey<?> oldKey = keys[slot];
         if (oldKey == EmptyStackKey.INSTANCE)
         {
-            // 从空桶移除
+            // Remove from the empty bucket
             SlotBucket eb = keyBuckets.get(EmptyStackKey.INSTANCE);
             if (eb != null) eb.remove(slot);
         }
@@ -290,16 +290,16 @@ public class StackHandler implements IStackHandler
             }
         }
 
-        // 空/非正数 -> 置空（统一使用 EmptyStackKey.INSTANCE）
+        // Empty or non-positive -> clear (always use EmptyStackKey.INSTANCE)
         if (key == null || key == EmptyStackKey.INSTANCE || amount <= 0L)
         {
             keys[slot] = EmptyStackKey.INSTANCE;
             amounts[slot] = 0L;
 
-            // 加入空桶
+            // Add to the empty bucket
             bucketOf(EmptyStackKey.INSTANCE).add(slot);
 
-            // 仅当容器已无旧键时，才移除外部缓存
+            // Remove the external cache only when the container no longer has the old key
             removeFromIndex(oldKey);
 
             onChange();
@@ -312,7 +312,7 @@ public class StackHandler implements IStackHandler
             keys[slot] = EmptyStackKey.INSTANCE;
             amounts[slot] = 0L;
 
-            // 加入空桶
+            // Add to the empty bucket
             bucketOf(EmptyStackKey.INSTANCE).add(slot);
 
             removeFromIndex(oldKey);
@@ -321,20 +321,20 @@ public class StackHandler implements IStackHandler
             return;
         }
 
-        // 写入新键
+        // Write the new key
         keys[slot] = key;
         amounts[slot] = clamped;
 
-        // 从空桶移除
+        // Remove from the empty bucket
         SlotBucket eb = keyBuckets.get(EmptyStackKey.INSTANCE);
         if (eb != null) eb.remove(slot);
 
-        // 建立新映射（仅非空键）
+        // Create new mappings (non-empty keys only)
         bucketOf(key.getTypeId()).add(slot);
         bucketOf(key).add(slot);
         ensureInIndex(key);
 
-        // 如果换键，且旧键已无任何槽位占用，则移除缓存
+        // If changing keys, remove the old cache when no slots use it
         removeFromIndex(oldKey);
 
         onChange();
@@ -345,8 +345,8 @@ public class StackHandler implements IStackHandler
     {
         if (key == null || key == EmptyStackKey.INSTANCE || amount <= 0L) return;
         SlotBucket eb = keyBuckets.get(EmptyStackKey.INSTANCE);
-        if (eb == null || eb.size() == 0) return; // 没空位
-        int empty = eb.get(0); // 放入第一个空位
+        if (eb == null || eb.size() == 0) return; // No empty slot
+        int empty = eb.get(0); // Insert into the first empty slot
         setStackDirectly(empty, key, amount);
     }
 
@@ -371,7 +371,7 @@ public class StackHandler implements IStackHandler
                 keys[slot] = key;
                 amounts[slot] = ins;
 
-                // 从空桶移除
+                // Remove from the empty bucket
                 SlotBucket eb = keyBuckets.get(EmptyStackKey.INSTANCE);
                 if (eb != null) eb.remove(slot);
 
@@ -384,7 +384,7 @@ public class StackHandler implements IStackHandler
             return new KeyAmount(key, left);
         }
 
-        // 非空：类型必须相同（完全相同的 Key）
+        // Non-empty: types must match (identical Key)
         if (!curKey.equals(key))
         {
             return new KeyAmount(key, left);
@@ -411,11 +411,11 @@ public class StackHandler implements IStackHandler
 
         long left = amount;
 
-        // 第一阶段：合并已有同 Key 的槽位
+        // First phase: merge slots with the same Key
         SlotBucket exact = keyBuckets.get(key);
         if (exact != null && exact.size() > 0)
         {
-            List<Integer> slots = exact.snapshot(); // 快照
+            List<Integer> slots = exact.snapshot(); // Snapshot
             for (int slot : slots)
             {
                 if (left <= 0) break;
@@ -431,13 +431,13 @@ public class StackHandler implements IStackHandler
             }
         }
 
-        // 第二阶段：填充空槽位（从空桶拿候选）
+        // Second phase: fill empty slots (candidates from the empty bucket)
         if (left > 0)
         {
             SlotBucket eb = keyBuckets.get(EmptyStackKey.INSTANCE);
             if (eb != null && eb.size() > 0)
             {
-                List<Integer> slots = eb.snapshot(); // 快照
+                List<Integer> slots = eb.snapshot(); // Snapshot
                 for (int idx : slots)
                 {
                     if (left <= 0) break;
@@ -452,7 +452,7 @@ public class StackHandler implements IStackHandler
                             keys[idx] = key;
                             amounts[idx] = ins;
 
-                            // 从空桶移除
+                            // Remove from the empty bucket
                             eb.remove(idx);
 
                             bucketOf(key.getTypeId()).add(idx);
@@ -467,7 +467,7 @@ public class StackHandler implements IStackHandler
 
         if (!simulate && left != amount)
         {
-            onChange(); // 本次按类型插入可能影响多个槽位，只发一次变更
+            onChange(); // Insertion by type may affect multiple slots; report one change
         }
 
         return new KeyAmount(key, left);
@@ -489,7 +489,7 @@ public class StackHandler implements IStackHandler
             long left = have - take;
             if (left == 0L)
             {
-                // 置空并维护索引
+                // Clear and maintain indexes
                 SlotBucket tb = typeBuckets.get(k.getTypeId());
                 if (tb != null)
                 {
@@ -505,10 +505,10 @@ public class StackHandler implements IStackHandler
                 keys[slot] = EmptyStackKey.INSTANCE;
                 amounts[slot] = 0L;
 
-                // 加入空桶
+                // Add to the empty bucket
                 bucketOf(EmptyStackKey.INSTANCE).add(slot);
 
-                // 仅当容器已无该键时才移除缓存
+                // Remove the cache only when the container no longer has this key
                 removeFromIndex(k);
             }
             else
@@ -521,7 +521,7 @@ public class StackHandler implements IStackHandler
     }
 
     /**
-     * 与 key 模糊匹配、各槽合计数量最多的变体；没有时返回 null
+     * The fuzzy-matching variant with the largest combined amount across slots, or null if none
      */
     private @Nullable IStackKey<?> mostAbundantVariant(IStackKey<?> key)
     {
@@ -547,7 +547,7 @@ public class StackHandler implements IStackHandler
     }
 
     /**
-     * 模糊匹配时取各槽合计数量最多的变体
+     * For fuzzy matches, choose the variant with the largest combined amount across slots
      */
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
@@ -567,7 +567,7 @@ public class StackHandler implements IStackHandler
         long need = amount;
         long taken = 0L;
 
-        // 快照防止遍历期间结构改变
+        // Snapshot prevents structural changes during iteration
         List<Integer> slots = exact.snapshot();
         for (int slot : slots)
         {
@@ -581,7 +581,7 @@ public class StackHandler implements IStackHandler
                 long left = have - t;
                 if (left == 0L)
                 {
-                    // 删除槽位映射
+                    // Remove slot mapping
                     SlotBucket tb = typeBuckets.get(realKey.getTypeId());
                     if (tb != null)
                     {
@@ -597,10 +597,10 @@ public class StackHandler implements IStackHandler
                     keys[slot] = EmptyStackKey.INSTANCE;
                     amounts[slot] = 0L;
 
-                    // 加入空桶
+                    // Add to the empty bucket
                     bucketOf(EmptyStackKey.INSTANCE).add(slot);
 
-                    // 仅当容器已无该键时才移除缓存
+                    // Remove the cache only when the container no longer has this key
                     removeFromIndex(realKey);
                 }
                 else
@@ -625,7 +625,7 @@ public class StackHandler implements IStackHandler
     @Override
     public boolean isStackValid(int slot, IStackKey<?> key)
     {
-        return key != null; // 如需白名单/黑名单，覆写或改成策略；空键在外层已过滤
+        return key != null; // Override or use a policy for allowlists or denylists; empty keys are filtered outside
     }
 
     @Override
@@ -636,8 +636,8 @@ public class StackHandler implements IStackHandler
     }
 
     /**
-     * 存档，格式同 {@link #CODEC}，另外记下数据版本：逐个槽位编码，编码不了的资源写回读档时的原样数据或封装成错误数据，
-     * 一个资源不会拖垮整台机器的保存
+     * Save in the same format as {@link #CODEC}, with a data version. Encode each slot; write original loaded data or error data for failed resources.
+     * A single resource cannot prevent the whole machine from being saved.
      */
     public CompoundTag serializeNBT(HolderGetter.Provider provider)
     {
@@ -649,7 +649,7 @@ public class StackHandler implements IStackHandler
             CompoundTag entry = new CompoundTag();
             if (key == null)
             {
-                // 连错误数据都存不下的资源跳过，这一格记为空
+                // Skip resources that cannot even be stored as error data and mark the slot empty
                 entry.put("key", IStackKey.CODEC.encodeStart(ops, EmptyStackKey.INSTANCE).getOrThrow());
                 entry.putLong("amount", 0L);
             }
@@ -668,8 +668,8 @@ public class StackHandler implements IStackHandler
     }
 
     /**
-     * 读档：逐个槽位解析并捕获一切错误；解析不了的资源封装成错误数据留在原槽位，连这样也不行的槽位打一条日志后留空。
-     * 同时记下每个资源在存档里的原样数据
+     * Load each slot and catch all errors. Wrap unparseable resources as error data in their original slots; log and leave empty if even that fails.
+     * Also record the original saved data for each resource.
      */
     public void deserializeNBT(HolderGetter.Provider provider, CompoundTag tag)
     {
@@ -699,13 +699,13 @@ public class StackHandler implements IStackHandler
         }
     }
 
-    /* ================= NeoForge 事务 ================= */
+    /* ---- NeoForge transactions ---- */
 
-    // 日志属于存储本身：同一存储的多个能力（例如不同面）共用它，事务回滚时才能恢复到最早的状态
+    // The log belongs to the storage: multiple capabilities on it (such as different sides) share it so rollback restores the earliest state
     private final Map<Integer, SlotJournal> journals = new HashMap<>();
 
     /**
-     * 在事务里改动这个槽位之前调用，事务回滚时恢复它现在的内容
+     * Call before changing this slot in a transaction to restore its current contents on rollback
      */
     public void recordSlot(int slot, TransactionContext transaction)
     {
@@ -746,23 +746,23 @@ public class StackHandler implements IStackHandler
     {
         if (key == null || key == EmptyStackKey.INSTANCE) return;
 
-        // 容器是否还有该 key？
-        SlotBucket kb = keyBuckets.get(key); // 注意：不能用 bucketOf() 以免误创建
+        // Does the container still have this key?
+        SlotBucket kb = keyBuckets.get(key); // Do not use bucketOf(), which could create a bucket
         boolean stillPresent = (kb != null && kb.size() > 0);
 
         if (!stillPresent)
         {
-            // 清理空桶（若已空），避免泄漏
+            // Remove the bucket if empty to avoid leaks
             if (kb != null && kb.size() == 0)
             {
                 keyBuckets.remove(key);
             }
-            key2stackMap.remove(key); // 只有完全没有了才移除缓存
+            key2stackMap.remove(key); // Remove the cache only when completely absent
         }
     }
 
     /**
-     * 根据key获取已经缓存的对应stack，自行判断类型；返回值数量未设定，需要调用方自行 setCount；若要缓存请复制副本
+     * Get the cached stack for key and check its type yourself. Its count is unset; call setCount and copy it if caching.
      */
     public @Nullable Object getOutStackByKey(IStackKey<?> key)
     {

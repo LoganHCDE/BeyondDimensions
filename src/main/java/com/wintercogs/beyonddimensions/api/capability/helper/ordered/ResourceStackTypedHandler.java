@@ -12,10 +12,10 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 将 {@link StackHandler} 中的一类资源暴露为 {@link ResourceHandler}，支持事务回滚。
- * 下标就是存储的槽位号，数量与顺序不随内容变化，调用方可以在一次遍历中边取边走，也可以缓存 {@link #size()}；
- * 存着其他类型资源的槽位读作空，放不进去；容量与 {@link #isValid} 只看槽位的固定限制，不看当前内容。
- * 越界的下标不抛错：读取返回空，插入与提取返回 0
+ * Exposes one resource type in a {@link StackHandler} as a {@link ResourceHandler}, with transaction rollback.
+ * Indexes are storage slot numbers. Their count and order do not change with contents, so callers can extract while iterating or cache {@link #size()};
+ * slots holding other resource types read as empty and reject insertion. Capacity and {@link #isValid} depend only on fixed slot limits.
+ * Out-of-range indexes do not throw: reads return empty, and insertion and extraction return 0
  */
 public abstract class ResourceStackTypedHandler<R extends Resource> implements ResourceHandler<@NotNull R>
 {
@@ -35,7 +35,7 @@ public abstract class ResourceStackTypedHandler<R extends Resource> implements R
     protected abstract IStackKey<?> toKey(R resource);
 
     /**
-     * stack 对应的资源；不是这一类的堆叠时返回空资源
+     * Resource corresponding to stack; returns an empty resource for a stack of another type
      */
     protected abstract R toResource(Object stack);
 
@@ -49,7 +49,7 @@ public abstract class ResourceStackTypedHandler<R extends Resource> implements R
     }
 
     /**
-     * 槽位里这一类资源的内容；越界、为空或是其他类型时返回 null
+     * Resource of this type in the slot; returns null if out of range, empty, or a different type
      */
     private KeyAmount contentAt(int index)
     {
@@ -59,7 +59,7 @@ public abstract class ResourceStackTypedHandler<R extends Resource> implements R
     }
 
     /**
-     * 优先使用缓存的堆叠，避免每次读取都复制
+     * Prefer the cached stack to avoid copying on every read
      */
     private Object stackOf(KeyAmount content)
     {
@@ -119,7 +119,7 @@ public abstract class ResourceStackTypedHandler<R extends Resource> implements R
     }
 
     /**
-     * 先并入已有的同种资源，再使用空槽位
+     * Merge into existing resources of the same type before using empty slots
      */
     @Override
     public int insert(R resource, int amount, @NotNull TransactionContext transaction)

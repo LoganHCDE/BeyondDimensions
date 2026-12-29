@@ -1,7 +1,7 @@
 package com.wintercogs.beyonddimensions.common.machine.setting;
 
 /**
- * 存量发信器的发信条件：网络里的数量不少于设定值，或者少于设定值
+ * Stock Emitter signal condition: amount in the network is at least the threshold or below it
  */
 public enum EmitMode
 {

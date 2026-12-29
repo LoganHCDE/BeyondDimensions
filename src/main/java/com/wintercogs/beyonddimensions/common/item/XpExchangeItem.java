@@ -36,7 +36,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
 
-// 经验交换棒
+// XP Rod
 public class XpExchangeItem extends NetedItem
 {
     public static List<Fluid> xpFluids = new ArrayList<>();
@@ -71,15 +71,15 @@ public class XpExchangeItem extends NetedItem
         }
     }
 
-    // 每点经验能转为多少mb经验流体？
+    // How many mb of experience fluid can one experience point produce?
     public static int getConversionRate()
     {
         return 20;
     }
 
     /**
-     * 按整点 XP 提取经验流体。slot 为 -1 时按 key 提取，否则从指定槽位提取。
-     * maxXp 必须已按玩家剩余容量限制；返回值不会超过该预算。
+     * Extract experience fluid in whole XP points. Extract by key when slot is -1, otherwise extract from the specified slot.
+     * maxXp must already be limited by the player's remaining capacity; the return value will not exceed that budget.
      */
     public static int extractExperience(IStackHandler storage, FluidStackKey key, int slot, int maxXp)
     {
@@ -91,7 +91,7 @@ public class XpExchangeItem extends NetedItem
         if (available.isEmpty())
             return 0;
 
-        // 先模拟能取出多少，只按整点 XP 取出，不足 1 XP 的零头留在库存里
+        // Simulate extraction first, then extract only whole XP points, leaving any fraction below 1 XP in storage.
         long requestedXp = Math.min((long) maxXp, available.amount() / conversionRate);
         if (requestedXp <= 0)
             return 0;
@@ -142,12 +142,12 @@ public class XpExchangeItem extends NetedItem
         final int targetLevel = getXpLevelPerAction(stack);
         final UnifiedStorage storage = net.getUnifiedStorage();
 
-        // 经验流体候选列表：优先自家 XP 流体，其次为所有带 C_EXPERIENCE 标签的其它流体
+        // Experience fluid candidates: own XP fluid first, then all other fluids tagged C_EXPERIENCE.
         final Fluid canonicalXp = BDFluids.XP_FLUID.source().get();
 
         if (currentLevel > targetLevel)
         {
-            // 把多余的 XP 存成 XP流体
+            // Store excess XP as XP fluid.
             long needRemoveXp = XpUtil.xpExcessAbove(currentLevel, targetLevel);
             int toRemoveXp = BDMath.clampLongToInt(needRemoveXp);
 
@@ -160,7 +160,7 @@ public class XpExchangeItem extends NetedItem
 
             if (!remaining.isEmpty())
             {
-                // 有剩余，把这部分折算回 XP，不再扣玩家
+                // Convert any remainder back to XP and do not deduct it from the player.
                 int overflowXp = BDMath.clampLongToInt(remaining.amount() / conversionRate);
                 toRemoveXp -= overflowXp;
             }
@@ -173,7 +173,7 @@ public class XpExchangeItem extends NetedItem
         }
         else if (currentLevel < targetLevel)
         {
-            // 从任意“经验流体”里提取，尽量把玩家补到目标等级
+            // Extract from any experience fluid to bring the player as close to the target level as possible.
             long needAddXp = XpUtil.xpToReachAtLeast(currentLevel, targetLevel);
             int remainingXp = XpUtil.clampXpToGive(player, needAddXp);
             int gainedXpTotal = 0;
@@ -192,18 +192,18 @@ public class XpExchangeItem extends NetedItem
             {
                 player.giveExperiencePoints(gainedXpTotal);
             }
-            // 如果仓库里经验流体不足，玩家会被尽量接近目标等级，等待下次再补。
+            // If storage lacks enough experience fluid, bring the player as close as possible and retry later.
         }
     }
 
     /**
-     * 获取“经验流体”候选列表：先放 canonical，再放其它带标签的（去重）。
+     * Get experience fluid candidates: canonical first, then other tagged fluids without duplicates.
      */
     private List<Fluid> getExperienceFluids(Level level)
     {
         final Registry<Fluid> reg = level.registryAccess().lookupOrThrow(Registries.FLUID);
         final LinkedHashSet<Fluid> set = new LinkedHashSet<>();
-        // 追加所有带 C_EXPERIENCE 标签的流体
+        // Append all fluids tagged C_EXPERIENCE.
         reg.getTagOrEmpty(Tags.Fluids.EXPERIENCE).forEach(fluidHolder -> {
             set.add(fluidHolder.value());
         });
@@ -211,7 +211,7 @@ public class XpExchangeItem extends NetedItem
         return new ArrayList<>(set);
     }
 
-    // 获取本次操作时最大操作的经验等级
+    // Get the maximum experience level for this operation.
     public static int getXpLevelPerAction(ItemStack stack)
     {
         if (stack.getItem() instanceof XpExchangeItem)

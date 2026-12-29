@@ -15,41 +15,41 @@ import dev.compixel.sync.state.SyncSchema;
 import java.util.*;
 
 /**
- * 菜单资源同步：服务端为每种资源分配仅在本菜单内有效的句柄，
- * 再以不可变的键值快照同步资源目录、各槽组的数量以及有序槽位的内容。
- * 普通的数量变化只会访问发生变化的资源。
+ * Menu resource synchronization: the server assigns each resource a handle valid only within this menu,
+ * then synchronizes the resource catalog, amounts in each slot group, and ordered slot contents as immutable key-value snapshots.
+ * Ordinary amount changes visit only the changed resources.
  */
 public final class BDMenuResources implements AutoCloseable
 {
     /**
-     * 资源目录条目：句柄与其对应的资源
+     * Resource catalog entry: a handle and its corresponding resource
      */
     public record Definition(long id, IStackKey<?> key)
     {
     }
 
     /**
-     * 某个槽组中的一种资源
+     * One resource in a slot group
      */
     public record Ref(int group, long resource)
     {
     }
 
     /**
-     * 槽组资源的数量与排序用时间戳
+     * Counts and sorting timestamps for slot group resources
      */
     public record Amount(Ref ref, long count, long modified, long inserted)
     {
     }
 
     /**
-     * 有序槽位的内容，resource 为 0 表示空槽
+     * Contents of an ordered slot; resource 0 means an empty slot
      */
     public record Ordered(int slot, int index, long resource, long count)
     {
     }
 
-    // 资源操作可能携带多个较大的资源键
+    // Resource actions may carry several large resource keys
     public static final int MAX_ACTION_BYTES = 8 * 1024 * 1024;
 
     private static final SyncCodec<Ref> REF = SyncCodec.of("beyonddimensions:resource_ref/1",
@@ -78,7 +78,7 @@ public final class BDMenuResources implements AutoCloseable
             in -> new Ordered(in.readInt(), in.readInt(), in.readLong(), in.readLong()));
 
     /**
-     * 服务端句柄：记录被多少个数量条目或有序槽位引用
+     * Server handle: records how many amount entries or ordered slots reference it
      */
     private static final class Handle
     {
@@ -98,7 +98,7 @@ public final class BDMenuResources implements AutoCloseable
     private final List<AbstractStackTypedSlot> orderedSlots = new ArrayList<>();
     private boolean closed;
 
-    // 服务端状态
+    // Server state
     private final Map<IStackKey<?>, Handle> handles = new HashMap<>();
     private final Map<Long, Handle> handlesById = new HashMap<>();
     private final Set<Long> retiredHandles = new HashSet<>();
@@ -109,7 +109,7 @@ public final class BDMenuResources implements AutoCloseable
     private boolean initial = true;
     private boolean orderedDirty = true;
 
-    // 当前快照；客户端还保留已应用的上一份快照用于求差
+    // Current snapshot; the client also keeps the last applied snapshot for comparison
     private SyncMap<Long, Definition> catalog = SyncMap.empty();
     private SyncMap<Ref, Amount> amounts = SyncMap.empty();
     private SyncMap<Integer, Ordered> ordered = SyncMap.empty();
@@ -117,7 +117,7 @@ public final class BDMenuResources implements AutoCloseable
     private SyncMap<Ref, Amount> appliedAmounts = SyncMap.empty();
     private SyncMap<Integer, Ordered> appliedOrdered = SyncMap.empty();
 
-    // 客户端状态
+    // Client state
     private final Map<IStackKey<?>, Long> clientHandles = new HashMap<>();
     private final Map<Long, Integer> clientReferences = new HashMap<>();
 
@@ -142,7 +142,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 以页面自己的状态 schema 加上资源同步绑定菜单
+     * Bind the menu with its own state schema and resource synchronization
      */
     public static <M extends BDBaseMenu> MenuSync<M> bind(M menu, SyncSchema<M> view)
     {
@@ -154,7 +154,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 仅同步资源的菜单
+     * Menu that synchronizes resources only
      */
     public static <M extends BDBaseMenu> MenuSync<M> bind(M menu)
     {
@@ -171,7 +171,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 服务端每次广播时检查有序槽位是否与已同步内容不同
+     * Check whether ordered slots differ from synchronized contents on each server broadcast
      */
     public void pollOrdered()
     {
@@ -200,7 +200,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 整组重新扫描，用于无法得知具体变化的情况
+     * Rescan the entire group when the specific changes are unknown
      */
     public void invalidateGroup(int group)
     {
@@ -236,7 +236,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 句柄对应的资源；0 为空资源，未知句柄返回 null
+     * Resource for a handle; 0 is an empty resource, and unknown handles return null
      */
     public IStackKey<?> resolve(long id)
     {
@@ -252,7 +252,7 @@ public final class BDMenuResources implements AutoCloseable
     }
 
     /**
-     * 资源当前的句柄，没有句柄时返回 0
+     * Current handle for the resource, or 0 if it has none
      */
     public long idOf(IStackKey<?> key)
     {
@@ -264,7 +264,7 @@ public final class BDMenuResources implements AutoCloseable
         return handle == null ? 0 : handle.id;
     }
 
-    // ---- 服务端采集 ----
+    // ---- Server collection ----
 
     private long retain(IStackKey<?> key)
     {
@@ -334,7 +334,7 @@ public final class BDMenuResources implements AutoCloseable
         }
         dirtyKeys.clear();
 
-        // 同一次采集中资源可能在槽位或槽组之间移动，因此等所有新引用都记录后再回收句柄
+        // Resources can move between slots or groups in one collection, so reclaim handles after recording all new references
         for (long id : retiredHandles)
         {
             Handle handle = handlesById.get(id);
@@ -402,7 +402,7 @@ public final class BDMenuResources implements AutoCloseable
         }
     }
 
-    // ---- 客户端应用 ----
+    // ---- Client application ----
 
     private static void countReference(Map<Long, Integer> changes, long previous, long current)
     {
@@ -419,7 +419,7 @@ public final class BDMenuResources implements AutoCloseable
         if (closed || !menu.player.level().isClientSide())
             return;
 
-        // 先校验全部引用与目标，再修改任何派生的客户端存储
+        // Validate all references and targets before changing any derived client storage
         Map<Long, Integer> references = new HashMap<>();
         ordered.forEachChange(appliedOrdered, (slot, previous, current) -> {
             if (current != null)
@@ -451,7 +451,7 @@ public final class BDMenuResources implements AutoCloseable
                 target.getStorage().setStackDirectly(row.index(), catalog.get(row.resource()).key(), row.count());
         });
 
-        // 移除在前、更新在后，同一资源在同一组内只保留最后的结果
+        // Remove first, then update; keep only the last result for a resource in the same group
         Map<Integer, LinkedHashMap<IStackKey<?>, Amount>> deltas = new HashMap<>();
         amounts.forEachChange(appliedAmounts, (ref, previous, current) -> {
             if (current == null)

@@ -19,10 +19,10 @@ public class NetStorageCell implements StorageCell
 
     private final UnifiedStorage storage;
 
-    // ---- 缓存快照 ----
+    // ---- Cached snapshot ----
     private final KeyCounter snapshot = new KeyCounter();
 
-    // 订阅句柄
+    // Subscription handle
     private AutoCloseable deltaSub = null;
     private AutoCloseable anySub = null;
 
@@ -30,7 +30,7 @@ public class NetStorageCell implements StorageCell
     {
         this.storage = storage;
 
-        // 初次全量构建
+        // Initial full build
         fullRebuildSnapshot();
 
         this.deltaSub = storage.subscribeDeltaWeak(this, NetStorageCell::applyDelta);
@@ -52,14 +52,14 @@ public class NetStorageCell implements StorageCell
     @Override
     public boolean canFitInsideCell()
     {
-        return true; // 允许其放入其他存储元件，因为此物品本身极其轻量，仅仅作为一个转接器
+        return true; // Allow insertion into other storage components because this item is a very lightweight adapter
     }
 
     @Override
     public void persist()
     {
-        // UnifiedStorage在内部操作完成后会自行通知保存
-        // 此处无需处理
+        // UnifiedStorage notifies saves after its internal operations
+        // No handling is needed here
     }
 
     @Override
@@ -96,10 +96,10 @@ public class NetStorageCell implements StorageCell
         return Component.empty();
     }
 
-    // ========== 快照维护 ==========
+    // ---- Snapshot maintenance ----
 
     /**
-     * 增量补丁：O(1) 更新 KeyCounter
+     * Incremental patch: O(1) KeyCounter update
      */
     private void applyDelta(IStackKey<?> type, long size, boolean insert)
     {
@@ -121,7 +121,7 @@ public class NetStorageCell implements StorageCell
     }
 
     /**
-     * 全量重建
+     * Full rebuild
      */
     private void fullRebuildSnapshot()
     {
@@ -136,8 +136,8 @@ public class NetStorageCell implements StorageCell
     }
 
 
-    // 实际无需主动清理，仅保留此方法，该类生命周期会在被移除出驱动器的时候结束
-    // 等待UnifiedStorage对其清理后进入GC
+    // No active cleanup is needed; retain this method. The class lifetime ends when it is removed from the drive.
+    // Wait for UnifiedStorage to clean it up before GC.
     public void close()
     {
         try

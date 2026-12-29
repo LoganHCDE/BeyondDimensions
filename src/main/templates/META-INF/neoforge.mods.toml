@@ -87,18 +87,18 @@ description='''${mod_description}'''
     ordering="AFTER"
     side="BOTH"
 
-# 只需 Kotlin 运行库，不依赖 KFF 的特定 API，因此不限制其版本。
-# 保持 optional 以兼容 Kotlin for Forge 之外的其他 Kotlin 运行时模组。
+# Only the Kotlin runtime is needed; no specific KFF API is used, so its version is unrestricted.
+# Keep optional to support Kotlin runtime mods other than Kotlin for Forge.
 [[dependencies.${mod_id}]]
     modId="kotlinforforge"
     type="optional"
     ordering="AFTER"
     side="BOTH"
-    # 发布时 mc-publish 按项目名关联前置，KFF 在 CurseForge 上的项目名与 modId 不同
+    # mc-publish links dependencies by project name at release; the KFF CurseForge project name differs from its modId.
     [dependencies.${mod_id}.mc-publish]
         curseforge="kotlin-for-forge"
 
-# 可选联动，版本范围在 gradle.properties 里维护。
+# Optional integrations; version ranges are maintained in gradle.properties.
 [[dependencies.${mod_id}]]
     modId="jei"
     type="optional"

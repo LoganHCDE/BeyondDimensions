@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 
-// 网络熔炉类机器的通用方块逻辑
+// Common block logic for network furnace machines
 public abstract class BaseNetFurnaceBlock extends SidedMachineBlock
 {
 

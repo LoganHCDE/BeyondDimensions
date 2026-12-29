@@ -4,12 +4,12 @@ import com.wintercogs.beyonddimensions.integration.module.jei.JeiSearchText;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 与已安装的配方查看器（目前是 JEI）同步搜索文字。未安装时不会加载对应的类
+ * Synchronize search text with the installed recipe viewer (currently JEI). Its classes are not loaded when it is absent.
  */
 public final class RecipeViewerSearch
 {
     /**
-     * JEI 的搜索框最多 128 个字符。更长的文字会让 JEI 与原版输入框来回互设，直到栈溢出
+     * The JEI search box accepts at most 128 characters. Longer text makes JEI and the vanilla input repeatedly set each other until stack overflow.
      */
     private static final int MAX_LENGTH = 128;
 
@@ -18,7 +18,7 @@ public final class RecipeViewerSearch
     }
 
     /**
-     * 配方查看器当前的搜索文字；没有安装配方查看器时返回 null
+     * Current search text in the recipe viewer, or null if none is installed
      */
     public static @Nullable String get()
     {
@@ -30,7 +30,7 @@ public final class RecipeViewerSearch
     }
 
     /**
-     * 设置配方查看器的搜索文字，超出 {@link #MAX_LENGTH} 的部分截去；开启同步时，存储界面的搜索读回后也停在这个长度
+     * Set recipe viewer search text, truncating beyond {@link #MAX_LENGTH}; when synchronization is enabled, the storage screen search also reads back this length
      */
     public static void set(String text)
     {

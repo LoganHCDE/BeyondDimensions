@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 启动配置存放联动模块加载开关（需重启游戏生效）；客户端配置存放玩家的界面偏好与状态；
- * 服务端配置存放玩法规则，由加载器在玩家进入服务器时同步给客户端；通用配置暂时没有内容。
+ * The startup config holds the integration switches, which need a game restart. The client config holds screen preferences and state.
+ * The server config holds the game rules, which the loader sends to clients when they join. The common config is empty for now.
  */
 public class Config
 {
@@ -36,7 +36,7 @@ public class Config
         container.registerConfig(ModConfig.Type.CLIENT, clientConfig.spec);
         container.registerConfig(ModConfig.Type.LOCAL, commonConfig.spec);
         container.registerConfig(ModConfig.Type.SYNCED, serverConfig.spec);
-        // 服务端配置同步到客户端时触发的是 Reloading
+        // Reloading fires when server configuration syncs to the client
         container.getEventBus().addListener((ModConfigEvent.Loading evt) -> onLoaded(evt.getConfig()));
         container.getEventBus().addListener((ModConfigEvent.Reloading evt) -> onLoaded(evt.getConfig()));
     }
@@ -75,17 +75,17 @@ public class Config
             ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
             builder.comment(
-                    "联动兼容模块加载开关（改动后需重启游戏生效）。",
-                    "注意：关闭注册了方块、物品或存储类型的联动模块时，联机需双端保持一致，且已有存档中的对应内容将不会被加载。"
+                    "Which mod integrations to load. Changes take effect after a game restart.",
+                    "Note: some integrations register blocks, items or storage types. For those, client and server must use the same setting, and their content in existing worlds is not loaded while they are off."
             ).push(IntegrationSwitches.SECTION_INTEGRATIONS);
 
             INTEGRATIONS_ENABLE_ALL = builder
-                    .comment("总开关：设为 false 后，下次启动游戏将关闭所有联动兼容模块（含配方查看器、饰品栏等工具联动）。")
+                    .comment("Main switch. When false, the next game start loads no integrations at all, including recipe viewers and accessory slots.")
                     .gameRestart()
                     .define(IntegrationSwitches.KEY_ENABLE_ALL, true);
 
             INTEGRATIONS_DISABLED_MODULES = builder
-                    .comment("额外按 modid 禁用的联动模块列表（可用于关闭第三方附属注册的兼容模块）；填入 \"*\" 等价于关闭全部联动。")
+                    .comment("More integrations to turn off, by mod ID. This also works for integrations that addons register. \"*\" turns off all of them.")
                     .gameRestart()
                     .defineListAllowEmpty(
                             IntegrationSwitches.KEY_DISABLED_MODULES,
@@ -94,7 +94,7 @@ public class Config
                             StartUpConfig::isValidModId
                     );
 
-            builder.comment("各内置联动模块的独立开关；设为 false 可单独关闭对应模块（依赖它的桥接模块会自动联动关闭）。")
+            builder.comment("One switch for each built-in integration. Integrations that depend on a disabled one are turned off with it.")
                     .push(IntegrationSwitches.SECTION_MODULES);
             Map<String, ModConfigSpec.BooleanValue> moduleSwitches = new LinkedHashMap<>();
             for (String modId : OtherModIds.ALL_MODULES)
@@ -149,72 +149,72 @@ public class Config
             ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
             DISABLE_MULTI_NETWORK_SWITCHING = builder
-                    .comment("是否禁用多网络切换功能")
+                    .comment("Turns off switching between several networks.")
                     .define("disable_multi_network_switching", false);
 
-            builder.comment("BD 界面外观").push("appearance");
+            builder.comment("How Beyond Dimensions screens look.").push("appearance");
             SCREEN_TRANSITIONS = builder
-                    .comment("播放 BD 窗口的进场和退场动画；下次打开界面时生效")
+                    .comment("Play opening and closing animations of Beyond Dimensions screens. Takes effect the next time a screen opens.")
                     .define("screen_transitions", true);
             builder.pop();
 
-            builder.comment("存储界面；在界面中改动时会写回这里").push("storage");
+            builder.comment("The storage screen. Changes made on that screen are saved here.").push("storage");
             STORAGE_SORT = builder
-                    .comment("主排序方式")
+                    .comment("The main sort order.")
                     .defineEnum("sort", StorageSort.NAME);
             STORAGE_USE_SECONDARY_SORT = builder
-                    .comment("是否使用次排序")
+                    .comment("Whether to use a second sort order.")
                     .define("use_secondary_sort", true);
             STORAGE_SECONDARY_SORT = builder
-                    .comment("次排序方式，主排序相同时再按它排列")
+                    .comment("The second sort order, for entries that are equal in the main one.")
                     .defineEnum("secondary_sort", StorageSort.INSERTED_TIME);
             STORAGE_REVERSE = builder
-                    .comment("是否倒序排列")
+                    .comment("Whether to reverse the order.")
                     .define("reverse", false);
             STORAGE_ROWS = builder
-                    .comment("首选的行数，界面会按屏幕高度自动收窄")
+                    .comment("Preferred number of rows. The screen shows fewer when it is not tall enough.")
                     .defineInRange("rows", 5, 2, 99);
             STORAGE_COLUMNS = builder
-                    .comment("首选的列数，界面会按屏幕宽度自动收窄")
+                    .comment("Preferred number of columns. The screen shows fewer when it is not wide enough.")
                     .defineInRange("columns", 9, 9, 99);
             STORAGE_UI_SCALE = builder
-                    .comment("存储界面的独立整数缩放倍率：0 为自动，-1 为跟随游戏，正整数为固定倍率（仅影响存储界面）")
+                    .comment("UI scale of the storage screen only: 0 is automatic, -1 follows the game, and a positive number is a fixed scale.")
                     .defineInRange("ui_scale", 0, -1, 16);
             STORAGE_AUTO_MIN_ROWS = builder
-                    .comment("自动缩放模式下在最差情况下尽量保证显示的最少行数（最低为 2；倍率始终为不低于 1x 的整数倍）")
+                    .comment("The number of rows that automatic scaling tries to keep visible, at least 2. The scale is always a whole number of 1 or more.")
                     .defineInRange("auto_min_rows", 3, 2, 99);
             STORAGE_KEEP_SEARCH = builder
-                    .comment("关闭界面后是否保留搜索框内容")
+                    .comment("Whether to keep the search text after the screen closes.")
                     .define("keep_search", false);
             STORAGE_SEARCH = builder
-                    .comment("保留下来的搜索框内容")
+                    .comment("The search text that was kept.")
                     .define("search", "");
             STORAGE_RIGHT_CLICK_MENU = builder
-                    .comment("空手右键存储里的资源时是否打开菜单（取出指定数量、加入分类）；关闭此项则像原版一样取出一半")
+                    .comment("Right-clicking a stored resource with an empty cursor opens a menu to take an exact amount or add it to a category. When off, it takes half a stack as in vanilla.")
                     .define("right_click_menu", false);
             STORAGE_DROP_KEY = builder
-                    .comment("是否允许以丢弃键从存储格丢出物品；使用原版的整组修饰键时丢一组")
+                    .comment("Whether the drop key drops items from storage slots. With the vanilla whole-stack modifier it drops a stack.")
                     .define("drop_key", true);
             STORAGE_WORKBENCH = builder
-                    .comment("工作区显示的工作台，在界面中用工作区左上角的下拉框选择")
+                    .comment("The workbench shown in the work area. Choose it with the drop-down list at the top left of the work area.")
                     .define("workbench", "beyonddimensions:crafting");
             STORAGE_WORKBENCH_SHOWN = builder
-                    .comment("是否展开工作区")
+                    .comment("Whether the work area is expanded.")
                     .define("workbench_shown", true);
             builder.pop();
 
-            builder.comment("合成区").push("crafting");
+            builder.comment("The crafting grid.").push("crafting");
             CRAFTING_RETURN_TO_STORAGE = builder
-                    .comment("关闭界面或清空合成格时，物品优先退回存储；关闭此项则优先退回背包")
+                    .comment("When the screen closes or the grid is cleared, items go back to storage first. When off, they go to the inventory first.")
                     .define("return_to_storage", false);
             CRAFTING_KEEP_GRID = builder
-                    .comment("关闭界面后是否保留合成格里的物品；合成格按玩家保存在服务器上")
+                    .comment("Whether items stay in the crafting grid after the screen closes. The server saves the grid for each player.")
                     .define("keep_grid", false);
             builder.pop();
 
-            builder.comment("配方查看器（JEI）").push("recipe_viewer");
+            builder.comment("Recipe viewer (JEI).").push("recipe_viewer");
             RECIPE_VIEWER_SYNC_SEARCH = builder
-                    .comment("是否与 JEI 的搜索框同步")
+                    .comment("Whether to keep the search box in sync with the one in JEI.")
                     .define("sync_search", true);
             builder.pop();
 
@@ -281,29 +281,29 @@ public class Config
         {
             ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
-            builder.comment("网络接口").push("interface");
+            builder.comment("The Network Interface.").push("interface");
             INTERFACE_RECEIVE = builder
-                    .comment("是否允许网络接口将资源送入网络")
+                    .comment("Whether Network Interfaces may send resources into the network.")
                     .define("receive", true);
             INTERFACE_OUTPUT = builder
-                    .comment("是否允许网络接口从网络提取标记的资源")
+                    .comment("Whether Network Interfaces may take marked resources from the network.")
                     .define("output", true);
             INTERFACE_PUSH_OUT = builder
-                    .comment("是否允许网络接口将内容物弹出到附近容器")
+                    .comment("Whether Network Interfaces may push their contents into nearby containers.")
                     .define("push_out", true);
             INTERFACE_CAPACITY = builder
-                    .comment("网络接口有多少个槽位实际可用？")
-                    .comment("改动只对之后放置或重新载入的接口生效；在线的玩家要重新进入服务器才会拿到新值。")
-                    .comment("注意：仅在确定需要时使用，后续版本更新会将其移除并添加其他替代方案，会保证存档兼容。")
+                    .comment("How many slots of a Network Interface can be used.")
+                    .comment("A change applies to interfaces that are placed or loaded afterwards. Players who are online get the new value when they rejoin.")
+                    .comment("Note: change this only when you need to. A later version will replace this option, and existing worlds will keep working.")
                     .defineInRange("capacity", 27, 1, 27);
             INTERFACE_BLOCKED_INPUT_TYPES = builder
-                    .comment("禁止网络接口向维度网络输入的资源大类 ID；空列表表示不限制。")
-                    .comment("常见资源大类 ID：")
-                    .comment("物品：beyonddimensions:stack_type/item")
-                    .comment("流体：beyonddimensions:stack_type/fluid")
-                    .comment("能量：beyonddimensions:stack_type/energy")
-                    .comment("示例：同时禁止流体和能量输入，可填写 [\"beyonddimensions:stack_type/fluid\", \"beyonddimensions:stack_type/energy\"]。")
-                    .comment("查找其他资源大类 ID：在对应的 IStackKey 实现中查看 getTypeId() 的返回值，或查找其静态 ID 常量。")
+                    .comment("IDs of the resource types that Network Interfaces may not send into the network. An empty list allows all of them.")
+                    .comment("Common resource type IDs:")
+                    .comment("Items: beyonddimensions:stack_type/item")
+                    .comment("Fluids: beyonddimensions:stack_type/fluid")
+                    .comment("Energy: beyonddimensions:stack_type/energy")
+                    .comment("Example, to block both fluids and energy: [\"beyonddimensions:stack_type/fluid\", \"beyonddimensions:stack_type/energy\"]")
+                    .comment("To find other IDs, look at what getTypeId() returns in the matching IStackKey implementation, or at its static ID constant.")
                     .defineListAllowEmpty(
                             "blocked_input_types",
                             List.of(),
@@ -312,12 +312,12 @@ public class Config
                     );
             builder.pop();
 
-            builder.comment("时空材料").push("space_time");
+            builder.comment("Space-time materials.").push("space_time");
             FRAGMENT_TRANSFER_TIME = builder
-                    .comment("碎片转化间隔")
+                    .comment("Time a fragment takes to convert, in seconds.")
                     .defineInRange("fragment_transfer_time", 3600L, 1L, Long.MAX_VALUE);
             CRYSTAL_GENERATE_TIME = builder
-                    .comment("结晶生成间隔（0代表不生成）")
+                    .comment("Time between generated crystals, in seconds. 0 turns generation off.")
                     .defineInRange("crystal_generate_time", 600, 0, Integer.MAX_VALUE);
             builder.pop();
 

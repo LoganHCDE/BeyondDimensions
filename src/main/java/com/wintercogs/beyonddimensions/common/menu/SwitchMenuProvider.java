@@ -9,8 +9,8 @@ import net.minecraft.world.inventory.MenuConstructor;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 从一个 BD 界面直接换到另一个。原版打开新菜单前会先让客户端关闭旧菜单，指针被收起后再放回窗口中央；
- * 这里让服务器直接结束旧菜单，指针留在原处
+ * Switch directly between BD screens. Vanilla closes the old menu on the client before opening a new one, releasing and recentering the cursor.
+ * Here the server ends the old menu directly, leaving the cursor in place.
  */
 public record SwitchMenuProvider(MenuConstructor constructor, Component title) implements MenuProvider
 {

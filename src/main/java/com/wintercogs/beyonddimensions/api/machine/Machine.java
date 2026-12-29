@@ -7,12 +7,12 @@ import net.minecraft.nbt.Tag;
 import java.util.Objects;
 
 /**
- * 一台机器：所属的机器类型与它的设置。设置页、菜单同步与配置卡都通过这个接口操作机器
+ * A machine: its type and settings. The settings page, menu sync and configuration card operate on machines through this interface
  */
 public interface Machine extends Configurable
 {
     /**
-     * 配置里保存设置的键
+     * Key for settings in the configuration
      */
     String SETTINGS = "settings";
 
@@ -21,12 +21,12 @@ public interface Machine extends Configurable
     MachineSettings settings();
 
     /**
-     * 替换设置并保存：方块实体标记修改，物品写回组件
+     * Replace and save settings: mark a block entity changed or write back to an item component
      */
     void setSettings(MachineSettings settings);
 
     /**
-     * 这项设置此刻能否修改
+     * Whether this setting can be changed now
      */
     default boolean isSettingAvailable(MachineSetting<?> setting)
     {
@@ -34,7 +34,7 @@ public interface Machine extends Configurable
     }
 
     /**
-     * 这项设置的值；没有存过时取机器类型给的默认值
+     * Current setting value, or the machine type's default if none was saved
      */
     default <T> T setting(MachineSetting<T> setting)
     {
@@ -65,7 +65,7 @@ public interface Machine extends Configurable
     }
 
     /**
-     * 写到配置卡上的设置：每项设置都写出当前的值
+     * Settings written to a configuration card: write the current value of each setting
      */
     static MachineSettings exportSettings(MachineType type, MachineSettings settings)
     {
@@ -81,7 +81,7 @@ public interface Machine extends Configurable
     }
 
     /**
-     * 把配置里这类机器的、此刻可修改且合法的设置合并进 machine 当前的设置
+     * Merge currently editable and valid settings for this machine type from the configuration into machine's current settings
      */
     static MachineSettings applySettings(Machine machine, CompoundTag config)
     {

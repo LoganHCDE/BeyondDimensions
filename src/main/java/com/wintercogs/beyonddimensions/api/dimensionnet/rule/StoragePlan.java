@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 规则给出的计划：按“单位”描述网络的变化。只有能完整处理的整单位会被接收，凑不满一个单位的部分退回给调用方
+ * Rule plan describing network changes per unit. Only complete units can be accepted; partial units are returned to the caller
  */
 public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
 {
     /**
-     * 每单位让网络加入（add 为真）或扣除的一份资源
+     * One resource added to (add true) or deducted from the network per unit
      */
     public record Change(@NotNull IStackKey<?> key, long amount, boolean add)
     {
@@ -53,7 +53,7 @@ public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
     }
 
     /**
-     * 是否整个拒绝
+     * Whether to reject entirely
      */
     public boolean rejected()
     {
@@ -61,7 +61,7 @@ public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
     }
 
     /**
-     * 每单位包含的请求数量
+     * Requested quantity per unit
      */
     public long unit()
     {
@@ -69,7 +69,7 @@ public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
     }
 
     /**
-     * 最多处理的请求数量，负数表示不限
+     * Maximum requested quantity to process, or a negative value for no limit
      */
     public long limit()
     {
@@ -77,7 +77,7 @@ public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
     }
 
     /**
-     * 每单位的附加变化，按加入计划的顺序
+     * Additional changes per unit in the order added to the plan
      */
     public List<Change> changes()
     {
@@ -85,7 +85,7 @@ public abstract sealed class StoragePlan permits InsertPlan, ExtractPlan
     }
 
     /**
-     * 提交后执行的效果
+     * Effect run after commit
      */
     public List<StorageEffect> effects()
     {

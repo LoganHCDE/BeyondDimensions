@@ -31,7 +31,7 @@ public class ModBlockTagProvider extends BlockTagsProvider
     @Override
     protected void addTags(HolderLookup.@NotNull Provider provider)
     {
-        // 标记以下方块使用镐子挖掘更快
+        // Mark the following blocks as faster to mine with a pickaxe
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(BDBlocks.NET_CONTROL.key())
                 .add(BDBlocks.NET_INTERFACE.key())
@@ -46,8 +46,8 @@ public class ModBlockTagProvider extends BlockTagsProvider
                 .add(BDBlocks.NET_STOCK_EMITTER.key())
                 .add(BDBlocks.DIMENSIONAL_CONNECT_BLOCK.key());
 
-        // 26.4 起方块是否挡住雨水、使人窒息、能否传送到上面等都看标签，不再由碰撞箱推算。
-        // 网络漏斗与网络终端在 1.21.1 上也不算实心方块
+        // Since 26.4, tags determine whether blocks stop rain, suffocate entities or allow teleportation on top, rather than collision boxes.
+        // The Network Hopper and Network Terminal are also not solid blocks on 1.21.1.
         tag(BlockTags.BLOCKS_MOTION_NO_LEAVES)
                 .add(BDBlocks.NET_CONTROL.key())
                 .add(BDBlocks.NET_INTERFACE.key())

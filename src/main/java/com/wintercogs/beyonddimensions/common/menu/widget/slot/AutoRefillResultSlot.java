@@ -40,7 +40,7 @@ public class AutoRefillResultSlot extends ResultSlot
     {
         if (player.level().isClientSide()) return;
 
-        // 发放进度时原版会清掉产物槽记录的配方，剩余物要按这份配方算，先取出来
+        // Vanilla clears the recipe recorded in the result slot when awarding advancements; save it first to calculate remaining items
         RecipeHolder<?> recipe = resultSlots.getRecipeUsed();
         this.checkTakeAchievements(craftedStack);
         CraftingInput.Positioned positionedInput = this.craftSlots.asPositionedCraftInput();
@@ -55,10 +55,10 @@ public class AutoRefillResultSlot extends ResultSlot
         crafting.consumeIngredients(() -> consumeIngredients(player, craftingGrid, gridStartX, gridStartY, remainingItems));
     }
 
-    // 扣除一次合成的原料并放回剩余物
+    // Consume ingredients for one craft and return remaining items
     private void consumeIngredients(Player player, CraftingInput craftingGrid, int gridStartX, int gridStartY, NonNullList<ItemStack> remainingItems)
     {
-        // 一般而言，此函数每次调用最多完成一次合成
+        // Generally, each call completes at most one craft
         int craftTimes = 1;
 
         for (int gridRow = 0; gridRow < craftingGrid.height(); gridRow++)
@@ -73,17 +73,17 @@ public class AutoRefillResultSlot extends ResultSlot
                 {
                     int itemsToRemove = craftTimes;
 
-                    // 如果完成本次合成，会导致合成槽槽位原料耗尽，我们优先从其他地方取
+                    // If this craft would exhaust a crafting slot, take ingredients from elsewhere first
                     if (slotStack.getCount() <= itemsToRemove)
                     {
                         ItemStackKey toRemoveKey = new ItemStackKey(slotStack);
 
-                        // 优先尝试存储系统
+                        // Try the storage system first
                         int extracted = (int) crafting.storage().extract(toRemoveKey, itemsToRemove, false, false).amount();
                         itemsToRemove -= extracted;
 
-                        // 存储系统不足时尝试玩家背包
-                        // 只找主背包，不动身上的装备与副手
+                        // Try the player inventory if storage is insufficient
+                        // Search only the main inventory, not equipped items or the offhand
                         for (int i = 0; i < player.getInventory().getNonEquipmentItems().size() && itemsToRemove > 0; i++)
                         {
                             ItemStack invStack = player.getInventory().getItem(i);
@@ -97,8 +97,8 @@ public class AutoRefillResultSlot extends ResultSlot
                         }
                     }
 
-                    // 如果此时itemsToRemove仍然大于0，消耗槽位物品，
-                    // 由于槽位是先验原料量再显示产物的机制，所以此处必然能补全最后剩余的开销
+                    // If itemsToRemove is still greater than 0, consume items in the slot,
+                    // which must cover the remainder because the result is shown only after checking the ingredients.
                     if (itemsToRemove > 0)
                     {
                         this.craftSlots.removeItem(slotIndex, itemsToRemove);
@@ -106,34 +106,34 @@ public class AutoRefillResultSlot extends ResultSlot
                     slotStack = this.craftSlots.getItem(slotIndex);
                 }
 
-                // 如果有原料返回物，则填充
+                // Fill with remaining items, if any
                 if (!recipeRemainder.isEmpty())
                 {
-                    // 返回物的量，必然等于次数（也许可能会有某些时候一个物品返回多个产物？不过我还没见过）
-                    // 况且目前有些受限，getRemainingItemsFor返回的count受到输入量影响，不能直接用
-                    // 如果后续出现问题再改
+                    // The remaining item count must equal the number of crafts (perhaps an item can return multiple products, but I have not seen that)
+                    // Currently getRemainingItemsFor has limitations: its count depends on the input amount and cannot be used directly
+                    // Change this if problems arise later
                     int remainderCount = craftTimes;
                     ItemStackKey remainderKey = new ItemStackKey(recipeRemainder);
 
-                    // 首先往槽位最多填充一个
+                    // First put at most one in the slot
                     if (slotStack.isEmpty() && remainderCount > 0)
                     {
                         this.craftSlots.setItem(slotIndex, remainderKey.copyStackWithCount(1));
                         remainderCount--;
                     }
-                    // 继续填入存储
+                    // Continue filling storage
                     if (remainderCount > 0)
                     {
                         remainderCount = (int) crafting.storage().insert(remainderKey, remainderCount, false).amount();
                     }
-                    // 随后填充玩家背包
+                    // Then fill the player inventory
                     if (remainderCount > 0)
                     {
                         ItemStack insertStack = remainderKey.copyStackWithCount(remainderCount);
                         this.player.getInventory().add(insertStack);
                         remainderCount = insertStack.getCount();
                     }
-                    // 如果仍然有剩余，直接掉落
+                    // Drop any remainder
                     if (remainderCount > 0)
                     {
                         this.player.drop(remainderKey.copyStackWithCount(remainderCount), false, net.minecraft.util.Prediction.SERVER_ONLY);

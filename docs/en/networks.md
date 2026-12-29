@@ -1,6 +1,6 @@
 # Networks and storage
 
-[简体中文](../zh-CN/networks.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 The API under `com.wintercogs.beyonddimensions.api` lets other mods reach networks, store and take resources, follow
 network events and keep their own data on a network. Everything on this page runs on the server.

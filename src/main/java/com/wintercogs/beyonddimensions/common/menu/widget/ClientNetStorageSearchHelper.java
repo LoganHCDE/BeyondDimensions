@@ -20,23 +20,23 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 专用于ClientNetStorage，内部集成搜索用的方法和字段。
+ * Search methods and fields dedicated to ClientNetStorage.
  * <p>
- * 搜索框与分类标签共用同一套写法：{@link Query} 是解析好的一条搜索式，名称、提示框、标签等派生数据按资源缓存，所有搜索式共用
+ * The search box and category tabs share syntax: {@link Query} is a parsed query, and derived data is cached per resource and shared by all queries.
  */
 public class ClientNetStorageSearchHelper
 {
     /**
-     * 解析好的一条搜索式。空格分隔的各项按与合并，项内 | 分隔的部分按或合并
+     * A parsed query. Space-separated terms are combined with AND; | separates alternatives combined with OR.
      */
     public static final class Query
     {
         public static final Query EMPTY = new Query("", List.of());
 
         private final String text;
-        // 每项是 | 分隔的各个部分
+        // Each term contains parts separated by |
         private final List<List<Part>> terms;
-        // 这条搜索式对各资源的匹配结果，派生缓存清空后随之作废
+        // Match results for this query and each resource are invalidated when derived caches are cleared
         private final Map<IStackKey<?>, Boolean> matchCache = new HashMap<>();
         private long generation = -1;
 
@@ -52,7 +52,7 @@ public class ClientNetStorageSearchHelper
         }
 
         /**
-         * 没有任何条件：搜索框为空时显示全部
+         * No conditions: show everything when the search box is empty
          */
         public boolean isEmpty()
         {
@@ -66,7 +66,7 @@ public class ClientNetStorageSearchHelper
                 return text.isEmpty() ? EMPTY : new Query(text, List.of());
             List<List<Part>> terms = new ArrayList<>();
             StringBuilder current = new StringBuilder();
-            // current 中被反斜杠转义的位置：这些字符不再当作 |、- 或前缀
+            // Positions escaped by backslashes in current: these characters are not treated as |, - or prefixes
             BitSet escaped = new BitSet();
             boolean inQuotes = false;
             boolean escaping = false;
@@ -75,7 +75,7 @@ public class ClientNetStorageSearchHelper
             {
                 char c = text.charAt(i);
 
-                // 若前一个字符是反斜杠，则当前字符直接按字面加入
+                // If the previous character was a backslash, add the current character literally
                 if (escaping)
                 {
                     escaped.set(current.length());
@@ -84,21 +84,21 @@ public class ClientNetStorageSearchHelper
                     continue;
                 }
 
-                // 反斜杠用于转义下一个字符
+                // A backslash escapes the next character
                 if (c == '\\')
                 {
                     escaping = true;
                     continue;
                 }
 
-                // 未被转义的双引号：切换引号状态，引号本身不加入内容
+                // An unescaped double quote toggles quote state; the quote itself is not included
                 if (c == '"')
                 {
                     inQuotes = !inQuotes;
                     continue;
                 }
 
-                // 仅在引号外，空白字符才作为分隔符
+                // Whitespace separates terms only outside quotes
                 if (Character.isWhitespace(c) && !inQuotes)
                 {
                     addTerm(terms, current, escaped);
@@ -108,7 +108,7 @@ public class ClientNetStorageSearchHelper
                 current.append(c);
             }
 
-            // 若最后一个字符是孤立的反斜杠，则将其本身保留
+            // Preserve a lone trailing backslash
             if (escaping)
             {
                 escaped.set(current.length());
@@ -118,7 +118,7 @@ public class ClientNetStorageSearchHelper
             return new Query(text, List.copyOf(terms));
         }
 
-        // 把 current 按未转义的 | 拆成各个部分作为一项，然后清空
+        // Split current into parts at unescaped | characters as one term, then clear it
         private static void addTerm(List<List<Part>> terms, StringBuilder current, BitSet escaped)
         {
             if (current.isEmpty())
@@ -140,7 +140,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * | 分隔的一个部分：可带 - 前缀表示取反，再由 @ / $ / # / * / ~ / % / & 选择匹配范围，没有前缀时匹配名称
+     * One | separated part: an optional - negates it, then @ / $ / # / * / ~ / % / & selects the match scope; no prefix matches names
      */
     private record Part(boolean negated, char prefix, String needle)
     {
@@ -152,7 +152,7 @@ public class ClientNetStorageSearchHelper
             boolean negated = text.charAt(start) == '-' && !escaped.get(start);
             if (negated)
                 start++;
-            // 例如只有一个 "-"，这里按空搜索处理：不产生实际过滤效果
+            // For example, a lone "-" is treated as an empty search and has no filtering effect
             if (start == end)
                 return new Part(false, NAME, "");
             char prefix = NAME;
@@ -164,16 +164,16 @@ public class ClientNetStorageSearchHelper
 
     private @NotNull Query query = Query.EMPTY;
 
-    // 派生缓存每清空一次加一，各搜索式据此丢弃自己的匹配结果
+    // Increment whenever derived caches are cleared so queries can discard their match results
     private long generation = 0;
 
     /**
-     * 以下缓存不依赖搜索条件，所有搜索式共用
+     * The following caches do not depend on search conditions and are shared by all queries
      */
     private final Map<IStackKey<?>, String> nameCache = new HashMap<>();
     private final Map<IStackKey<?>, String> modidCache = new HashMap<>();
-    // TODO 当前的tooltip会包含存储数量，但是其对于我们进行提示搜索几乎无影响。因此我们仍然使用不带数量的key做缓存键
-    // TODO 等到有空的时候，我应该给IStackKeyRender加个接口，允许其产出无数量tooltip
+    // TODO The current tooltip includes the stored amount, but this barely affects tooltip search, so use the key without an amount as the cache key
+    // TODO When time permits, add an interface to IStackKeyRender that produces tooltips without amounts
     private final Map<IStackKey<?>, List<String>> tooltipCache = new HashMap<>();
     private final Map<IStackKey<?>, List<String>> tagCache = new HashMap<>();
     private final Map<IStackKey<?>, String> sourceIdCache = new HashMap<>();
@@ -182,7 +182,7 @@ public class ClientNetStorageSearchHelper
     private final Map<IStackKey<?>, List<String>> componentCache = new HashMap<>();
 
     /**
-     * 设置搜索框的搜索式
+     * Set the search box query
      */
     public void loadTexts(@NotNull String text)
     {
@@ -192,7 +192,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 是否符合搜索框的搜索式
+     * Whether the resource matches the search box query
      */
     public boolean matches(@NotNull IStackKey<?> key)
     {
@@ -200,7 +200,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 是否符合给定的搜索式；没有条件的搜索式符合一切
+     * Whether the resource matches the given query; a query with no conditions matches everything
      */
     public boolean matches(@NotNull Query query, @NotNull IStackKey<?> key)
     {
@@ -217,7 +217,7 @@ public class ClientNetStorageSearchHelper
             return cached;
 
         boolean result = true;
-        // 多个项按与合并
+        // Combine terms with AND
         for (List<Part> term : query.terms)
         {
             if (!matchesTerm(new KeyAmount(key, 1), term))
@@ -231,7 +231,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 单个项：| 分隔的各个部分按或合并
+     * A single term: combine | separated parts with OR
      */
     private boolean matchesTerm(@NotNull KeyAmount keyAmount, @NotNull List<Part> term)
     {
@@ -247,7 +247,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 单个 or 分支的匹配：按前缀选择匹配范围，再处理取反
+     * Match one or branch: select the match scope by prefix, then apply negation
      */
     private boolean matchesPart(@NotNull KeyAmount keyAmount, @NotNull Part part)
     {
@@ -312,7 +312,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 耐久度：单独的 % 表示有耐久度的物品；后面可跟比较与剩余耐久的百分比，如 %<50、%>=90、%100（全新）
+     * Durability: % alone matches durable items; a comparison and remaining percentage may follow, such as %<50, %>=90 or %100 (new)
      */
     private boolean matchesDurability(@NotNull IStackKey<?> key, @NotNull String spec)
     {
@@ -346,7 +346,7 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 额外组件：单独的 & 表示带有原版默认之外的组件；后面的文字匹配这些组件的 ID，如 &enchant
+     * Extra components: & alone matches components beyond vanilla defaults; following text matches their ID, such as &enchant
      */
     private boolean matchesComponents(@NotNull IStackKey<?> key, @NotNull String needle)
     {
@@ -364,12 +364,12 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 检查文本是否匹配名称
+     * Check whether the text matches the name
      */
     private boolean checkTextMatches(String srcText, String inputText)
     {
-        // 在这个类内部我们已经确保所有调用链都传入小写文本了，无需再处理
-        // 但以注释形式保留这部分，以免后续忘记
+        // All call paths in this class already pass lowercase text, so no further processing is needed
+        // Keep this commented out as a reminder
         // srcText = srcText.toLowerCase(Locale.ENGLISH);
         // inputText = inputText.toLowerCase(Locale.ENGLISH);
 
@@ -379,7 +379,7 @@ public class ClientNetStorageSearchHelper
 
         if (!Minecraft.getInstance().options.languageCode.startsWith("zh"))
         {
-            matchPinyin = false; // 非中文地区默认不匹配
+            matchPinyin = false; // No matching by default outside Chinese locales
         }
 //        else if (ModPresence.isLoaded(OtherModIds.JE_CHARACTERS))
 //        {
@@ -427,7 +427,7 @@ public class ClientNetStorageSearchHelper
                         .toList());
     }
 
-    // 剩余耐久的百分比（向下取整），没有耐久度时为 -1
+    // Remaining durability percentage (rounded down), or -1 if there is no durability
     private int getDurability(@NotNull IStackKey<?> key)
     {
         return this.durabilityCache.computeIfAbsent(key, k -> {
@@ -441,7 +441,7 @@ public class ClientNetStorageSearchHelper
         });
     }
 
-    // 原版默认之外的组件的 ID；没有额外组件时为空
+    // IDs of components beyond vanilla defaults; empty when there are no extra components
     private @NotNull List<String> getComponents(@NotNull IStackKey<?> key)
     {
         return this.componentCache.computeIfAbsent(key, k -> {
@@ -479,8 +479,8 @@ public class ClientNetStorageSearchHelper
     }
 
     /**
-     * 当某些 key 的显示名 / tooltip / tag 可能会在运行时变化，
-     * 可以在合适时机调用它清空缓存
+     * If the display name, tooltip or tag of some keys can change at runtime,
+     * call this at an appropriate time to clear the caches.
      */
     public void clearDerivedCaches()
     {
@@ -495,7 +495,7 @@ public class ClientNetStorageSearchHelper
         this.componentCache.clear();
     }
 
-    // 某个资源被移除后，丢弃它的派生缓存
+    // Discard derived caches for a removed resource
     public void forget(IStackKey<?> key)
     {
         this.query.matchCache.remove(key);

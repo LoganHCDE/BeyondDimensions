@@ -10,7 +10,7 @@ import dev.compixel.host.GameThread
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.world.inventory.AbstractContainerMenu
 
-/** 界面当前打开的页：[BdPages.MAIN]、[BdPages.SETTINGS] 或注入页的 id */
+/** Currently open page: [BdPages.MAIN], [BdPages.SETTINGS], or an injected page ID */
 @Stable
 class BdPageSelection {
     var current by mutableStateOf(BdPages.MAIN)
@@ -31,7 +31,7 @@ class BdPageSelection {
 fun rememberPageSelection() = remember { BdPageSelection() }
 
 /**
- * 一个界面上由附属模组注入的页：用 [InjectedTabs] 画页签、[InjectedPages] 画页面。
+ * Pages injected into a screen by addons. Use [InjectedTabs] to draw tabs and [InjectedPages] to draw pages.
  */
 class BdPageHost<M : AbstractContainerMenu>(
     menu: M,
@@ -107,10 +107,10 @@ class BdPageHost<M : AbstractContainerMenu>(
     }
 }
 
-/** 注入页的页签，放在界面自带的页签之后 */
+/** Tabs for injected pages, placed after the screen's own tabs */
 @Composable
 fun InjectedTabs(host: BdPageHost<*>, selection: BdPageSelection) = host.Tabs(selection)
 
-/** 注入页的页面 */
+/** Injected pages */
 @Composable
 fun BoxScope.InjectedPages(host: BdPageHost<*>, selection: BdPageSelection) = with(host) { Pages(selection) }

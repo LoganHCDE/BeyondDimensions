@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络漏斗：主页面是过滤槽与玩家背包；设置页分为收集与过滤两组 */
+/** Network hopper: filter slots and player inventory on the main page; settings are grouped into collection and filtering. */
 class HopperScreen(menu: NetHopperMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetHopperMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_HOPPER_BLOCK.get()))

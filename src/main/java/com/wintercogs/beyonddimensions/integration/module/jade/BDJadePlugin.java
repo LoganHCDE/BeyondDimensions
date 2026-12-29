@@ -27,7 +27,7 @@ public class BDJadePlugin implements IWailaPlugin
         }
         registration.registerBlockDataProvider(NetedBlockNetworkProvider.INSTANCE, NetedBlockEntity.class);
         registration.registerBlockDataProvider(DeviceContentsProvider.INSTANCE, NetedBlockEntity.class);
-        // 这些设备的能力按槽位暴露存储，空槽也算一格。接口与熔炉的资源由设备内容显示，网络通道不列出整个网络的资源
+        // These devices expose their storage slot by slot, and empty slots count too. The device contents already show what interfaces and furnaces hold, and a pathway does not list the whole network
         for (Class<?> target : List.of(
                 NetInterfaceBlockEntity.class, BaseNetFurnaceBlockEntity.class, NetPathwayBlockEntity.class))
         {

@@ -31,10 +31,10 @@ import java.util.List;
 
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Magnet_Menu;
 
-// 网络磁铁菜单：收集过滤槽、背包保留槽与玩家背包，设置保存在物品上
+// Network Magnet menu: collection filter slots, inventory retention slots, and player inventory; settings are stored on the item.
 public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
 {
-    // storage的初始数据由itemStack提供，随后storage每次变化都重新向其中写入数据
+    // Initial storage data comes from itemStack; subsequent storage changes write back to it.
     private final IStackHandler storage = new StackHandler(NetMagnetItem.capacity)
     {
         @Override
@@ -53,7 +53,7 @@ public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
 
         }
     };
-    private boolean initialized; //initialized必须在初始数据提供完成之后才能设置为true
+    private boolean initialized; // initialized must be set to true only after initial data is supplied.
 
     public final ItemStack menuStack;
 
@@ -85,7 +85,7 @@ public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -94,7 +94,7 @@ public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
 
     public NetMagnetMenu(int id, Inventory playerInventory, FriendlyByteBuf data)
     {
-        // 客户端的设置与过滤器经由服务端主导的同步通道送达。
+        // The client gets the settings and filters through the sync that the server drives.
         this(id, playerInventory, ItemStack.EMPTY);
     }
 
@@ -106,7 +106,7 @@ public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
             device.checkComponents(this.menuStack);
 
         initialized = false;
-        // 为服务端注入真实数据，客户端由槽位同步
+        // Supply real data on the server; slots synchronize it to the client.
         if (!playerInventory.player.level().isClientSide())
         {
             List<KeyAmount> stacks = menuStack.getOrDefault(BDDataComponents.ISTACK_SLOTS, new ArrayList<>());
@@ -138,7 +138,7 @@ public class NetMagnetMenu extends BDBaseMenu implements MachineMenu
 
     private void addPlayerInv(Inventory playerInventory)
     {
-        // 添加背包以及快捷栏
+        // Add inventory and hotbar.
         inventoryStartIndex = slots.size();
         for (int row = 0; row < 3; ++row)
         {

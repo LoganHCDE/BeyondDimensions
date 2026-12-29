@@ -17,12 +17,12 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * 联动兼容模块的启动期开关快照。
+ * Startup switch snapshot for integration modules.
  * <p>
- * 仅依赖 FMLPaths 与 NightConfig，可在 Mixin 插件与 {@code @Mod} 构造期安全读取，
- * 并在整个游戏进程生命周期内冻结快照，确保配置改动统一在下次重启游戏时生效。
- * 移植到 1.20.1 Forge 时，只需将 {@code FMLPaths} / {@code FMLLoader} 导入换为
- * {@code net.minecraftforge.fml.loading.*} 即可复用全部逻辑。
+ * Depends only on FMLPaths and NightConfig and can be read safely during Mixin plugin and {@code @Mod} construction,
+ * with the snapshot frozen for the game process lifetime so configuration changes take effect on the next restart.
+ * To port to 1.20.1 Forge, replace only the {@code FMLPaths} / {@code FMLLoader} imports
+ * with {@code net.minecraftforge.fml.loading.*} to reuse all logic.
  * </p>
  */
 public final class IntegrationSwitches

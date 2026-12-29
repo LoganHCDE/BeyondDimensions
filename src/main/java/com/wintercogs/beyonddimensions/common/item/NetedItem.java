@@ -78,7 +78,7 @@ public class NetedItem extends Item
         return null;
     }
 
-    // 返回值表示是否成功进行修改操作
+    // The return value indicates whether the modification succeeded.
     public static boolean setNet(ItemStack itemstack, Player player)
     {
         if (itemstack.getItem() instanceof NetedItem item)
@@ -123,7 +123,7 @@ public class NetedItem extends Item
         return false;
     }
 
-    // 覆写此方法以实现自定义网络覆写规则
+    // Override this method for custom network override rules.
     protected boolean validToReWrite(DimensionsNet net, Player player)
     {
         return net.isManager(player);

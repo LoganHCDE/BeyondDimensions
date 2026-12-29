@@ -6,7 +6,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 /**
- * {@link StackHandler} 的流体视图，规则见 {@link ResourceStackTypedHandler}
+ * Fluid view of a {@link StackHandler}; see {@link ResourceStackTypedHandler} for the rules
  */
 public class FluidStackTypedHandler extends ResourceStackTypedHandler<FluidResource>
 {

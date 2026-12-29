@@ -1,6 +1,6 @@
 # Machine settings
 
-[简体中文](../zh-CN/machines.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 A machine's settings, such as redstone control or a filter mode, are declared once and saved, synchronized and checked
 from that declaration. A block entity that implements `Machine` works with the Machine Configuration Talisman, which copies

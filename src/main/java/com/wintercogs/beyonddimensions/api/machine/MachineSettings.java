@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 一台机器的设置值，不可变。没有存过的设置取默认值；认不出或解析不了的设置原样保留并写回
+ * Immutable settings for a machine. Unstored settings use defaults; unknown or unparseable settings are preserved and written back.
  */
 public final class MachineSettings
 {
@@ -25,7 +25,7 @@ public final class MachineSettings
     public static final MachineSettings EMPTY = new MachineSettings(Map.of(), Map.of());
 
     /**
-     * 保存为 {设置 id: 值}
+     * Saved as {setting id: value}
      */
     public static final Codec<MachineSettings> CODEC = new Codec<>()
     {
@@ -77,7 +77,7 @@ public final class MachineSettings
     }
 
     /**
-     * 这项设置的值，没有存过时为默认值
+     * Value of this setting, or its default if never stored
      */
     @SuppressWarnings("unchecked")
     public <T> T get(MachineSetting<T> setting)
@@ -87,7 +87,7 @@ public final class MachineSettings
     }
 
     /**
-     * 是否明确存过这项设置
+     * Whether this setting was explicitly stored
      */
     public boolean has(MachineSetting<?> setting)
     {
@@ -95,7 +95,7 @@ public final class MachineSettings
     }
 
     /**
-     * 设成 value 后的设置；同名的原样保留数据随之作废
+     * Settings with value assigned; preserved data with the same name is discarded
      */
     public <T> MachineSettings with(MachineSetting<T> setting, T value)
     {
@@ -115,7 +115,7 @@ public final class MachineSettings
     }
 
     /**
-     * 以 NBT 写出；用于方块实体存档、菜单同步与配置卡
+     * Write as NBT for block entity saves, menu synchronization and configuration cards
      */
     public CompoundTag toTag()
     {

@@ -54,7 +54,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor
 
 private fun PrimaryNetOption.displayName(): String = DimensionsNet.getNetworkName(netId(), customName()).string
 
-/** 主网络切换：搜索、选择与重命名可用网络，并一键打开主网络终端 */
+/** Primary network switcher: search, select, and rename available networks, and open the primary network terminal with one button. */
 class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title: Component) :
     BdMenuScreen<PrimaryNetSwitcherMenu>(menu, title) {
     private val text = PrimaryNetText(title.string)

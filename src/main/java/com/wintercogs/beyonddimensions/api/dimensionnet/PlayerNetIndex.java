@@ -19,12 +19,12 @@ import java.util.*;
 final class PlayerNetIndex extends SavedData
 {
     /**
-     * 固定的玩家主网络索引存档名。
+     * Fixed save name for the player primary network index.
      */
     static final String DATA_NAME = "bd_player_net_index";
 
     /**
-     * 表示玩家当前没有主网络的特殊值。
+     * Special value indicating that a player has no primary network.
      */
     static final int NO_PRIMARY_NET = -1;
 
@@ -40,24 +40,24 @@ final class PlayerNetIndex extends SavedData
     );
 
     /**
-     * 玩家 UUID -> 主网络 ID。
+     * Player UUID -> primary network ID.
      * <p>
-     * 该映射会持久化保存；值为 {@link #NO_PRIMARY_NET} 时表示空主网络状态。
+     * This mapping persists; {@link #NO_PRIMARY_NET} indicates an empty primary network state.
      */
     private final Map<UUID, Integer> primaryNetIds = new HashMap<>();
 
     /**
-     * 玩家 UUID -> 全部成员网络 ID 组。
+     * Player UUID -> set of all member network IDs.
      * <p>
-     * 该映射仅在运行时维护，不写入存档。
+     * This mapping is maintained only at runtime and is not saved.
      */
     private final Map<UUID, LinkedHashSet<Integer>> allNetIds = new HashMap<>();
 
     /**
-     * 获取玩家网络索引数据，不存在时自动创建。
+     * Get the player network index, creating it if absent.
      *
-     * @param server 当前服务端
-     * @return 服务端对应的玩家网络索引数据
+     * @param server current server
+     * @return player network index for the server
      */
     static PlayerNetIndex get(MinecraftServer server)
     {
@@ -65,10 +65,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 获取已经加载的玩家网络索引数据，但不会自动创建。
+     * Get the loaded player network index without creating it.
      *
-     * @param server 当前服务端
-     * @return 已存在的玩家网络索引；若尚未加载则返回 {@code null}
+     * @param server current server
+     * @return existing player network index, or {@code null} if not loaded
      */
     static PlayerNetIndex getIfPresent(MinecraftServer server)
     {
@@ -76,12 +76,12 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 从磁盘读取玩家主网络映射。
+     * Read the player primary network mapping from disk.
      * <p>
-     * 这里只恢复持久化的主网络信息；运行时成员网络组会在服务端启动后重建。
+     * Only persisted primary network information is restored here; runtime memberships are rebuilt after server startup.
      *
-     * @param tag 存档 NBT
-     * @return 反序列化后的索引数据
+     * @param tag saved NBT
+     * @return deserialized index data
      */
     private static PlayerNetIndex fromTag(CompoundTag tag)
     {
@@ -99,7 +99,7 @@ final class PlayerNetIndex extends SavedData
             }
             catch (IllegalArgumentException e)
             {
-                // 坏掉的一条只跳过它本身
+                // Skip only the corrupt entry
                 BeyondDimensions.LOGGER.warn("Skipped a primary network entry with an unparsable player UUID: {}", playerId);
             }
         }));
@@ -107,11 +107,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 把玩家主网络映射序列化到磁盘。
+     * Serialize the player primary network mapping to disk.
      * <p>
-     * 运行时成员网络组不会写入存档。
+     * Runtime member network sets are not saved.
      *
-     * @return 写入后的 NBT
+     * @return written NBT
      */
     private CompoundTag toTag()
     {
@@ -129,9 +129,9 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 清空运行时成员网络组。
+     * Clear runtime member network sets.
      * <p>
-     * 该操作不会清除已经持久化的主网络映射。
+     * This does not clear the persisted primary network mapping.
      */
     void clearRuntime()
     {
@@ -139,11 +139,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 通过扫描现有维度网络重建运行时成员网络组。
+     * Rebuild runtime member network sets by scanning existing dimensional networks.
      * <p>
-     * 重建完成后会校验持久化主网络：若主网络失效，则自动回退到序号最小的有效网络。
+     * After rebuilding, validate persisted primary networks and fall back to the valid network with the lowest ID if needed.
      *
-     * @param server 当前服务端
+     * @param server current server
      */
     void rebuildFromServer(MinecraftServer server)
     {
@@ -167,11 +167,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 向运行时成员网络组中加入一条玩家成员关系。
+     * Add a player membership to the runtime member network set.
      *
-     * @param playerId      玩家 UUID
-     * @param netId         网络 ID
-     * @param switchPrimary 为真时，加入后自动切换主网络
+     * @param playerId player UUID
+     * @param netId network ID
+     * @param switchPrimary true to switch the primary network after joining
      */
     void addMembership(UUID playerId, int netId, boolean switchPrimary)
     {
@@ -192,10 +192,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 恢复旧存档中玩家的主网络，已有记录时保留现有的。
+     * Restore a player's primary network from an old save, retaining an existing record if present.
      *
-     * @param playerId 玩家 UUID
-     * @param netId    网络 ID
+     * @param playerId player UUID
+     * @param netId network ID
      */
     void importPrimary(UUID playerId, int netId)
     {
@@ -206,12 +206,12 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 从运行时成员网络组中移除一条玩家成员关系。
+     * Remove a player membership from the runtime member network set.
      * <p>
-     * 如果移除的是当前主网络，会自动回退到序号最小的剩余网络。
+     * If the removed network is the primary network, fall back to the remaining network with the lowest ID.
      *
-     * @param playerId 玩家 UUID
-     * @param netId    网络 ID
+     * @param playerId player UUID
+     * @param netId network ID
      */
     void removeMembership(UUID playerId, int netId)
     {
@@ -238,11 +238,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 将玩家切换到空主网络状态。
+     * Clear the player's primary network.
      * <p>
-     * 该操作不会移除玩家仍然拥有的其他成员网络。
+     * This does not remove the player's other memberships.
      *
-     * @param playerId 玩家 UUID
+     * @param playerId player UUID
      */
     void clearPrimary(UUID playerId)
     {
@@ -264,11 +264,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 设置玩家主网络。
+     * Set the player's primary network.
      *
-     * @param playerId 玩家 UUID
-     * @param netId    目标主网络 ID；传入 {@link #NO_PRIMARY_NET} 表示清空主网络
-     * @return 主网络状态实际发生变化时返回 {@code true}
+     * @param playerId player UUID
+     * @param netId target primary network ID, or {@link #NO_PRIMARY_NET} to clear it
+     * @return {@code true} if the primary network state changed
      */
     boolean setPrimary(UUID playerId, int netId)
     {
@@ -306,10 +306,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 获取玩家主网络 ID。
+     * Get the player's primary network ID.
      *
-     * @param playerId 玩家 UUID
-     * @return 主网络 ID；若没有主网络则返回 {@link #NO_PRIMARY_NET}
+     * @param playerId player UUID
+     * @return primary network ID, or {@link #NO_PRIMARY_NET} if absent
      */
     int getPrimaryNetId(UUID playerId)
     {
@@ -317,10 +317,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 判断玩家是否仍然属于任意网络。
+     * Check whether the player still belongs to any network.
      *
-     * @param playerId 玩家 UUID
-     * @return 玩家拥有至少一条成员关系时返回 {@code true}
+     * @param playerId player UUID
+     * @return {@code true} if the player has at least one membership
      */
     boolean hasAnyMembership(UUID playerId)
     {
@@ -329,10 +329,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 获取玩家当前所属的全部网络 ID。
+     * Get all network IDs the player currently belongs to.
      *
-     * @param playerId 玩家 UUID
-     * @return 运行时维护的全部网络 ID 列表
+     * @param playerId player UUID
+     * @return all network IDs maintained at runtime
      */
     List<Integer> getAllNetIds(UUID playerId)
     {
@@ -341,9 +341,9 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 复制一份当前已持久化的主网络映射。
+     * Copy the currently persisted primary network mapping.
      *
-     * @return 玩家 UUID 到主网络 ID 的映射副本
+     * @return copy of the mapping from player UUID to primary network ID
      */
     Map<UUID, Integer> copyPrimaryNetIds()
     {
@@ -351,11 +351,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 校验并修正主网络映射。
+     * Validate and correct the primary network mapping.
      * <p>
-     * 当主网络缺失或已经不再属于玩家时，会自动回退到序号最小的有效网络。
+     * If the primary network is missing or the player no longer belongs to it, fall back to the valid network with the lowest ID.
      *
-     * @return 修正过程中有实际变更时返回 {@code true}
+     * @return {@code true} if any corrections changed state
      */
     boolean reconcilePrimaryMappings()
     {
@@ -395,10 +395,10 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 获取一组网络 ID 中最小的那个，作为主网络回退目标。
+     * Get the lowest network ID in a set as the primary network fallback.
      *
-     * @param memberships 候选网络 ID 集合
-     * @return 最小的网络 ID
+     * @param memberships candidate network ID set
+     * @return lowest network ID
      */
     private static int getSmallestNetId(LinkedHashSet<Integer> memberships)
     {
@@ -411,11 +411,11 @@ final class PlayerNetIndex extends SavedData
     }
 
     /**
-     * 服务端启动后重建运行时索引。
+     * Rebuild the runtime index after server startup.
      * <p>
-     * 注：服务器关闭时无需显式清空，因为我们只会在服务器启动后才使用内容。而每次启动都会自动重建。
+     * No explicit clearing is needed at shutdown: the contents are used only after startup and rebuilt on every start.
      *
-     * @param event 服务端启动事件
+     * @param event server started event
      */
     @SubscribeEvent
     private static void onServerStarted(ServerStartedEvent event)

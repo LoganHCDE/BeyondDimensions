@@ -6,36 +6,36 @@ import com.wintercogs.beyonddimensions.common.init.BDNetTasks;
 import java.util.Arrays;
 
 /**
- * 网络能量最近一段时间的记录：每刻记下存量，按 {@link #BAR_TICKS} 刻一格汇总，保留最近 {@link #BARS} 格。
- * 作为只在内存中的挂接数据 {@link BDNetDataTypes#ENERGY_HISTORY} 挂在网络上，由 {@link BDNetTasks} 的每刻任务推进
+ * Recent network energy history: record stored amount every tick, aggregate every {@link #BAR_TICKS} ticks per bar, and retain the latest {@link #BARS} bars.
+ * Attached to the network as in-memory data {@link BDNetDataTypes#ENERGY_HISTORY}, advanced by the per-tick task in {@link BDNetTasks}.
  */
 public final class EnergyHistory
 {
     /**
-     * 每格汇总的刻数
+     * Ticks aggregated per bar
      */
     public static final int BAR_TICKS = 10;
 
     /**
-     * 保留的格数
+     * Number of bars retained
      */
     public static final int BARS = 64;
 
-    // 最近速率按这么多刻平均
+    // Average recent rate over this many ticks.
     private static final int RECENT_TICKS = 20;
 
-    // 各格内存量变化的总和与各格结束时的存量，环形存放，head 是下一格的位置
+    // Sum of stored amount changes in each bar and amount at its end, stored in a ring; head is the next bar position.
     private final long[] flows = new long[BARS];
     private final long[] stored = new long[BARS];
     private int head;
     private int count;
     private long completed;
 
-    // 正在汇总的一格
+    // Bar currently being aggregated.
     private long barFlow;
     private int barTicks;
 
-    // 最近每刻的变化，按刻数环形存放
+    // Recent per-tick changes, stored in a ring by tick.
     private final long[] recent = new long[RECENT_TICKS];
     private int recentCount;
     private long ticks;
@@ -43,12 +43,12 @@ public final class EnergyHistory
     private long last;
     private boolean sampled;
 
-    // 上一次取出的快照，有新的一格后才重建
+    // Last retrieved snapshot, rebuilt only after a new bar completes.
     private Bars snapshot = Bars.EMPTY;
     private long snapshotCompleted;
 
     /**
-     * 汇总好的各格，从旧到新：{@code flows} 是每格内存量变化的总和，{@code stored} 是每格结束时的存量
+     * Completed bars, oldest first: {@code flows} contains the sum of changes per bar, {@code stored} the amount at the end of each bar
      */
     public record Bars(long[] flows, long[] stored)
     {
@@ -68,7 +68,7 @@ public final class EnergyHistory
     }
 
     /**
-     * 记下这一刻的存量，每刻调用一次
+     * Record the current stored amount; call once per tick
      */
     public void record(long now)
     {
@@ -90,7 +90,7 @@ public final class EnergyHistory
     }
 
     /**
-     * 最近一秒平均每刻的变化，正数为流入
+     * Average change per tick over the last second; positive means incoming
      */
     public double recentRate()
     {
@@ -103,7 +103,7 @@ public final class EnergyHistory
     }
 
     /**
-     * 已汇总完的各格
+     * Completed bars
      */
     public Bars bars()
     {
@@ -126,7 +126,7 @@ public final class EnergyHistory
     private static long saturatedAdd(long a, long b)
     {
         long sum = a + b;
-        // 同号相加却变了号就是溢出
+        // Adding values of the same sign and getting the opposite sign indicates overflow.
         if (((a ^ sum) & (b ^ sum)) < 0)
             return a < 0 ? Long.MIN_VALUE : Long.MAX_VALUE;
         return sum;

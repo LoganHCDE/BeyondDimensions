@@ -7,33 +7,33 @@ import net.minecraft.util.StringRepresentable;
 import java.util.function.Function;
 
 /**
- * 当前世界与 1.21.1 的关系。旧数据本身不一定带有版本，所有“这份数据是谁写的”的判断都依据它。
- * 由 NetRegistryIndex 判定并保存，在读取任何区块与玩家之前设置
+ * Relationship between the current world and 1.21.1. Old data may not have a version, so all decisions about who wrote it depend on this.
+ * NetRegistryIndex determines and saves it before any chunks or players are read.
  */
 public enum SaveOrigin implements StringRepresentable
 {
     /**
-     * 只由 26.x 写过
+     * Written only by 26.x
      */
     CURRENT("current"),
     /**
-     * 直接由 1.21.1 升级而来，旧网络已按原编号导入
+     * Upgraded directly from 1.21.1, with old networks imported under their original IDs
      */
     IMPORTED("imported"),
     /**
-     * 1.21.1 之后先用其他 26.x 打开过：旧网络没有导入，同一个编号可能先后属于两个网络
+     * Opened in another 26.x version after 1.21.1: old networks were not imported, and the same ID may have belonged to two networks
      */
     MIXED("mixed");
 
     public static final EnumCodec<SaveOrigin> CODEC = StringRepresentable.fromEnum(SaveOrigin::values);
 
     /**
-     * 物品绑定的网络编号，写成 {@code {id: 编号}}；其他版本写的是单独的数字，由此认出绑定的来历
+     * Network ID bound to an item, written as {@code {id: number}}; other versions write a standalone number, identifying the binding origin
      */
     public static final Codec<Integer> BOUND_NET_ID = Codec.either(Codec.INT.fieldOf("id").codec(), Codec.INT)
             .xmap(saved -> saved.map(Function.identity(), SaveOrigin::boundByOtherVersion), Either::left);
 
-    // 区块在工作线程上读取
+    // Chunks are read on worker threads
     private static volatile SaveOrigin world = CURRENT;
 
     private final String name;
@@ -53,7 +53,7 @@ public enum SaveOrigin implements StringRepresentable
         world = origin;
     }
 
-    // 混合的世界里旧编号可能指向别人的网络，需要玩家重新绑定
+    // In a mixed world, an old ID may point to someone else's network, so the player must bind it again
     private static int boundByOtherVersion(int netId)
     {
         return world == MIXED ? -1 : netId;

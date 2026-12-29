@@ -43,7 +43,7 @@ public class BDCreativeModeTabs
                         output.accept(BDItems.MACHINE_CONFIG_CARD);
 
                         for (BDFluids.FluidEntry e : BDFluids.ALL)
-                        { //注册所有桶
+                        { // Register all buckets.
                             output.accept(e.bucket().get());
                         }
 

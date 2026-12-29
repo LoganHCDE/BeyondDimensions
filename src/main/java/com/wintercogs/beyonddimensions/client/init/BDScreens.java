@@ -19,7 +19,7 @@ public class BDScreens
 
     public static void register(IEventBus modBus)
     {
-        // 三种存储菜单共用同一个界面
+        // All three storage menus share one screen
         SCREENS.registerScreen(BDMenus.Dimensions_Net_Menu, StorageScreen::new);
         SCREENS.register(BDMenus.Dimensions_Net_Terminal_Menu, () -> (MenuScreens.ScreenConstructor<DimensionsNetMenu, StorageScreen>) StorageScreen::new);
         SCREENS.registerScreen(BDMenus.Net_Interface_Menu, InterfaceScreen::new);

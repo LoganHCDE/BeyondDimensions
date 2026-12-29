@@ -33,17 +33,17 @@ public class BDFluids
     public static final FluidEntry XP_FLUID = registerFluid(
             "xp_fluid",
             10,
-            0xFFFFFFFF, // tint是乘法，传入白色，保持原有纹理
+            0xFFFFFFFF, // tint multiplies colors; pass white to preserve the original texture.
             XpFluid::new
     );
 
     static
     {
-        // 26.4 之前流动状态是单独注册的流体，旧存档里的它读成现在的经验流体
+        // Before 26.4 the flowing state was a separately registered fluid; read it as the current Liquid XP in old saves.
         FLUIDS.addAlias(id("flowing_xp_fluid"), id("xp_fluid"));
     }
 
-    // 可传入具体的流体类构造器
+    // A specific fluid class constructor can be supplied.
     public static FluidEntry registerFluid(
             String name,
             int lightLevel,
@@ -51,22 +51,22 @@ public class BDFluids
             BiFunction<Fluid.Properties, Supplier<LiquidBlock>, ? extends BaseFlowingFluid> constructor
     )
     {
-        // 1) 方块与流体互相引用，方块在流体之后才能取到，流体里只存它的提供者
+        // 1) Blocks and fluids reference each other. The block is available only after the fluid, so the fluid stores only its provider.
         AtomicReference<Supplier<LiquidBlock>> blockRef = new AtomicReference<>();
 
-        // 2) 流体
+        // 2) Fluid
         DeferredHolder<Fluid, BaseFlowingFluid> source = FLUIDS.register(name, () -> constructor.apply(
                 Fluid.Properties.of()
                         .descriptionId("fluid_type." + BDConstants.MODID + "." + name)
                         .bucketItem(ResourceKey.create(Registries.ITEM, id(name + "_bucket")))
                         .lightEmission(lightLevel)
-                        // 26.4 的默认值会免除全部摔落伤害、不减速飞行生物、不允许寻路，这里按 1.21.1 的流体设置
+                        // The 26.4 defaults negate all fall damage, do not slow flying mobs, and disallow pathfinding; use 1.21.1 fluid settings here.
                         .fallDistanceMultiplier(0.5F)
                         .drag(0.8F)
                         .pathfindable(),
                 () -> blockRef.get().get()));
 
-        // 3) 方块 + 桶
+        // 3) Block + bucket
         DeferredHolder<Block, LiquidBlock> block =
                 BDBlocks.BLOCKS.register(name, id ->
                         new LiquidBlock(source.get(),

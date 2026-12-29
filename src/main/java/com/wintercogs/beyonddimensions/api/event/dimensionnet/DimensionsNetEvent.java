@@ -8,7 +8,7 @@ import net.neoforged.bus.api.Event;
 import java.util.*;
 
 /**
- * 维度网络相关事件
+ * Dimensional network events
  */
 public abstract class DimensionsNetEvent extends Event
 {
@@ -25,9 +25,9 @@ public abstract class DimensionsNetEvent extends Event
     }
 
     /**
-     * 创建维度网络的事件，当此事件发送时，维度网络已被创建并初始化完成
+     * Dimensional network creation event, sent after the network is created and initialized
      * <p>
-     * 用途：你可在此时放入一些初始物资，调整网络初始容量...
+     * For example, add initial resources or adjust initial network capacity here...
      */
     public static class Created extends DimensionsNetEvent
     {
@@ -38,44 +38,44 @@ public abstract class DimensionsNetEvent extends Event
     }
 
     /**
-     * 维度网络销毁时的事件，当此事件发送时，维度网络已被销毁
+     * Dimensional network destruction event, sent after the network is destroyed
      * <p>
-     * 用途：你可以在此时为玩家补偿一些物资...
+     * For example, compensate players with resources here...
      */
     public static class Destroyed extends Event
     {
         /**
-         * 被摧毁网络的原始id，后续无法再通过此id获取此网络
+         * Original id of the destroyed network, which cannot subsequently be obtained by this id
          */
         private final int destroyedId;
 
         /**
-         * 被摧毁网络的自定义名，如果未自定义则为空字符串，不会为null
+         * Custom name of the destroyed network, empty if unnamed and never null
          */
         private final String netName;
 
         /**
-         * 被摧毁网络的存储内容
+         * Storage contents of the destroyed network
          */
         private final List<KeyAmount> destroyedStorage;
 
         /**
-         * 被摧毁网络的所有者
+         * Owner of the destroyed network
          */
         private final UUID owner;
 
         /**
-         * 被摧毁网络的管理员，包含所有者
+         * Administrators of the destroyed network, including the owner
          */
         private final Set<UUID> managers;
 
         /**
-         * 被摧毁网络的成员，包含管理者和所有者
+         * Members of the destroyed network, including administrators and the owner
          */
         private final Set<UUID> members;
 
         /**
-         * 被摧毁网络的挂接数据
+         * Attached data of the destroyed network
          */
         private final Map<NetDataType<?>, Object> data;
 
@@ -97,7 +97,7 @@ public abstract class DimensionsNetEvent extends Event
         }
 
         /**
-         * 被摧毁网络上这种挂接数据的值，例如用来退还其中的物品
+         * Value of this attached data type on the destroyed network, for example to return items in it
          */
         @SuppressWarnings("unchecked")
         public <T> Optional<T> getData(NetDataType<T> type)
@@ -137,9 +137,9 @@ public abstract class DimensionsNetEvent extends Event
     }
 
     /**
-     * 表述网络所有权变更的事件
+     * Event describing a change of network ownership
      * <p>
-     * 仅表述同一个网络内的变更，网络合并的本质是销毁，应检查{@link Destroyed}事件
+     * Only describes changes within one network. A network merge destroys a network; check the {@link Destroyed} event
      */
     public static class OwnerChanged extends DimensionsNetEvent
     {
@@ -165,11 +165,11 @@ public abstract class DimensionsNetEvent extends Event
     }
 
     /**
-     * 用于表述非所有权变更的状态
+     * States describing changes other than ownership
      */
     public enum MemberChangeState
     {
-        // 加入、退出、被踢出
+        // Join, leave, kick
         JOINED_AS_MEMBER,
         JOINED_AS_MANAGER,
         LEFT_AS_MEMBER,
@@ -177,13 +177,13 @@ public abstract class DimensionsNetEvent extends Event
         KICKED_AS_MEMBER,
         KICKED_AS_MANAGER,
 
-        // 权限变更
+        // Permission change
         PROMOTED_TO_MANAGER,
         DEMOTED_TO_MEMBER,
     }
 
     /**
-     * 表述非所有权变更的事件
+     * Event describing a change other than ownership
      */
     public static class MemberChanged extends DimensionsNetEvent
     {

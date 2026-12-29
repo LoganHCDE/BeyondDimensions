@@ -9,13 +9,13 @@ import java.util.Objects;
 
 public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T>
 {
-    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // 自定义堆叠大小
+    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // Custom stack size
 
     public abstract Identifier getTypeID();
 
     protected T stack;
 
-    protected int hashCodeCache = 0; // 哈希码缓存
+    protected int hashCodeCache = 0; // Cached hash code
 
     @Override
     public Identifier getTypeId()
@@ -50,7 +50,7 @@ public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T
     }
 
     /**
-     * 不可能为空键
+     * Cannot be an empty key
      */
     @Override
     public boolean isEmpty()
@@ -73,7 +73,7 @@ public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T
     @Override
     public long getVanillaMaxStackSize()
     {
-        return Long.MAX_VALUE; //决定了其在接口方块中的一次性最大容量
+        return Long.MAX_VALUE; // Determines the maximum amount per operation in the interface block
     }
 
     @Override
@@ -89,7 +89,7 @@ public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T
     }
 
     /**
-     * 同一类型的数值资源互相模糊匹配
+     * Numeric resources of the same type fuzzy-match each other
      */
     @Override
     public Object fuzzyGroup()
@@ -100,7 +100,7 @@ public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T
     @Override
     public boolean isSameTypeSameComponents(IStackKey<?> other)
     {
-        // LongType Key 无组件，语义与 isSame 相同
+        // LongType Key has no components, so semantics match isSame
         return isSame(other);
     }
 
@@ -115,7 +115,7 @@ public abstract class LongStackKey<T extends LongType<T>> implements IStackKey<T
     @Override
     public int hashCode()
     {
-        // 基于物品类型和组件生成哈希码
+        // Generate hash code from item type and components
         if (hashCodeCache == 0)
         {
             hashCodeCache = 31 + Objects.hashCode(getTypeId());

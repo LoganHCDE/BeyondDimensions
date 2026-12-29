@@ -13,15 +13,15 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 方块的正面能朝哪些方向，以及朝向存在哪些方块状态属性里。放置时正面朝向玩家；正面能朝上朝下的方块
- * 被俯视或仰视放下时正面朝上或朝下，顶面按 {@link #topFor} 定。
+ * The allowed front directions and block state properties that store orientation. On placement the front faces the player.
+ * Blocks that can face up or down face up or down when placed from above or below; {@link #topFor} sets the top.
  * <ul>
- * <li>HORIZONTAL：正面只朝水平四个方向，顶面朝上，共 4 种；存在 facing（水平）里。</li>
- * <li>UPRIGHT：正面六个方向，方块不会侧倒：正面水平时顶面朝上，正面朝上或朝下时顶面朝四个水平方向之一，共 12 种；
- * 存在 facing 与 top 里。</li>
- * <li>FREE：正面六个方向，每个方向再绕正面转四种，共 24 种；存在 facing 与 spin 里。</li>
+ * <li>HORIZONTAL: four horizontal fronts with top up, 4 orientations stored in facing (horizontal).</li>
+ * <li>UPRIGHT: six fronts without tilting sideways. Horizontal fronts have top up; vertical fronts have one of four horizontal tops, 12 orientations
+ * stored in facing and top.</li>
+ * <li>FREE: six fronts with four rotations around each front, 24 orientations stored in facing and spin.</li>
  * </ul>
- * 能绕正面转的朝向用扳手转，见 {@link #turned}
+ * Orientations that rotate around the front can be turned with a wrench; see {@link #turned}
  */
 public enum FacingRule
 {
@@ -30,12 +30,12 @@ public enum FacingRule
     FREE;
 
     /**
-     * UPRIGHT 的方块正面朝上或朝下时顶面的朝向；正面水平时不起作用
+     * Top direction for an UPRIGHT block facing up or down; unused when the front is horizontal
      */
     public static final EnumProperty<Direction> TOP = EnumProperty.create("top", Direction.class, Direction.Plane.HORIZONTAL);
 
     /**
-     * FREE 的方块从正面看绕正面顺时针转了几个 90°：正面水平时从顶面朝上算起，正面朝上或朝下时从顶面朝北算起
+     * Number of clockwise 90 degree turns around the front of a FREE block, viewed from the front; starts with top up for horizontal fronts and north for vertical fronts
      */
     public static final IntegerProperty SPIN = IntegerProperty.create("spin", 0, 3);
 
@@ -50,7 +50,7 @@ public enum FacingRule
     }
 
     /**
-     * 正面朝北；UPRIGHT 的方块正面朝上或朝下时顶面缺省朝南
+     * Front faces north; an UPRIGHT block facing up or down defaults to a south-facing top
      */
     public BlockState defaultState(BlockState state)
     {
@@ -71,8 +71,8 @@ public enum FacingRule
     }
 
     /**
-     * 朝 face 的一面在玩家看来是正的时候，它的顶边朝哪个方向：朝上的面顶边背离玩家，朝下的面顶边朝向玩家；
-     * 水平的面顶边朝上
+     * Direction of the top edge when the face is upright to the player: the top edge of an upward face points away from the player,
+     * the top edge of a downward face points toward the player, and the top edge of a horizontal face points up
      */
     public static Direction topFor(Direction face, BlockPlaceContext context)
     {
@@ -85,7 +85,7 @@ public enum FacingRule
     }
 
     /**
-     * 从正面看绕正面顺时针转 90° 后的状态；这种朝向转不了时为 null：HORIZONTAL 都转不了，UPRIGHT 只有正面朝上或朝下时能转
+     * State after a clockwise 90 degree turn around the front, viewed from the front, or null if it cannot turn: HORIZONTAL never turns, UPRIGHT only when vertical
      */
     public @Nullable BlockState turned(BlockState state)
     {
@@ -110,7 +110,7 @@ public enum FacingRule
     }
 
     /**
-     * 把朝向写进方块状态；HORIZONTAL 只取正面，UPRIGHT 只在正面朝上或朝下时取顶面
+     * Write orientation to the block state; HORIZONTAL uses only the front, UPRIGHT uses the top only when the front is vertical
      */
     private BlockState with(BlockState state, Orientation orientation)
     {
@@ -128,7 +128,7 @@ public enum FacingRule
     }
 
     /**
-     * 方块此刻的朝向；没有朝向的方块按正面朝北、顶面朝上算
+     * Current block orientation; blocks without orientation are treated as front north and top up
      */
     public static Orientation orientation(BlockState state)
     {

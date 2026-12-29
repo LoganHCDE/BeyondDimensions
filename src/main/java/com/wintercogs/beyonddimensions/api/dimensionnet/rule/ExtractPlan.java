@@ -3,14 +3,14 @@ package com.wintercogs.beyonddimensions.api.dimensionnet.rule;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 
 /**
- * 提取规则的计划。交出的永远是网络里现成的请求资源，规则只决定给不给、最多给多少、每个额外扣什么；
- * 额外扣除的资源会再经过提取规则。
+ * Extraction rule plan. The requested resource always comes from existing network stock. Rules decide whether to give it, the maximum amount, and additional costs per unit;
+ * additional resources deducted pass through extraction rules again.
  * <p>
- * 提取不分份：模拟给出 n 个时，同样状态下不超过 n 个的实际提取总能足量交出
+ * Extraction is not divided into portions: if simulation gives n units, an actual extraction of at most n succeeds in the same state
  * <pre>{@code
- * ExtractPlan.reject()                          // 不给
- * ExtractPlan.allow().limit(request.stored(request.key()) - 1000) // 保留 1000 个
- * ExtractPlan.allow().take(energy, 10)          // 每取出一个扣 10 能量，不够就不给
+ * ExtractPlan.reject()                          // Give nothing
+ * ExtractPlan.allow().limit(request.stored(request.key()) - 1000) // Keep 1000
+ * ExtractPlan.allow().take(energy, 10)          // Deduct 10 energy per unit extracted; give nothing if insufficient
  * }</pre>
  */
 public final class ExtractPlan extends StoragePlan
@@ -21,7 +21,7 @@ public final class ExtractPlan extends StoragePlan
     }
 
     /**
-     * 不给
+     * Give nothing
      */
     public static ExtractPlan reject()
     {
@@ -29,7 +29,7 @@ public final class ExtractPlan extends StoragePlan
     }
 
     /**
-     * 照常交出
+     * Give normally
      */
     public static ExtractPlan allow()
     {
@@ -37,7 +37,7 @@ public final class ExtractPlan extends StoragePlan
     }
 
     /**
-     * 每交出一个额外扣除 amount 个 key
+     * Deduct an additional amount of key for each unit given
      */
     public ExtractPlan take(IStackKey<?> key, long amount)
     {
@@ -46,7 +46,7 @@ public final class ExtractPlan extends StoragePlan
     }
 
     /**
-     * 最多交出 max 个，负数按 0 处理
+     * Give at most max units, treating negative values as 0
      */
     public ExtractPlan limit(long max)
     {
@@ -55,7 +55,7 @@ public final class ExtractPlan extends StoragePlan
     }
 
     /**
-     * 提交后执行，参数为实际交出的数量
+     * Run after commit with the actual amount given
      */
     public ExtractPlan onCommit(StorageEffect effect)
     {

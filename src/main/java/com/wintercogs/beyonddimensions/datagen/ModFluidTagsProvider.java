@@ -31,10 +31,10 @@ public class ModFluidTagsProvider extends FluidTagsProvider
     @Override
     protected void addTags(@NotNull HolderLookup.Provider provider)
     {
-        // 26.4 起源体与流动体是同一种流体，放进 c:experience 即可
+        // Since 26.4, source and flowing fluids are the same fluid, so add it to c:experience
         tag(Tags.Fluids.EXPERIENCE)
                 .add(BDFluids.XP_FLUID.source().key());
-        // 玩家能在其中游泳，生物能浮起
+        // Players can swim in it and mobs can float
         tag(FluidTags.SWIMMABLE)
                 .add(BDFluids.XP_FLUID.source().key());
         tag(FluidTags.ENTITY_FLOATABLE)

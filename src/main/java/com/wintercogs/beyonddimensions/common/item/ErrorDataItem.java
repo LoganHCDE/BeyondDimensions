@@ -13,8 +13,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Consumer;
 
 /**
- * 错误数据：存档里解析不了的资源，原样封装在 {@link com.wintercogs.beyonddimensions.common.init.BDDataComponents#ERROR_DATA} 里，
- * 见 {@link ErrorData}
+ * Error Data: resources that cannot be parsed from a save are wrapped unchanged in {@link com.wintercogs.beyonddimensions.common.init.BDDataComponents#ERROR_DATA};
+ * see {@link ErrorData}
  */
 public class ErrorDataItem extends Item
 {

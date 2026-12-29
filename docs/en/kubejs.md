@@ -1,6 +1,6 @@
 # KubeJS
 
-[简体中文](../zh-CN/kubejs.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 With [KubeJS](https://kubejs.com), scripts can limit how much a network holds, add starting contents, make upgrade items
 and customize [storage rules](storage-rules.md). These scripts usually go in `kubejs/server_scripts`.

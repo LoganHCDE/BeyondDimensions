@@ -11,7 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 
 /**
- * 流体的贴图与颜色，只在客户端加载
+ * Fluid texture and color, loaded only on the client
  */
 @EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public final class BDFluidModels

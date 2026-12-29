@@ -36,9 +36,9 @@ import java.util.function.UnaryOperator;
 
 
 /**
- * 此类即模组概念中的“维度网络”，并实际负责存储和持久化数据
+ * This class represents the dimensional network and stores and persists its data
  * <p>
- * 使用{@link DimensionsNet#createNewNetForPlayer(Player, long, int)}来创建一个持久化保存的维度网络
+ * Use {@link DimensionsNet#createNewNetForPlayer(Player, long, int)} to create a persisted dimensional network
  * <p>
  */
 public class DimensionsNet extends SavedData
@@ -62,73 +62,73 @@ public class DimensionsNet extends SavedData
     private static final Codec<DimensionsNet> CODEC = CompoundTag.CODEC.comapFlatMap(DimensionsNet::parse, DimensionsNet::toTag);
 
     /**
-     * 作为网络的唯一标识符，id从0开始，小于0的id均可以认为是无效网络
+     * Unique network identifier; ids start at 0 and negative ids indicate an invalid network
      * <p>
-     * 被删除的网络均使用-99作为特殊标记
+     * Deleted networks use -99 as a special marker
      */
     private int id;
 
     /**
-     * 玩家自定义网络名。空字符串表示未命名，展示时回退到本地化默认名。
+     * Player-defined network name. An empty string falls back to the localized default name for display.
      */
     private String customName = "";
 
     /**
-     * deleted为真则表示网络被删除，被删除的网络仍可被{@link SavedData}的方法获得，但不应该被使用
+     * deleted indicates a deleted network. It can still be obtained through {@link SavedData} methods but should not be used
      * <p>
-     * 此数据会随着SavedData持久化保存
+     * This data persists with SavedData
      */
     public boolean deleted = false;
 
     /**
-     * 网络所有者
+     * Network owner
      */
     private UUID owner;
 
     /**
-     * 网络管理员，包含所有者
+     * Network administrators, including the owner
      */
     private final Set<UUID> managers = new HashSet<>();
 
     /**
-     * 网络成员，包含所有的管理员
+     * Network members, including all administrators
      */
     private final Set<UUID> players = new HashSet<>();
 
     /**
-     * 通用存储空间，存储任何实现了{@link IStackKey}的资源类型
+     * General storage for any resource type implementing {@link IStackKey}
      */
     private final @NotNull UnifiedStorage unifiedStorage;
 
     /**
-     * 挂接的数据，见 {@link NetDataType}
+     * Attached data; see {@link NetDataType}
      */
     private final Map<NetDataType<?>, Object> attachments = new LinkedHashMap<>();
 
     /**
-     * 类型未注册（例如附属未安装）的挂接数据，原样保留并写回存档
+     * Attached data with unregistered types (for example, missing addons), retained and written back unchanged
      */
     private final Map<String, Tag> unknownAttachments = new LinkedHashMap<>();
 
     /**
-     * 类型已注册但解析失败的挂接数据，原样隔离保存，不会被自动采用或覆盖
+     * Attached data with registered types that failed to parse, preserved separately without automatic adoption or overwrite
      */
     private final Map<String, Tag> quarantinedAttachments = new LinkedHashMap<>();
 
     /**
-     * 每种挂接数据上一次成功写出的内容，编码失败时沿用，不写成空值
+     * Last successfully encoded content of each attached data type, reused on encoding failure instead of writing an empty value
      */
     private final Map<NetDataType<?>, Tag> lastWrittenAttachments = new HashMap<>();
 
     /**
-     * 当前服务器载入的网络，由 {@link #tickLoaded} 每刻运行任务，服务器停止时清空
+     * Networks loaded by the current server, ticked by {@link #tickLoaded} and cleared when the server stops
      */
     private static final Set<DimensionsNet> LOADED = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
-     * 构造函数
+     * Constructor
      *
-     * @param temporary 为真则说明是临时网络，通常用于客户端菜单的同步，作为资源容器使用；临时网络不运行每刻任务
+     * @param temporary true for a temporary network, usually a resource container for client menu synchronization; it does not run tick tasks
      */
     public DimensionsNet(boolean temporary)
     {
@@ -138,11 +138,11 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 每刻为所有已载入的网络运行 {@link NetTickTasks} 注册的任务，由 BD 注册到事件总线
+     * Run tasks registered with {@link NetTickTasks} each tick for all loaded networks, registered on the event bus by BD
      */
     public static void tickLoaded(ServerTickEvent.Pre event)
     {
-        // 任务可能载入别的网络，因此遍历副本；新载入的网络从下一刻开始运行
+        // Tasks may load other networks, so iterate over a copy; newly loaded networks start on the next tick
         for (DimensionsNet net : List.copyOf(LOADED))
         {
             if (!net.deleted)
@@ -151,17 +151,17 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 服务器停止时忘掉它的网络，由 BD 注册到事件总线
+     * Forget the server's networks when it stops, registered on the event bus by BD
      */
     public static void forgetLoaded(ServerStoppedEvent event)
     {
         LOADED.clear();
     }
 
-    // 基本函数
+    // Basic functions
 
     /**
-     * 用于构造SavedData的工厂方法，一般来说，你不需要调用这个方法
+     * Factory method for constructing SavedData; generally you do not need to call this
      */
     public static DimensionsNet create()
     {
@@ -185,12 +185,12 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 用于创建一个维度网络，仅在服务端调用
+     * Create a dimensional network; call only on the server
      *
-     * @param player                传入的玩家会作为网络所有者
-     * @param defaultSlotCapability 新网络单个槽位可存储的容量
-     * @param defaultSlotMaxSize    新网络所拥有的槽位数量
-     * @return 返回新创建的维度网络，但如果传入的player加入了一个网络，只会返回其当前所在的网络
+     * @param player the player becomes the network owner
+     * @param defaultSlotCapability capacity of each slot in the new network
+     * @param defaultSlotMaxSize number of slots in the new network
+     * @return the new dimensional network, or the player's current network if they have joined one
      */
     public static @Nullable DimensionsNet createNewNetForPlayer(Player player, long defaultSlotCapability, int defaultSlotMaxSize)
     {
@@ -217,13 +217,13 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 构建最新的，可用的网络名称，仅在服务端调用。
+     * Construct the next available network name; call only on the server.
      * <p>
-     * 该方法会通过网络注册表分配一个全新的、单调递增的网络 ID，并基于它构建数据名。
-     * 该操作不会自动把网络登记为有效网络。
+     * Allocate a new, monotonically increasing network ID through the registry and build a data name from it.
+     * This does not register the network as valid.
      *
-     * @param dataProvider 用于获取SavedData
-     * @return 最新可用的网络名称，内容为字符串："bd_net_<数字id>"
+     * @param dataProvider used to obtain SavedData
+     * @return the next available network name as a string: "bd_net_<numeric id>"
      */
     public static String buildNewNetName(@NotNull MinecraftServer dataProvider)
     {
@@ -231,10 +231,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 根据网络 ID 构建其固定的数据存档名。
+     * Build the fixed save data name for a network ID.
      *
-     * @param netId 网络 ID
-     * @return 对应的 SavedData 名称
+     * @param netId network ID
+     * @return corresponding SavedData name
      */
     public static String buildNetDataName(int netId)
     {
@@ -242,10 +242,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 尝试从数字id获取一个维度网络，仅在服务端调用
+     * Try to get a dimensional network by numeric id; call only on the server
      *
-     * @param id 数字id
-     * @return 返回找到的网络，如果数字id对应的网络不存在或者不合法(例如被删除)，则直接返回null
+     * @param id numeric id
+     * @return the network, or null if it does not exist or is invalid (for example, deleted)
      */
     public static @Nullable DimensionsNet getNetFromId(int id)
     {
@@ -267,10 +267,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 尝试从玩家获取维度网络，仅在服务端调用
+     * Try to get a dimensional network from a player; call only on the server
      *
-     * @param player 玩家
-     * @return 返回玩家所在的维度网络，如果不存在，则返回null
+     * @param player player
+     * @return the player's dimensional network, or null if none exists
      */
     @Deprecated(forRemoval = true)
     public static @Nullable DimensionsNet getNetFromPlayer(Player player)
@@ -279,13 +279,13 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 尝试从玩家获取主维度网络，仅在服务端调用。
+     * Try to get the player's primary dimensional network; call only on the server.
      * <p>
-     * 只看主网络：玩家即使仍然属于其他网络，只要主网络被显式清空，
-     * 这里依然会返回 {@code null}。
+     * Only the primary network is checked. If it was explicitly cleared,
+     * this returns {@code null} even if the player still belongs to other networks.
      *
-     * @param player 玩家
-     * @return 玩家当前的主网络；如果没有主网络，则返回 {@code null}
+     * @param player player
+     * @return the player's current primary network, or {@code null} if there is none
      */
     public static @Nullable DimensionsNet getPrimaryNetFromPlayer(Player player)
     {
@@ -303,13 +303,13 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取玩家所属的全部有效网络，仅在服务端调用。
+     * Get all valid networks the player belongs to; call only on the server.
      * <p>
-     * 该接口返回运行时维护的全部成员网络，并会自动过滤已删除或无效的网络。
-     * 返回结果不受主网络是否为空影响。
+     * Returns all member networks maintained at runtime, filtering deleted or invalid networks.
+     * The result does not depend on whether the primary network is empty.
      *
-     * @param player 玩家
-     * @return 玩家所属的全部有效网络；如果没有任何成员网络，则返回空列表
+     * @param player player
+     * @return all valid networks the player belongs to, or an empty list if there are none
      */
     public static @NotNull List<DimensionsNet> getAllNetFromPlayer(Player player)
     {
@@ -339,12 +339,12 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 判断玩家是否属于任意维度网络，仅在服务端调用。
+     * Check whether the player belongs to any dimensional network; call only on the server.
      * <p>
-     * 该方法检查的是全部成员关系，而不是主网络状态。
+     * Checks all memberships, not the primary network state.
      *
-     * @param player 玩家
-     * @return 玩家只要仍属于任意网络，就返回 {@code true}
+     * @param player player
+     * @return {@code true} if the player still belongs to any network
      */
     public static boolean hasAnyNet(Player player)
     {
@@ -353,10 +353,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 判断玩家当前是否拥有主网络，仅在服务端调用。
+     * Check whether the player currently has a primary network; call only on the server.
      *
-     * @param player 玩家
-     * @return 玩家存在主网络时返回 {@code true}
+     * @param player player
+     * @return {@code true} if the player has a primary network
      */
     public static boolean hasPrimaryNet(Player player)
     {
@@ -364,14 +364,14 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 设置玩家的主网络，仅在服务端调用。
+     * Set the player's primary network; call only on the server.
      * <p>
-     * 传入 {@code null} 时会把玩家切换到空主网络状态，但不会移除其已有的成员网络。
-     * 传入非空网络时，要求玩家已经属于该网络。
+     * Passing {@code null} clears the primary network without removing existing memberships.
+     * If a non-null network is passed, the player must already belong to it.
      *
-     * @param player 玩家
-     * @param net    目标主网络；传入 {@code null} 表示清空主网络
-     * @return 主网络状态实际发生变化时返回 {@code true}
+     * @param player player
+     * @param net target primary network, or {@code null} to clear it
+     * @return {@code true} if the primary network state changed
      */
     public static boolean setPrimaryNetForPlayer(Player player, @Nullable DimensionsNet net)
     {
@@ -388,12 +388,12 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 清空玩家的主网络，仅在服务端调用。
+     * Clear the player's primary network; call only on the server.
      * <p>
-     * 该操作不会移除玩家已有的成员关系，因此玩家仍然可能通过
-     * {@link #getAllNetFromPlayer(Player)} 查到其他网络。
+     * This does not remove existing memberships, so the player may still find other networks
+     * through {@link #getAllNetFromPlayer(Player)}.
      *
-     * @param player 玩家
+     * @param player player
      */
     public static void clearPrimaryNetForPlayer(Player player)
     {
@@ -406,7 +406,7 @@ public class DimensionsNet extends SavedData
         PlayerNetIndex.get(server).clearPrimary(player.getUUID());
     }
 
-    // 把从旧存档转换来的内容作为网络放进世界存档；网络未被删除时返回 true
+    // Put converted old save data into the world save as a network; return true if the network is not deleted
     static boolean restore(MinecraftServer server, int id, CompoundTag tag)
     {
         DimensionsNet net = fromTag(tag);
@@ -414,7 +414,7 @@ public class DimensionsNet extends SavedData
         return !net.deleted;
     }
 
-    // tag 是否为 {@link #toTag} 写下的这个网络；已删除的网络不保留编号
+    // Whether tag is this network as written by {@link #toTag}; deleted networks do not retain their number
     static boolean isSaveOf(int id, CompoundTag tag)
     {
         return (tag.getBooleanOr(SAVE_KEY_DELETED, false) || tag.getIntOr(SAVE_KEY_ID, DELETED_ID) == id)
@@ -426,7 +426,7 @@ public class DimensionsNet extends SavedData
         return tag.getCompoundOrEmpty(SAVE_KEY_UNIFIED_STORAGE).getList("stacks").isPresent();
     }
 
-    // 存储的结构坏掉时不读取这个网络：当成空的读出来，下次保存就会把文件覆盖
+    // Do not read a network with a broken storage structure: read it as empty and overwrite the file on the next save
     private static DataResult<DimensionsNet> parse(CompoundTag tag)
     {
         if (tag.contains(SAVE_KEY_UNIFIED_STORAGE) && !hasStorage(tag))
@@ -449,12 +449,12 @@ public class DimensionsNet extends SavedData
             }
             catch (IllegalArgumentException e)
             {
-                // 所有者坏掉时照常读出网络里的资源
+                // Still read network resources if the owner is corrupt
                 LOGGER.warn("Dimensional network #{}: skipped an unparsable owner UUID: {}", net.id, owner);
             }
         }
 
-        // 解析不了的资源封装成错误数据，汇总成一条带网络 id 的日志
+        // Wrap unparseable resources as error data and combine them into one log entry with the network id
         try (ErrorData.Report ignored = ErrorData.report("dimensional network #" + net.id))
         {
             net.unifiedStorage.deserializeNBT(currentRegistryAccess(), tag.getCompoundOrEmpty(SAVE_KEY_UNIFIED_STORAGE));
@@ -514,7 +514,7 @@ public class DimensionsNet extends SavedData
         return tag;
     }
 
-    // 成员 UUID 逐个解析：坏掉的一条只跳过它本身
+    // Parse member UUIDs individually, skipping only the corrupt entry
     private static void readMembers(CompoundTag tag, String key, Set<UUID> into, int netId)
     {
         for (Tag entry : tag.getListOrEmpty(key))
@@ -531,10 +531,10 @@ public class DimensionsNet extends SavedData
         }
     }
 
-    // ---- 挂接数据 ----
+    // ---- Attached data ----
 
     /**
-     * 这种挂接数据的值；网络还没有时以默认值建立
+     * Value of this attached data type; create it with the default value if the network has none
      */
     @SuppressWarnings("unchecked")
     public <T> T getOrCreateData(NetDataType<T> type)
@@ -549,7 +549,7 @@ public class DimensionsNet extends SavedData
         return (T) value;
     }
 
-    // 只在内存中的数据改动后不必保存网络
+    // Changes to memory-only data do not require saving the network
     private void markChanged(NetDataType<?> type)
     {
         if (type.isPersistent())
@@ -557,7 +557,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 这种挂接数据的值，网络没有时为空，不会新建
+     * Value of this attached data type, or empty if absent; does not create it
      */
     @SuppressWarnings("unchecked")
     public <T> Optional<T> getExistingData(NetDataType<T> type)
@@ -571,9 +571,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 替换这种挂接数据的值并标记保存
+     * Replace this attached data value and mark for saving
      *
-     * @return 原来的值，没有时为 null
+     * @return previous value, or null if absent
      */
     @SuppressWarnings("unchecked")
     public <T> @Nullable T setData(NetDataType<T> type, T value)
@@ -584,9 +584,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 用 update 的结果替换这种挂接数据的值（没有时先取默认值）并标记保存
+     * Replace this attached data value with the result of update (using the default if absent) and mark for saving
      *
-     * @return 新的值
+     * @return new value
      */
     public <T> T updateData(NetDataType<T> type, UnaryOperator<T> update)
     {
@@ -597,9 +597,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 移除这种挂接数据
+     * Remove this attached data
      *
-     * @return 移除的值，没有时为空
+     * @return removed value, or empty if absent
      */
     @SuppressWarnings("unchecked")
     public <T> Optional<T> removeData(NetDataType<T> type)
@@ -667,7 +667,7 @@ public class DimensionsNet extends SavedData
 
     private void readAttachments(CompoundTag tag, HolderLookup.Provider registryAccess)
     {
-        // 先读出已在隔离中的数据，新解析失败的另起键名，不会覆盖它们
+        // Read data already in quarantine first; newly failed data gets a different key and does not overwrite it
         CompoundTag quarantine = tag.getCompoundOrEmpty(QUARANTINE_TAG);
         for (String key : quarantine.keySet())
             quarantinedAttachments.put(key, quarantine.get(key));
@@ -686,7 +686,7 @@ public class DimensionsNet extends SavedData
                 unknownAttachments.put(key, raw);
                 continue;
             }
-            // 这种数据现在只在内存中，存档里留下的旧内容不再读取
+            // This data is now memory-only, so old saved content is no longer read
             if (!type.isPersistent())
                 continue;
             String failure = decodeAttachment(type, raw, ops);
@@ -700,7 +700,7 @@ public class DimensionsNet extends SavedData
             LOGGER.warn("Dimensional network #{}: {} attached data entries have unregistered types (is their mod missing?), kept as is: {}", id, unknownAttachments.size(), unknownAttachments.keySet());
     }
 
-    // 解析成功时放入挂接数据并返回 null，失败时返回原因
+    // On successful parsing, add the attached data and return null; otherwise return the reason
     private <T> @Nullable String decodeAttachment(NetDataType<T> type, Tag raw, RegistryOps<Tag> ops)
     {
         try
@@ -720,7 +720,7 @@ public class DimensionsNet extends SavedData
         }
     }
 
-    // 合并网络时并入对方的挂接数据，两边都有时按类型声明的方式合并
+    // Merge the other network's attached data, using the type's declared merge method when both have it
     private void absorbAttachments(DimensionsNet other)
     {
         for (Map.Entry<NetDataType<?>, Object> entry : other.attachments.entrySet())
@@ -732,7 +732,7 @@ public class DimensionsNet extends SavedData
         other.quarantinedAttachments.forEach(this::quarantine);
     }
 
-    // 放入隔离区；键名已被占用时加序号，不覆盖已有的数据
+    // Add to quarantine, appending a number if the key is occupied without overwriting existing data
     private void quarantine(String key, Tag raw)
     {
         String free = key;
@@ -749,10 +749,10 @@ public class DimensionsNet extends SavedData
     }
 
 
-    // 功能函数
+    // Functions
 
     /**
-     * 获取网络id
+     * Get the network id
      */
     public int getId()
     {
@@ -760,7 +760,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取用于展示的网络名。自定义名为空时，返回本地化默认名。
+     * Get the display name. If the custom name is empty, return the localized default name.
      */
     public Component getNetworkName()
     {
@@ -768,7 +768,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 供客户端快照等没有 DimensionsNet 实例的场景复用同一命名规则。
+     * Reuse the same naming rule where there is no DimensionsNet instance, such as client snapshots.
      */
     public static Component getNetworkName(int netId, @Nullable String customName)
     {
@@ -804,7 +804,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 设置网络id
+     * Set the network id
      */
     public void setId(int Id)
     {
@@ -813,7 +813,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取网络所有者的uuid
+     * Get the network owner's uuid
      */
     public UUID getOwner()
     {
@@ -821,9 +821,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 设置新的网络所有者
+     * Set a new network owner
      * <p>
-     * 注意，这不会把原所有者从网络中删除，他会成为网络管理员
+     * This does not remove the previous owner, who becomes a network administrator
      */
     public void setOwner(UUID owner)
     {
@@ -845,7 +845,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取包含所有管理员uuid的集合
+     * Get the set of all administrator uuids
      */
     public Set<UUID> getManagers()
     {
@@ -853,9 +853,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 添加一个网络管理员
+     * Add a network administrator
      *
-     * @param managerId 新增管理员的uuid
+     * @param managerId uuid of the administrator to add
      */
     public void addManager(UUID managerId)
     {
@@ -889,9 +889,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 移除一个网络管理员，该管理员将会降级为成员
+     * Remove a network administrator, who becomes a member
      * <p>
-     * 不能直接移除当前所有者
+     * The current owner cannot be removed directly
      */
     public void removeManager(UUID managerId)
     {
@@ -912,7 +912,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取当前网络所有的玩家集合
+     * Get the set of all players in the current network
      */
     public Set<UUID> getPlayers()
     {
@@ -920,7 +920,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 添加一个网络成员
+     * Add a network member
      */
     public void addPlayer(UUID playerId)
     {
@@ -948,9 +948,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 从网络踢出一个玩家，你不能直接移除当前所有者
+     * Kick a player from the network; the current owner cannot be removed directly
      * <p>
-     * 但是你可以直接移除任何其他成员
+     * Any other member can be removed directly
      */
     public void removePlayer(UUID playerId)
     {
@@ -958,7 +958,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 让一个玩家主动离开网络，你不能让当前所有者直接离开。
+     * Let a player leave the network voluntarily; the current owner cannot leave directly.
      */
     public void leavePlayer(UUID playerId)
     {
@@ -996,10 +996,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 传入的玩家是否为所有者
+     * Whether the player is the owner
      *
-     * @param player 玩家
-     * @return 是所有者则返回真
+     * @param player player
+     * @return true if the player is the owner
      */
     public boolean isOwner(Player player)
     {
@@ -1007,10 +1007,10 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 传入的玩家uuid是否为所有者
+     * Whether the player uuid belongs to the owner
      *
-     * @param playerId 玩家的uuid
-     * @return 是所有者则返回真
+     * @param playerId player uuid
+     * @return true if the player is the owner
      */
     public boolean isOwner(UUID playerId)
     {
@@ -1018,7 +1018,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 传入的玩家是否为管理员
+     * Whether the player is an administrator
      */
     public boolean isManager(Player player)
     {
@@ -1026,7 +1026,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 传入的玩家uuid是否为管理员
+     * Whether the player uuid belongs to an administrator
      */
     public boolean isManager(UUID playerId)
     {
@@ -1034,15 +1034,15 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 合并另一个网络，其所有资源，玩家均被合并，但其绑定的方块会自动解绑（通过标记另一个网络为被删除实现）
+     * Merge another network's resources and players; its bound blocks unbind automatically when the other network is marked deleted
      * <p>
-     * 仅在服务端使用
+     * Server only
      *
-     * @param otherNet 被合并的网络
+     * @param otherNet network to merge
      */
     public void mergeOtherNet(DimensionsNet otherNet)
     {
-        // 合并玩家和管理员
+        // Merge players and administrators
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(ServerLifecycleHooks.getCurrentServer()).entrySet())
         {
             if (entry.getValue().level() == NetPermissionlevel.Owner || entry.getValue().level() == NetPermissionlevel.Manager)
@@ -1050,7 +1050,7 @@ public class DimensionsNet extends SavedData
             else if (entry.getValue().level() == NetPermissionlevel.Member)
                 addPlayer(entry.getKey());
         }
-        // 合并统一存储：原样并入，不受容量与种类上限约束
+        // Merge unified storage as-is, without capacity or type limits
         for (KeyAmount stack : otherNet.getUnifiedStorage().getStorage())
         {
             unifiedStorage.restore(stack.key(), stack.amount());
@@ -1059,12 +1059,12 @@ public class DimensionsNet extends SavedData
         absorbAttachments(otherNet);
         setDirty();
 
-        // 销毁另一个网络
+        // Destroy the other network
         otherNet.destroySelf();
     }
 
     /**
-     * 销毁当前网络
+     * Destroy the current network
      */
     public void destroySelf()
     {
@@ -1090,15 +1090,15 @@ public class DimensionsNet extends SavedData
             syncPlayerRemoval(playerId, previousNetId);
         }
 
-        // 这里有一些问题。即我们实际上无法删除已经存在的SaveData。
-        // 所以我们要做的是巧妙地将此SaveData有关数据指向移除。
-        // 然后将所有对应的存储容量设置为0
+        // There is a problem: we cannot actually delete existing SaveData.
+        // Instead, remove references to the data associated with this SaveData.
+        // Then set all corresponding storage capacities to 0
         this.owner = null;
         this.managers.clear();
         this.players.clear();
-        this.id = DELETED_ID; // 用-99作为被删除的特殊标记
+        this.id = DELETED_ID; // Use -99 as a special marker for deletion
         this.unifiedStorage.clearStorage();
-        // 容量与种类上限清零：还持有这份存储的界面与设备再存入时会被原样退回
+        // Clear capacity and type limits so screens and devices still holding this storage return any further insertions unchanged
         this.unifiedStorage.setSlotCapacity(0);
         this.unifiedStorage.setSlotMaxSize(0);
         this.attachments.clear();
@@ -1117,7 +1117,7 @@ public class DimensionsNet extends SavedData
 
 
     /**
-     * 获取一份当前网络所有玩家的UUID以及其对应的最高权限等级的映射
+     * Get a mapping of all current network player UUIDs to their highest permission levels
      */
     public HashMap<UUID, PlayerPermissionInfo> getPlayerPermissionInfoMap(@NotNull MinecraftServer dataProvider)
     {
@@ -1142,9 +1142,9 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 获取当前网络所携带的统一存储空间，统一存储空间是网络存储资源的地方
+     * Get the current network's unified storage, where network resources are stored
      *
-     * @return 当前网络的统一存储空间
+     * @return the current network's unified storage
      */
     public @NotNull UnifiedStorage getUnifiedStorage()
     {
@@ -1152,7 +1152,7 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * 运行 {@link NetTickTasks} 注册的任务。由 {@link #tickLoaded} 统一调用
+     * Run tasks registered with {@link NetTickTasks}, called centrally by {@link #tickLoaded}
      */
     public void onServerTick(ServerTickEvent.Pre event)
     {

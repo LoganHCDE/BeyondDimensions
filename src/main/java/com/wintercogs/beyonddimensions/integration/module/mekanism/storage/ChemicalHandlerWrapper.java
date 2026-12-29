@@ -58,7 +58,7 @@ public class ChemicalHandlerWrapper implements IStackHandlerWrapper<ChemicalStac
     public long insert(int slot, ChemicalStack stack, TransactionContext transaction)
     {
         if (stack == null || stack.isEmpty()) return 0L;
-        // 槽位可能刚刚消失：什么都没有放入，全部退回
+        // The slot may have just disappeared: nothing was inserted, so return everything
         if (slot < 0 || slot >= getSlots()) return stack.amount();
 
         int request = Math.max(0, stack.amount());

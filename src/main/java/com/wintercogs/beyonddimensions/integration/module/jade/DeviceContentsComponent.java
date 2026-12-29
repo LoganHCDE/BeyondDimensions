@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 设备内容：种类少时每种一行并带名称，种类多时排成格子。显示上限、每行个数与带名称的阈值沿用 Jade 物品存储的设置
+ * Device contents: show one named row per resource type when there are few, or a grid when there are many. Use Jade item storage settings for limits, columns and name threshold.
  */
 public enum DeviceContentsComponent implements IBlockComponentProvider
 {
@@ -39,7 +39,7 @@ public enum DeviceContentsComponent implements IBlockComponentProvider
         boolean named = contents.size() < config.getInt(JadeIds.UNIVERSAL_ITEM_STORAGE_SHOW_NAME_AMOUNT);
         int perLine = named ? 1 : config.getInt(JadeIds.UNIVERSAL_ITEM_STORAGE_ITEMS_PER_LINE);
 
-        // 名称前的数量右对齐
+        // Right-align the amount before the name
         Font font = Minecraft.getInstance().font;
         int amountWidth = 0;
         if (named)
@@ -89,7 +89,7 @@ public enum DeviceContentsComponent implements IBlockComponentProvider
     @Override
     public int getDefaultPriority()
     {
-        // 与 Jade 的物品存储同一位置
+        // Same position as Jade item storage
         return 1000;
     }
 }

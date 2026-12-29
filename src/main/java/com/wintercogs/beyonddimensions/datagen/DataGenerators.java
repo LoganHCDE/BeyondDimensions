@@ -17,7 +17,7 @@ public class DataGenerators
     public static final Logger LOGGER = LogUtils.getLogger();
 
     /**
-     * 数据包注册表的条目：方块战利品表与配方（含配方解锁进度）
+     * Data pack registry entries: block loot tables and recipes (including recipe unlock advancements)
      */
     @SubscribeEvent
     public static void gatherRegistryEntries(GatherDataRegistryEntriesEvent event)
@@ -33,10 +33,10 @@ public class DataGenerators
     {
         LOGGER.info("Data generation started");
 
-        // 生成物品和方块模型
+        // Generate item and block models
         event.addProvider(ModModelProvider::new);
 
-        // 生成方块、物品、流体标签
+        // Generate block, item and fluid tags
         event.addProvider(ModBlockTagProvider::new);
         event.addProvider(ModItemTagProvider::new);
         event.addProvider(ModFluidTagsProvider::new);

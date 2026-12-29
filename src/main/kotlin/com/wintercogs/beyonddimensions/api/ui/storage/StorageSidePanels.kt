@@ -5,25 +5,25 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
 
 /**
- * 存储界面右侧可展开区域的侧边面板注册表与开关入口。
+ * Registry and controls for side panels in the expandable area on the right of the storage screen.
  *
- * 在客户端的模组构造函数或初始化事件里注册：
+ * Register in the client mod constructor or initialization event:
  * ```
  * StorageSidePanels.register(Identifier.fromNamespaceAndPath("example", "bookmarks"), BookmarksSidePanel)
  * ```
- * 展开与收起的触发方式完全由附属自行决定（例如在工作台、注入页或自定义按钮的点击回调里调用 [open] / [toggle] / [close]）。
+ * Addons decide how to open and close panels, for example by calling [open] / [toggle] / [close] in a workstation, injected page, or custom button click callback.
  */
 object StorageSidePanels {
-    /** 侧边面板内容区的最小宽度（dp） */
+    /** Minimum width of the side panel content area (dp) */
     const val MIN_WIDTH = 80
 
-    /** 侧边面板内容区的默认宽度（dp），与内置分类编辑区（7 列标记格）一致 */
+    /** Default width of the side panel content area (dp), matching the built-in category editor (7 columns of flag slots) */
     const val DEFAULT_WIDTH = 127
 
-    /** 侧边面板内容区的最大宽度（dp） */
+    /** Maximum width of the side panel content area (dp) */
     const val MAX_WIDTH = 220
 
-    /** BD 内置的分类编辑侧边面板 */
+    /** BD built-in category editor side panel */
     @JvmField
     val CATEGORY_EDITOR: Identifier =
         Identifier.fromNamespaceAndPath(BDConstants.MODID, "category_editor")
@@ -31,7 +31,7 @@ object StorageSidePanels {
     @Volatile
     private var entries = emptyMap<Identifier, StorageSidePanel>()
 
-    /** 注册一个存储界面的右侧展开面板 [id] */
+    /** Register a right-side expandable panel [id] for the storage screen. */
     @JvmStatic
     @Synchronized
     fun register(id: Identifier, panel: StorageSidePanel) {
@@ -39,24 +39,24 @@ object StorageSidePanels {
         entries = entries + (id to panel)
     }
 
-    /** 已注册的侧边面板 [id]，未注册时为 null */
+    /** Registered side panel [id], or null if unregistered */
     @JvmStatic
     fun get(id: Identifier): StorageSidePanel? = entries[id]
 
     internal fun all(): List<Pair<Identifier, StorageSidePanel>> = entries.entries.map { it.key to it.value }
 
-    /** 在存储界面 [screen] 上展开侧边面板 [id]（需在客户端线程调用）；返回 false 表示 [screen] 不是存储界面或该面板未挂载 */
+    /** Open side panel [id] on storage screen [screen] on the client thread. Returns false if [screen] is not a storage screen or the panel is not mounted. */
     @JvmStatic
     fun open(screen: Screen, id: Identifier): Boolean =
         (screen as? StorageSidePanelOwner)?.openSidePanel(id) ?: false
 
-    /** 收起存储界面 [screen] 当前展开的侧边面板（需在客户端线程调用） */
+    /** Close the open side panel on storage screen [screen]. Call on the client thread. */
     @JvmStatic
     fun close(screen: Screen) {
         (screen as? StorageSidePanelOwner)?.closeSidePanel()
     }
 
-    /** 切换侧边面板 [id] 的展开状态（需在客户端线程调用）；返回切换后该面板是否处于展开状态 */
+    /** Toggle side panel [id] on the client thread. Returns whether the panel is open after toggling. */
     @JvmStatic
     fun toggle(screen: Screen, id: Identifier): Boolean {
         val owner = screen as? StorageSidePanelOwner ?: return false
@@ -67,7 +67,7 @@ object StorageSidePanels {
         return owner.openSidePanel(id)
     }
 
-    /** 存储界面 [screen] 当前展开的侧边面板 ID，未展开或不是存储界面时为 null */
+    /** ID of the open side panel on storage screen [screen], or null if none is open or it is not a storage screen */
     @JvmStatic
     fun current(screen: Screen): Identifier? = (screen as? StorageSidePanelOwner)?.currentSidePanel()
 }

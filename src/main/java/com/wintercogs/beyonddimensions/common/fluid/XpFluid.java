@@ -8,7 +8,7 @@ import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import java.util.function.Supplier;
 
 /**
- * 经验流体。源与流动从 26.4 起是同一种流体的不同状态
+ * Liquid XP. Since 26.4, source and flowing are states of the same fluid.
  */
 public class XpFluid extends BaseFlowingFluid
 {
@@ -17,7 +17,7 @@ public class XpFluid extends BaseFlowingFluid
         super(properties, block);
     }
 
-    // 与水的推力相同
+    // Same push as water.
     @Override
     public double getFlowScale(Level level)
     {

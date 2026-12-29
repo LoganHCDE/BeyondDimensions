@@ -151,7 +151,7 @@ public class NetRestockerItem extends BaseMachineItem
 
                 ItemStack existing = currentStack;
                 int target = templateSlot;
-                // 槽位已有物品时只补同一种，空槽才按模糊匹配挑变体
+                // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
                 KeyAmount moved = storage.extractInto(targetKey, missing, existing.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
                         offer -> playerSlotAccepts(player, target, existing, offer),
                         taken -> setPlayerSlotStack(player, target, ((ItemStackKey) taken.key()).copyStackWithCount(existing.getCount() + taken.amount()))
@@ -237,7 +237,7 @@ public class NetRestockerItem extends BaseMachineItem
                 continue;
 
             int target = templateSlot;
-            // 槽位已有物品时只补同一种，空槽才按模糊匹配挑变体
+            // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
             storage.extractInto(targetKey, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
                     offer -> offer.key() instanceof ItemStackKey key
                             ? offer.amount() - wrappedHandler.insert(target, key.copyStackWithCount(offer.amount()), true) : 0L,
@@ -245,7 +245,7 @@ public class NetRestockerItem extends BaseMachineItem
         }
     }
 
-    // 玩家槽位能收下多少：空槽要能放下这种物品，有物品时只收同一种，最多补到一组
+    // Amount a player slot accepts: an empty slot must accept the item; a populated slot accepts only the same item, up to one stack.
     private long playerSlotAccepts(Player player, int templateSlot, ItemStack existing, KeyAmount offer)
     {
         if (!(offer.key() instanceof ItemStackKey key))

@@ -198,48 +198,48 @@
 	},
 	"groups": [
 		{
-			"name": "主体核心",
+			"name": "main_core",
 			"origin": [8, 8, 8],
 			"color": 0,
 			"children": [0]
 		},
 		{
-			"name": "吸纳器",
+			"name": "intakes",
 			"origin": [8, 8, 8],
 			"color": 0,
 			"children": [
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [1, 2]
 				},
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [3, 4]
 				},
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [5, 6]
 				},
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [7, 8]
 				},
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [9, 10]
 				},
 				{
-					"name": "单个吸纳器",
+					"name": "single_intake",
 					"origin": [8, 8, 8],
 					"color": 0,
 					"children": [11, 12]

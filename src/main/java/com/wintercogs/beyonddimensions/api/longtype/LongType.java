@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Function;
 
 /**
- * 任何纯数值型堆叠的包装类
+ * Wrapper for any purely numeric stack
  */
 public abstract class LongType<T>
 {

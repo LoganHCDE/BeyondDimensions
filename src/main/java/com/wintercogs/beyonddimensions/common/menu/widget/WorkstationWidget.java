@@ -23,17 +23,17 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 嵌入一份原版工作台菜单的部件：输入槽与产物槽直接取自原版菜单，配方、消耗、经验与音效都按原版处理。
- * 原版菜单只当作逻辑使用，不会作为玩家的菜单打开。
- * 输入槽里的物品随时记进玩家的 {@link PlayerWorkbenches}：关闭界面时保留的话下次打开放回，否则按退回方向还给玩家
+ * Widget embedding a vanilla workstation menu: input and result slots come directly from it, and recipes, consumption, XP and sounds follow vanilla.
+ * The vanilla menu is used only for its logic and is not opened as the player's menu.
+ * Input items are saved to the player's {@link PlayerWorkbenches} as they change: restore retained items on reopening, or return them in the chosen direction.
  *
- * @param <V> 原版菜单的类型
+ * @param <V> vanilla menu type
  */
 public abstract class WorkstationWidget<V extends AbstractContainerMenu & WorkstationWidget.Inputs> extends MenuWidget
         implements ClearableWidget, RecipeFillWidget
 {
     /**
-     * 由原版菜单的子类实现：输入槽的内容变了就调用 {@code listener}
+     * Implemented by a vanilla menu subclass: call {@code listener} when input slot contents change
      */
     public interface Inputs
     {
@@ -47,9 +47,9 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     private final int inputs;
 
     /**
-     * @param workbench 工作台的 ID，保留的物品按它存放
-     * @param group     Shift 转移的分组名，产物槽的分组在后面加 {@code _result}
-     * @param inputs    原版菜单最前面的输入槽个数，紧接着的一格是产物槽
+     * @param workbench workstation ID used to store retained items
+     * @param group     Shift transfer group name; the result slot group adds {@code _result}
+     * @param inputs    number of input slots at the start of the vanilla menu, followed by the result slot
      */
     protected WorkstationWidget(BDBaseMenu menu, Identifier workbench, IStackHandler storage, V vanilla, String group, int inputs)
     {
@@ -62,7 +62,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
         for (int i = 0; i < inputs; i++)
             addSlot(vanilla.slots.get(i));
         addSlot(menuResultSlot(vanilla.slots.get(inputs)));
-        // 服务端放回上次保留的物品，之后每次改动都记下来，断线或崩溃时也不会丢
+        // The server restores previously retained items and records each change, so disconnects or crashes do not lose them
         if (menu.player instanceof ServerPlayer)
         {
             NonNullList<ItemStack> kept = kept();
@@ -76,7 +76,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 原版菜单的位置：服务端用玩家打开时的位置播放音效，客户端不需要
+     * Vanilla menu position: the server plays sounds at the player's position when opened; the client does not need it
      */
     protected static ContainerLevelAccess access(Player player)
     {
@@ -84,7 +84,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 放进菜单的产物槽，默认就是原版菜单的那一格。构造部件时调用，实现不能用到子类自己的字段
+     * Result slot added to the menu, by default the vanilla menu slot. Called during widget construction; implementations cannot use subclass fields.
      */
     protected Slot menuResultSlot(Slot vanillaResult)
     {
@@ -92,7 +92,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 第一个输入槽的编号
+     * First input slot index
      */
     public int inputStart()
     {
@@ -100,7 +100,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 产物槽的编号
+     * Result slot index
      */
     public int resultSlot()
     {
@@ -115,7 +115,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     @Override
     public void addQuickMoveRoutes(SlotTransferRoutes.Builder routes)
     {
-        // 输入槽的物品送回存储；产物先进背包，放不下再进存储
+        // Send input items back to storage; send the result to inventory first, then storage if it does not fit
         routes.group(group, inputStart(), resultSlot()).route(group, "storage");
         routes.group(group + "_result", resultSlot(), end()).route(group + "_result", "player", "storage");
     }
@@ -139,13 +139,13 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 按原料填充输入槽：已有的物品先按退回方向清出去，每格的原料先从背包取，再从存储取；放不进这一格的原料不取
+     * Fill input slots from ingredients: clear existing items in the return direction, then take each ingredient from inventory before storage; skip ingredients that cannot fit
      */
     @Override
     public boolean fillRecipe(List<IStackKey<?>> keys, List<Long> amounts, boolean compress, @Nullable Identifier recipe)
     {
         Player player = menu.player;
-        // 请求来自客户端，先完整校验再触碰任何物品
+        // The request comes from the client; validate it fully before touching any items
         if (player.level().isClientSide() || player.containerMenu != menu || !player.isAlive() || player.isSpectator() || !menu.stillValid(player))
             return false;
         if (keys.size() != amounts.size() || keys.size() > inputs)
@@ -178,7 +178,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     }
 
     /**
-     * 按配方填充之后调用，例如切石机选中这个配方
+     * Called after filling a recipe, for example to select it in the stonecutter
      */
     protected void filled(@Nullable Identifier recipe)
     {
@@ -189,7 +189,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
     {
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
-        // 保留或断线时物品已经记在玩家数据里，下次打开时放回
+        // Retained or disconnected items are already saved in player data and are restored on reopening
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (!workbenches.keep() && !serverPlayer.hasDisconnected())
             returnInputs(workbenches.returnToStorage());
@@ -207,7 +207,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
             kept.set(i, vanilla.slots.get(i).getItem().copy());
     }
 
-    // 把输入槽里的物品还给玩家：toStorageFirst 时先退回存储，否则先退回背包
+    // Return input items to the player: storage first if toStorageFirst, otherwise inventory first
     private void returnInputs(boolean toStorageFirst)
     {
         if (!(menu.player instanceof ServerPlayer))

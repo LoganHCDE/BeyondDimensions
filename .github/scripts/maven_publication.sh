@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 查询 wintercogs Maven 里 gradle.properties 当前版本的发布是否齐全，供 maven-publish 工作流使用。
-# 一次发布包括模组 jar、源码包、POM 与 Gradle 模块元数据，每个文件各带一个 SHA-256 校验文件。
-#   plan      一个都没有时输出 publish=true，全都有时输出 publish=false，只有一部分时失败
-#   complete  缺任何一个文件就失败
+# Check whether the current gradle.properties version is fully published to wintercogs Maven for the maven-publish workflow.
+# A release includes the mod jar, sources jar, POM and Gradle module metadata, each with a SHA-256 checksum file.
+#   plan      Output publish=true if none exist, publish=false if all exist, and fail if only some exist
+#   complete  Fail if any file is missing
 set -euo pipefail
 
 mode="${1:?usage: maven_publication.sh plan|complete}"
@@ -20,7 +20,7 @@ if [[ -z "$group" || -z "$mod_id" || -z "$minecraft_version" || -z "$version" ]]
     echo "::error::mod_group_id, mod_id, minecraft_version or mod_version is missing from gradle.properties"
     exit 1
 fi
-# 与 build.gradle 里 base.archivesName 相同，发布时用作 artifactId
+# Same as base.archivesName in build.gradle, used as the artifactId for publishing
 artifact="$mod_id-$minecraft_version-neoforge"
 base="$repository/${group//.//}/$artifact/$version"
 
@@ -30,7 +30,7 @@ body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 for name in "$artifact-$version.jar" "$artifact-$version-sources.jar" "$artifact-$version.pom" "$artifact-$version.module"; do
     for file in "$name" "$name.sha256"; do
-        # 网络出错时直接失败，不能当作文件不存在；校验文件要取回内容确认格式
+        # Fail on network errors rather than treating the file as missing; retrieve checksum files to validate their format
         if [[ "$file" == *.sha256 ]]; then
             status="$(curl --silent --show-error --retry 2 --output "$body" --write-out '%{http_code}' "$base/$file")"
         else

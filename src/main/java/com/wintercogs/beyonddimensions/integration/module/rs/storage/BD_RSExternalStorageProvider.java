@@ -28,7 +28,7 @@ public class BD_RSExternalStorageProvider implements ExternalStorageProvider
         this.pos = pos;
     }
 
-    // ================= ExternalStorageProvider 的实现 =================
+    // ---- ExternalStorageProvider implementation ----
 
     @Override
     public @NotNull Iterator<ResourceAmount> iterator()
@@ -69,7 +69,7 @@ public class BD_RSExternalStorageProvider implements ExternalStorageProvider
                 .orElse(0L);
     }
 
-    // ================= 辅助方法 =================
+    // ---- Helper methods ----
 
     private @Nullable RSNetPathwayBlockEntity getBe()
     {

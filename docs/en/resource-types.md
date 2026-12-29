@@ -1,6 +1,6 @@
 # Resource types
 
-[简体中文](../zh-CN/resource-types.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 Networks store any resource that has a key type. Items, fluids and FE come with Beyond Dimensions (BD), and its
 integrations add chemicals, mana, source and souls the same way. Another mod can add its own type in four steps. This

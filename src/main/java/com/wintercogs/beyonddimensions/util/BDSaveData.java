@@ -16,14 +16,14 @@ import net.minecraft.world.level.storage.ValueInput;
 import java.util.List;
 
 /**
- * 从 {@link ValueInput} 取出 NBT：存储处理器与机器设置仍以 {@link CompoundTag} 读写
+ * Get NBT from {@link ValueInput}: storage handlers and machine settings still read and write {@link CompoundTag}
  */
 public final class BDSaveData
 {
     private static final MapCodec<CompoundTag> WHOLE = MapCodec.assumeMapUnsafe(CompoundTag.CODEC);
 
     /**
-     * 读不出或写不出的堆叠换成错误数据，留在原来的位置
+     * Replace stacks that cannot be read or written with error data in their original positions
      */
     public static final Codec<ItemStack> STACK_OR_ERROR = Codec.of(BDSaveData::encodeStack, Codec.withAlternative(
             Codec.withAlternative(ItemStack.OPTIONAL_CODEC, Codec.PASSTHROUGH.flatXmap(BDSaveData::parseOldStack, stack -> DataResult.error(() -> "Read only"))),
@@ -33,7 +33,7 @@ public final class BDSaveData
     {
     }
 
-    // 读不出时按 1.21.1 的数据再试一次
+    // If reading fails, try again as 1.21.1 data
     private static <T> DataResult<ItemStack> parseOldStack(Dynamic<T> stack)
     {
         Tag raw = stack.convert(NbtOps.INSTANCE).getValue();
@@ -59,7 +59,7 @@ public final class BDSaveData
     }
 
     /**
-     * key 下的 NBT，没有时为空的 NBT
+     * NBT under key, or empty NBT if absent
      */
     public static CompoundTag compound(ValueInput input, String key)
     {
@@ -67,7 +67,7 @@ public final class BDSaveData
     }
 
     /**
-     * input 是否为 1.21.1 写下的方块实体。只有那时的方块实体 id 带这个后缀，见 BDBlockEntities 里的别名
+     * Whether input is a block entity written by 1.21.1. Only those block entity IDs have this suffix; see aliases in BDBlockEntities.
      */
     public static boolean isMachineFrom1211(ValueInput input)
     {
@@ -75,7 +75,7 @@ public final class BDSaveData
     }
 
     /**
-     * key 下的存储处理器 NBT；1.21.1 写下的机器记下数据版本，读取时据此转换
+     * Storage handler NBT under key; machines written by 1.21.1 record a data version used for conversion when reading
      */
     public static CompoundTag storage(ValueInput input, String key)
     {
@@ -86,7 +86,7 @@ public final class BDSaveData
     }
 
     /**
-     * key 下的物品堆叠列表，写入时的数据版本为 version；读不出的堆叠换成错误数据
+     * Item stack list under key, written with data version version; replace unreadable stacks with error data
      */
     public static List<ItemStack> stacks(ValueInput input, String key, int version)
     {
@@ -97,7 +97,7 @@ public final class BDSaveData
     }
 
     /**
-     * input 的全部内容
+     * All contents of input
      */
     public static CompoundTag whole(ValueInput input)
     {

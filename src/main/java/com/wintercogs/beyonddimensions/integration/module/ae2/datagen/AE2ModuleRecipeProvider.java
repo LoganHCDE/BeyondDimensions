@@ -26,7 +26,7 @@ public class AE2ModuleRecipeProvider extends BDRecipeProvider
     @Override
     protected void buildRecipes()
     {
-        // 联动开关关闭时物品没有注册，配方必须跳过，否则整个世界无法载入
+        // Items are not registered when integration is disabled, so skip the recipe or the entire world cannot load
         RecipeOutput compatOutput = this.output.withConditions(
                 modLoaded(OtherModIds.AE2),
                 itemRegistered(AE2ModuleItems.NET_AE_STORAGE_CELL.getId())

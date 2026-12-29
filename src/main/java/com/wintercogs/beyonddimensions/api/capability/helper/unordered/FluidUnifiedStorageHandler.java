@@ -6,7 +6,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 /**
- * {@link UnifiedStorage} 的流体视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * Fluid view of {@link UnifiedStorage}; see {@link ResourceUnifiedStorageHandler} for the rules
  */
 public class FluidUnifiedStorageHandler extends ResourceUnifiedStorageHandler<FluidResource>
 {

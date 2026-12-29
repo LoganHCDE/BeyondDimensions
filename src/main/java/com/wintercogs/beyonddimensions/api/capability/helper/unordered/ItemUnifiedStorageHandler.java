@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
- * {@link UnifiedStorage} 的物品视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * Item view of {@link UnifiedStorage}; see {@link ResourceUnifiedStorageHandler} for the rules
  */
 public class ItemUnifiedStorageHandler extends ResourceUnifiedStorageHandler<ItemResource>
 {

@@ -10,7 +10,7 @@ public final class BDStorageRules
 
     public static void register()
     {
-        // 解压物质球
+        // Unpack matter orbs.
         MatterCompressionBall.registerStorageRule();
     }
 }

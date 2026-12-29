@@ -6,7 +6,7 @@ import mekanism.api.chemical.ChemicalResource;
 import mekanism.api.chemical.ChemicalStack;
 
 /**
- * {@link UnifiedStorage} 的化学品视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * Chemical view of {@link UnifiedStorage}; see {@link ResourceUnifiedStorageHandler} for rules
  */
 public class ChemicalUnifiedStorageHandler extends ResourceUnifiedStorageHandler<ChemicalResource>
 {

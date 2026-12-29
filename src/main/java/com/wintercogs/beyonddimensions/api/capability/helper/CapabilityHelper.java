@@ -18,37 +18,37 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /***
- * 记载所有可用能力的类，用于动态地为维度方块注册能力
+ * Lists all available capabilities for dynamically registering capabilities on dimensional blocks
  * <p>
- * 注册BlockCapabilityMap和ItemCapabilityMap的意思是向超越维度声明：超越维度可以操作此能力，且超越维度的网络接口和维度网络通道可以被其他模组通过此能力操作
+ * Registering in BlockCapabilityMap and ItemCapabilityMap tells Beyond Dimensions that it can work with the capability, and that other mods can use its Network Interfaces and Dimensional Network Pathways through it
  * <p>
- * 如果注册了BlockCapabilityMap则必须注册USHandlerMap和CommonHandlerMap，这两个Map让UnifiedStorage和StackTypedHandler可以在需要时转为对应接口的包装实现，用于为方块动态注册不同的能力
+ * Also register USHandlerMap and CommonHandlerMap to wrap UnifiedStorage and StackTypedHandler in interfaces for dynamic block capabilities
  * <p>
- * USHandlerMap是用于UnifiedStorage的，UnifiedStorage是一个无序的容器，所有包装需要以无序的前提来写
+ * USHandlerMap is for UnifiedStorage, an unordered container. Write all wrappers on that basis
  * <p>
- * CommonHandlerMap是用于StackTypedHandler的，StackTypedHandler是一个有序容器，类似箱子，包装方法按照有序前提来写
+ * CommonHandlerMap is for StackTypedHandler, an ordered container like a chest. Write wrappers on that basis
  */
 public class CapabilityHelper
 {
-    // 自行保证类型安全
+    // Maintain type safety
 
     /**
-     * 存储类型 -> 方块能力
+     * Storage type -> block capability
      */
     public static final Map<Identifier, BlockCapability<?, Direction>> BlockCapabilityMap = new HashMap<>();
 
     /**
-     * 存储类型 -> 物品能力
+     * Storage type -> item capability
      */
     public static final Map<Identifier, ItemCapability<?, ItemAccess>> ItemCapabilityMap = new HashMap<>();
 
     /**
-     * 存储类型 -> 分化包装
+     * Storage type -> typed wrapper
      */
     public static final Map<Identifier, USHandler> USHandlerMap = new HashMap<>();
 
     /**
-     * 存储类型 -> 分化包装
+     * Storage type -> typed wrapper
      */
     public static final Map<Identifier, CommonHandler> CommonHandlerMap = new HashMap<>();
 

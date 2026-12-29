@@ -11,12 +11,12 @@ import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegistryBuilder;
 
 /**
- * BD 提供给附属的注册表
+ * Registries BD provides for addons
  */
 public final class BDRegistries
 {
     /**
-     * 挂接在维度网络上的数据类型，见 {@link NetDataType}
+     * Data types attached to a dimensional network, see {@link NetDataType}
      */
     public static final ResourceKey<Registry<NetDataType<?>>> NET_DATA_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "net_data_type"));
@@ -24,7 +24,7 @@ public final class BDRegistries
     public static final Registry<NetDataType<?>> NET_DATA_TYPES = new RegistryBuilder<>(NET_DATA_TYPE_KEY).create();
 
     /**
-     * 机器的设置，见 {@link MachineSetting}
+     * Machine settings, see {@link MachineSetting}
      */
     public static final ResourceKey<Registry<MachineSetting<?>>> MACHINE_SETTING_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_setting"));
@@ -32,7 +32,7 @@ public final class BDRegistries
     public static final Registry<MachineSetting<?>> MACHINE_SETTINGS = new RegistryBuilder<>(MACHINE_SETTING_KEY).create();
 
     /**
-     * 机器类型，见 {@link MachineType}
+     * Machine types, see {@link MachineType}
      */
     public static final ResourceKey<Registry<MachineType>> MACHINE_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_type"));
@@ -44,7 +44,7 @@ public final class BDRegistries
     }
 
     /**
-     * 由 BD 在模组总线上调用
+     * Called by BD on the mod bus
      */
     public static void register(NewRegistryEvent event)
     {

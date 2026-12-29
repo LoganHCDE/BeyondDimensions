@@ -10,8 +10,8 @@ import snownee.jade.api.config.IPluginConfig;
 import java.util.List;
 
 /**
- * 去掉其他模组逐个列出储罐的显示：BD 的能力把空槽也算作储罐，网络接口会因此列出整列空储罐。
- * 设备里的资源由 {@link DeviceContentsComponent} 显示
+ * Remove other mods' individual tank listings: BD capabilities count empty slots as tanks, so a Network Interface would list a column of empty tanks.
+ * {@link DeviceContentsComponent} displays the device resources.
  */
 public enum TankListRemover implements IBlockComponentProvider
 {
@@ -19,7 +19,7 @@ public enum TankListRemover implements IBlockComponentProvider
 
     private static final Identifier UID =
             Identifier.fromNamespaceAndPath(BDConstants.MODID, "tank_list_remover");
-    // Mekanism 为暴露化学品、流体或能量能力的方块逐个列出储罐
+    // Mekanism lists individual tanks for blocks exposing chemical, fluid or energy capabilities
     private static final List<Identifier> TANK_LISTS = List.of(
             Identifier.fromNamespaceAndPath("mekanism", "chemical"),
             Identifier.fromNamespaceAndPath("mekanism", "fluid"),
@@ -47,7 +47,7 @@ public enum TankListRemover implements IBlockComponentProvider
     @Override
     public int getDefaultPriority()
     {
-        // 排在 Mekanism 的显示之后
+        // Place after Mekanism's display
         return 100;
     }
 }

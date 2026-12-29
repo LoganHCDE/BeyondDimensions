@@ -40,7 +40,7 @@ public class OrderedStackTypedSlot extends AbstractStackTypedSlot
     {
         if (key != null)
         {
-            // storage的insert应当考虑到一切情况
+            // storage insert should handle all cases
             return storage.insert(theSlot, key, amount, simulate);
         }
         return new KeyAmount(ItemStackKey.EMPTY, 0);

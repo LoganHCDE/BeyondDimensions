@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
 
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Interface_Menu;
 
-// 网络接口的UI
-// 管理一组虚拟槽、以及一组标记槽
+// Network Interface UI
+// Manages a group of virtual slots and a group of flag slots.
 public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
 {
     private static final SyncSchema<NetInterfaceBaseMenu> SYNC_SCHEMA =
@@ -56,7 +56,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -81,9 +81,9 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
     private final NetInterfaceAccess access;
 
     /**
-     * 客户端构造函数
+     * Client constructor
      *
-     * @param playerInventory 玩家背包
+     * @param playerInventory player inventory
      */
     public NetInterfaceBaseMenu(int id, Inventory playerInventory, FriendlyByteBuf data)
     {
@@ -109,7 +109,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
         return new NetInterfaceBaseMenu(id, playerInventory, new ClientAccess(data));
     }
 
-    // 打开数据只携带槽位结构，资源内容与设置由菜单同步负责
+    // Opening data contains only slot structure; the menu synchronizes resources and settings.
     public static void writeMountedOpeningData(FriendlyByteBuf data, NetInterfaceAccess access)
     {
         data.writeBoolean(true);
@@ -123,15 +123,15 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 服务端构造函数
+     * Server constructor
      *
-     * @param playerInventory 玩家背包
+     * @param playerInventory player inventory
      */
     public NetInterfaceBaseMenu(int id, Inventory playerInventory, NetInterfaceAccess access)
     {
         super(Net_Interface_Menu.get(), id, playerInventory);
 
-        // 初始化标记容器（slot负责同步）
+        // Initialize the flag container (slots handle synchronization).
         this.storage = access.getStackHandler();
         this.flagStorage = access.getFakeStackHandler();
 
@@ -150,7 +150,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
 
     private void addStorageSlots()
     {
-        // 动态添加存储槽
+        // Dynamically add storage slots.
         vanillaQuickMoveStartIndex = this.slots.size();
 
         final int slotCount = storage.getSlots();
@@ -164,7 +164,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
 
     private void addFlagSlots()
     {
-        // 动态添加标记槽
+        // Dynamically add flag slots.
         final int slotCount = flagStorage.getSlots();
         for (int i = 0; i < slotCount; i++)
         {
@@ -174,7 +174,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
 
     private void addPlayerInv(Inventory playerInventory)
     {
-        // 添加背包以及快捷栏
+        // Add inventory and hotbar.
         inventoryStartIndex = slots.size();
         for (int row = 0; row < 3; ++row)
         {
@@ -196,7 +196,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
         return access != null && access.isMenuValid();
     }
 
-    // 客户端打开动态结构里的接口时的占位：设置由菜单同步
+    // Client placeholder when opening an interface in a moving structure; the menu synchronizes settings.
     private static final class ClientAccess implements NetInterfaceAccess
     {
         private final StackHandler stackHandler;
@@ -204,7 +204,7 @@ public class NetInterfaceBaseMenu extends BDBaseMenu implements MachineMenu
 
         private ClientAccess(FriendlyByteBuf data)
         {
-            // 槽位数来自服务端配置的接口容量，标记槽与资源槽一一对应
+            // Slot count comes from the server-configured interface capacity; flag and resource slots correspond one to one.
             int slots = data.readVarInt();
             int flags = data.readVarInt();
             if (slots < 1 || slots > 27 || flags != slots)

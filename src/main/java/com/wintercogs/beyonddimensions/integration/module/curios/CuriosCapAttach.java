@@ -14,10 +14,10 @@ import top.theillusivec4.curios.api.type.capability.ICurio;
 
 public class CuriosCapAttach
 {
-    // 动态附加物品为饰品
+    // Dynamically attach items as curios
     public static void registerCapabilities(final RegisterCapabilitiesEvent evt)
     {
-        // 终端
+        // Terminal
         evt.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new ICurio()
@@ -30,7 +30,7 @@ public class CuriosCapAttach
                 },
                 BDItems.NET_TERMINAL_ITEM
         );
-        // 磁铁
+        // Magnet
         evt.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new ICurio()
@@ -55,7 +55,7 @@ public class CuriosCapAttach
                 },
                 BDItems.NET_MAGNET_ITEM
         );
-        // 喂食器
+        // Feeder
         evt.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new ICurio()
@@ -79,7 +79,7 @@ public class CuriosCapAttach
                 },
                 BDItems.NET_FEEDER_ITEM
         );
-        // 补货器
+        // Network Restocker
         evt.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new ICurio()
@@ -103,7 +103,7 @@ public class CuriosCapAttach
                 },
                 BDItems.NET_RESTOCKER_ITEM
         );
-        // 经验交换棒
+        // XP Rod
         evt.registerItem(
                 CuriosCapability.ITEM,
                 (stack, context) -> new ICurio()

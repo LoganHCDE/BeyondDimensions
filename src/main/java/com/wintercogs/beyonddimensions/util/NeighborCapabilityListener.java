@@ -6,8 +6,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 
 /**
- * 相邻方块放置、移除、加载或主动作废能力时通知方块实体重新取能力。
- * 世界只弱引用监听器，方块实体要自己持有它
+ * Notify the block entity to reacquire capabilities when an adjacent block is placed, removed, loaded or actively invalidates its capability.
+ * The world holds only a weak reference to the listener, so the block entity must hold it.
  */
 public final class NeighborCapabilityListener implements ICapabilityInvalidationListener
 {

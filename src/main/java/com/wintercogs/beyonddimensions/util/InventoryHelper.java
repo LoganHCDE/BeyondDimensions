@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 public class InventoryHelper
 {
     /**
-     * 按对象本身比较：同一种设备的另一份堆叠不能让旧菜单继续有效。
+     * Compare object identity: another stack of the same device must not keep the old menu valid.
      */
     public static boolean containsExactStack(Player player, ItemStack stack)
     {
@@ -26,19 +26,19 @@ public class InventoryHelper
     }
 
     /**
-     * 尝试将传入的物品堆叠插入玩家背包，会修改传入的堆叠。
-     * <p>返回的堆叠与传入堆叠为同一引用。
+     * Try to insert the supplied item stack into the player inventory, modifying it.
+     * <p>The returned stack is the same reference as the supplied stack.
      *
-     * @param player 玩家
-     * @param stack  传入的堆叠，会被修改
-     * @return 余量
+     * @param player player
+     * @param stack  supplied stack, which is modified
+     * @return remainder
      */
     public static ItemStack transferToPlayerInventory(Player player, ItemStack stack)
     {
         Inventory inventory = player.getInventory();
         int maxStackSize = stack.getMaxStackSize();
 
-        // 第一阶段：合并已有堆叠
+        // First phase: merge existing stacks
         for (int i = 0; i < 36 && !stack.isEmpty(); i++)
         {
             ItemStack slotStack = inventory.getItem(i);
@@ -54,7 +54,7 @@ public class InventoryHelper
             }
         }
 
-        // 第二阶段：填充空槽
+        // Second phase: fill empty slots
         if (!stack.isEmpty())
         {
             for (int i = 0; i < 36 && !stack.isEmpty(); i++)
@@ -73,11 +73,11 @@ public class InventoryHelper
     }
 
     /**
-     * 尝试从玩家背包提取指定数量的物品堆叠，传入堆叠不会被修改。
-     * <p>返回的堆叠与传入的堆叠是不同的实例</p>
+     * Try to extract the specified amount of an item stack from the player inventory without modifying the supplied stack.
+     * <p>The returned stack is a different instance from the supplied stack.</p>
      *
-     * @param player 玩家
-     * @param stack  目标物品堆，其count即为目标数量
+     * @param player player
+     * @param stack  target item stack, whose count is the target amount
      */
     public static ItemStack extractFromPlayerInventory(Player player, ItemStack stack)
     {
@@ -85,7 +85,7 @@ public class InventoryHelper
         int aim = stack.getCount();
         Inventory inventory = player.getInventory();
 
-        // 遍历背包主槽位（0-35）
+        // Iterate main inventory slots (0-35)
         for (int i = 0; i < 36 && extract < aim; i++)
         {
             ItemStack invStack = inventory.getItem(i);
@@ -101,7 +101,7 @@ public class InventoryHelper
     }
 
     /**
-     * 给定一个物品，从玩家的背包以及其curios仓库中找到一个对应的物品堆并返回
+     * Given an item, find and return a matching stack in the player inventory or curios inventory
      */
     @Nullable
     public static ItemStack findItemInPlayerInventory(Player player, Item item)

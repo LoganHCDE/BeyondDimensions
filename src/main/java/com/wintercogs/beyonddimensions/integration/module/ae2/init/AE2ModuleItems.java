@@ -14,7 +14,7 @@ public class AE2ModuleItems
 
 
     /**
-     * AE存储磁盘
+     * AE storage disk
      */
     public static final DeferredItem<Item> NET_AE_STORAGE_CELL = ITEMS.registerItem(BDItemIds.NET_AE_STORAGE_CELL,
             NetAEStorageCell::new);

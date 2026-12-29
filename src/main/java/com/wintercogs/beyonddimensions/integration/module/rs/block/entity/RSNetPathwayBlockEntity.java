@@ -23,22 +23,22 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
 {
 
     /**
-     * ResourceKey -> 数量
+     * ResourceKey -> amount
      */
     private final Object2LongOpenHashMap<ResourceKey> counts = new Object2LongOpenHashMap<>();
     /**
-     * ResourceKey -> 它在 all 中的下标
+     * ResourceKey -> its index in all
      */
     private final Object2IntOpenHashMap<ResourceKey> index = new Object2IntOpenHashMap<>();
     /**
-     * 展平的视图
+     * Flattened view
      */
     private final ArrayList<ResourceAmount> all = new ArrayList<>();
 
-    // ========= 订阅绑定 =========
+    // ---- Subscription binding ----
 
     /**
-     * 当前已订阅到的 UnifiedStorage（用对象身份幂等判断）
+     * Currently subscribed UnifiedStorage (use object identity for idempotence)
      */
     private @Nullable UnifiedStorage subscribedUnified = null;
 
@@ -46,13 +46,13 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
     private @Nullable AutoCloseable unifiedAnySub = null;
 
     /**
-     * 定期全量校准（0 表示关闭）
+     * Periodic full reconciliation (0 disables it)
      */
     private static final int FULL_REBUILD_INTERVAL_TICKS = 0;
     private long lastFullBuildGt = Long.MIN_VALUE;
 
     /**
-     * 避免重复注册网络变化的回调
+     * Avoid registering network change callbacks twice
      */
     private boolean netTaskRegistered = false;
 
@@ -71,8 +71,8 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
         if (netTaskRegistered) return;
         netTaskRegistered = true;
 
-        // netId / net 发生变化时会触发 setChanged() -> onNetChange()
-        // 这里注册一次“重绑”逻辑
+        // A change to netId / net triggers setChanged() -> onNetChange()
+        // Register rebinding logic once here
         addNetChangeTask(() -> runOnServerThread(this::refreshBindingIfNeeded));
     }
 
@@ -80,7 +80,7 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
     public void onLoad()
     {
         super.onLoad();
-        // BE load 后立刻尝试绑定一次（避免首次 iterator 才绑定）
+        // Try binding immediately after BE load instead of waiting for the first iterator
         refreshBindingIfNeeded();
     }
 
@@ -100,10 +100,10 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
         clearSnapshot();
     }
 
-    // ================= 供 Provider 调用 =================
+    // ---- Called by Provider ----
 
     /**
-     * iterator() 数据源：这里会做轻量“重绑兜底 + 可选定期校准”
+     * iterator() data source: performs lightweight rebinding fallback and optional periodic reconciliation
      */
     public Iterator<ResourceAmount> rsExternalSnapshotIterator()
     {
@@ -117,7 +117,7 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
     }
 
     /**
-     * insert/extract 用：返回当前 unified（可能为 null）
+     * For insert/extract: return the current unified (may be null)
      */
     public @Nullable UnifiedStorage getUnifiedStorageForRsOrNull()
     {
@@ -126,10 +126,10 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
         return net.getUnifiedStorage();
     }
 
-    // ================= 绑定 / 订阅 =================
+    // ---- Binding / subscription ----
 
     /**
-     * 幂等重绑：当 unified 身份变化（或从/到 null）时，取消旧订阅并订阅新目标
+     * Idempotent rebind: unsubscribe from the old target and subscribe to the new one when unified identity changes (including to or from null)
      */
     private void refreshBindingIfNeeded()
     {
@@ -142,25 +142,25 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
 
         if (current == null)
         {
-            // 目标消失：清空一次视图，避免 RS 继续看到旧数据
+            // Target disappeared: clear the view once so RS no longer sees stale data
             clearSnapshot();
             return;
         }
 
-        // delta：O(1) 更新快照
+        // delta: O(1) snapshot update
         unifiedDeltaSub = current.subscribeDeltaWeak(
                 this,
                 (be, type, size, insert) -> RSHelper.fromIStackToRSKey(type)
                         .ifPresent(key -> be.applyDelta(key, insert ? size : -size))
         );
 
-        // any：安排一次全量重建（在主线程执行）
+        // any: schedule a full rebuild on the main thread
         unifiedAnySub = current.subscribeAnyWeak(
                 this,
                 be -> be.runOnServerThread(((RSNetPathwayBlockEntity) be)::fullRebuildSnapshot)
         );
 
-        // 新目标：做一次全量构建对齐
+        // New target: perform a full build to synchronize
         fullRebuildSnapshot();
     }
 
@@ -190,7 +190,7 @@ public class RSNetPathwayBlockEntity extends NetedBlockEntity
         }
     }
 
-    // ================= 快照维护（O(1) 增量） =================
+    // ---- Snapshot maintenance (O(1) incremental updates) ----
 
     private void applyDelta(ResourceKey key, long diff)
     {

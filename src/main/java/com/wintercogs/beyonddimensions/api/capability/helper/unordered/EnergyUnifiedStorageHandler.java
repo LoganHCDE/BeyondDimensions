@@ -20,8 +20,8 @@ public class EnergyUnifiedStorageHandler implements EnergyHandler
     }
 
     /**
-     * @param receives 能否向网络存入能量
-     * @param extracts 能否从网络取出能量
+     * @param receives whether energy can be inserted into the network
+     * @param extracts whether energy can be extracted from the network
      */
     public EnergyUnifiedStorageHandler(UnifiedStorage storage, boolean receives, boolean extracts)
     {

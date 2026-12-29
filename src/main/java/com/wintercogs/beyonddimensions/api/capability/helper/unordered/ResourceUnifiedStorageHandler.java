@@ -11,9 +11,9 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 将 {@link UnifiedStorage} 中的一类资源暴露为 {@link ResourceHandler}，支持事务回滚。
- * 动态槽位视图：{@link #size()} 随存储内容实时变化，调用方持有的下标可能在两次调用间失效，
- * 因此越界的下标不抛错：读取返回空，插入与提取返回 0
+ * Exposes one resource type in {@link UnifiedStorage} as a {@link ResourceHandler}, with transaction rollback.
+ * Dynamic slot view: {@link #size()} changes with storage contents, so a caller's index may become invalid between calls.
+ * Out-of-range indexes do not throw: reads return empty, and insertion and extraction return 0
  */
 public abstract class ResourceUnifiedStorageHandler<R extends Resource> implements ResourceHandler<@NotNull R>
 {
@@ -31,12 +31,12 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
     protected abstract IStackKey<?> toKey(R resource);
 
     /**
-     * stack 对应的资源；不是这一类的堆叠时返回空资源
+     * Resource corresponding to stack; returns an empty resource for a stack of another type
      */
     protected abstract R toResource(Object stack);
 
     /**
-     * 下标处的资源键；越界时返回 null
+     * Resource key at the index; returns null if out of range
      */
     private IStackKey<?> keyAt(int index)
     {
@@ -59,7 +59,7 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
         IStackKey<?> key = keyAt(index);
         if (key == null) return emptyResource;
 
-        // 优先使用缓存的堆叠，避免每次读取都复制
+        // Prefer the cached stack to avoid copying on every read
         Object cached = storage.getOutStackByKey(key);
         return toResource(cached != null ? cached : key.copyStack());
     }
@@ -74,7 +74,7 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
     @Override
     public long getCapacityAsLong(int index, R resource)
     {
-        // 网络里一种资源可以远超一组，不按物品的堆叠上限截断，否则管道会认为已经装满
+        // A resource in the network can exceed one stack; do not cap it at the item stack limit or pipes will think it is full
         return Math.max(0L, storage.getSlotCapacity(0));
     }
 
@@ -97,7 +97,7 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
     }
 
     /**
-     * 网络按资源存取，不区分下标：默认实现会逐个下标重试，被拒收的资源要重复尝试上万次，存储规则的单次上限也会被绕过
+     * Network access ignores indexes. The default retries rejected resources at each index tens of thousands of times and bypasses per-operation storage limits
      */
     @Override
     public int insert(R resource, int amount, @NotNull TransactionContext transaction)

@@ -23,7 +23,7 @@ import dev.compixel.ui.ore.scroll.OreScrollbarStyle
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlinx.coroutines.launch
 
-/** 滚轮按固定步长 [step] 纵向滚动，先于内层处理并消费滚轮避免穿透到外层 */
+/** Scroll vertically by fixed [step] on the wheel, handling and consuming it before inner content to prevent propagation to the outer container. */
 fun Modifier.bdWheelStep(state: ScrollState, step: Dp): Modifier = composed {
     val scope = rememberCoroutineScope()
     val pixels = with(LocalDensity.current) { step.toPx() }
@@ -36,7 +36,7 @@ fun Modifier.bdWheelStep(state: ScrollState, step: Dp): Modifier = composed {
     }
 }
 
-/** 纵向可滚动容器：内容超出时右侧出现 OreScrollbar，不参与高度测量以免撑开弹窗 */
+/** Vertically scrollable container. An OreScrollbar appears on the right when content overflows and does not affect height measurement or expand popups. */
 @Composable
 fun BdScrollColumn(
     modifier: Modifier = Modifier,

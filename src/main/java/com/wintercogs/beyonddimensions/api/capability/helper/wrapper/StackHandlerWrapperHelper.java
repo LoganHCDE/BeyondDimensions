@@ -7,10 +7,10 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * stackWrappers用于将不同类型的外部接口包装为IStackHandlerWrapper，使超越维度能始终将可操作的外界容器视为IStackHandlerWrapper，降低与不同模组间的交互成本
+ * stackWrappers wraps external interfaces of different types as IStackHandlerWrapper so Beyond Dimensions can treat external containers uniformly and interact with other mods more easily
  */
 public class StackHandlerWrapperHelper
 {
-    // 资源类型 -> 包装器
+    // Resource type -> wrapper
     public static final Map<Identifier, Function<?, IStackHandlerWrapper<?>>> stackWrappers = new HashMap<>();
 }

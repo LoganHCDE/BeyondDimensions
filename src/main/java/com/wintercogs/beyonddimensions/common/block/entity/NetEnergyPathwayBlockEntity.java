@@ -39,7 +39,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
         super(BDBlockEntities.NET_ENERGY_PATHWAY_BLOCK_ENTITY.get(), pos, blockState);
     }
 
-    // 能力注册
+    // Register capabilities.
     public static void registerCapability(RegisterCapabilitiesEvent event)
     {
         event.registerBlockEntity(
@@ -49,7 +49,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
         );
     }
 
-    // 按面限制存取，禁用的面没有能力。开启主动弹出后，会被推送的面不再接收：推出去的能量不能从同一面流回网络
+    // Restrict access by side. Disabled sides have no capability. When active ejection is on, pushed sides no longer accept energy back into the network.
     private @Nullable EnergyHandler energyFor(@Nullable Direction side)
     {
         SideMode mode = MachineSides.mode(this, side);
@@ -78,7 +78,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
         setSetting(BDMachineSettings.POP.get(), newMode);
     }
 
-    // 面配置与主动弹出决定对外暴露的能量能力
+    // Side configuration and active ejection determine the exposed energy capability.
     @Override
     protected void onSettingsChanged()
     {
@@ -109,7 +109,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
         }
     }
 
-    // 向 target 送入能量，返回它接收的数量
+    // Send energy to target and return the amount it accepts.
     private static int send(EnergyHandler target, long amount, boolean simulate)
     {
         try (Transaction transaction = Transaction.openRoot())
@@ -133,7 +133,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
 
         for (Direction dir : directions)
         {
-            // 只送往允许输出的面
+            // Send only to sides that allow output.
             if (!MachineSides.mode(this, dir).allowsOutput())
                 continue;
             BlockPos targetPos = this.getBlockPos().relative(dir);
@@ -143,7 +143,7 @@ public class NetEnergyPathwayBlockEntity extends BaseMachineBlockEntity implemen
                 EnergyHandler otherStorage = level.getCapability(Capabilities.Energy.BLOCK, targetPos, dir.getOpposite());
                 if (otherStorage != null)
                 {
-                    // 先模拟网络能给多少、对方能收多少，再只取出收得下的能量
+                    // Simulate how much the network can provide and the recipient can accept, then extract only what fits.
                     net.getUnifiedStorage().extractInto(EnergyStackKey.INSTANCE, Integer.MAX_VALUE, false,
                             offer -> send(otherStorage, offer.amount(), true),
                             taken -> taken.amount() - send(otherStorage, taken.amount(), false));

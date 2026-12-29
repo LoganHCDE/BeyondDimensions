@@ -10,13 +10,13 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.AbstractContainerMenu
 
-/** 取出界面翻译文字 */
+/** Get translated UI text. */
 fun tr(key: String, vararg args: Any): String = Component.translatable(key, *args).string
 
-// 一屏的图标一帧画完
+// Draw all icons on a screen in one frame.
 private const val ICONS_PER_FRAME = 512
 
-/** 窗口纵向空间不足时自动降档整数缩放，保持像素对齐并避免压扁底部物品栏 */
+/** Reduce integer scale when the window lacks vertical space, preserving pixel alignment and preventing the inventory at the bottom from being squashed. */
 internal fun fitVerticalScale(framebufferHeight: Int, guiScale: Int, minFitHeightDp: Int): Float {
     val maxScale = guiScale.coerceAtLeast(1)
     val needed = minFitHeightDp + 6
@@ -28,11 +28,11 @@ internal fun fitVerticalScale(framebufferHeight: Int, guiScale: Int, minFitHeigh
     return 1f / maxScale
 }
 
-// 可打印按键的键码是它输出的字符；退格、回车等是控制字符，方向键、功能键等的键码大于所有字符
+// Printable key codes are their output characters. Backspace and Enter are control characters; arrow and function key codes exceed all characters.
 private val KeyEvent.isPrintable
     get() = keycode() in 0x20..Character.MAX_CODE_POINT && keycode() != 0x7F
 
-/** 带原版槽位的 BD 菜单界面，用 [BdSlotAdapter] 显示虚拟资源。JEI 与 EMI 的联动按这个类识别 BD 界面 */
+/** BD menu screen with vanilla slots. Uses [BdSlotAdapter] to show virtual resources. JEI and EMI integrations identify BD screens by this class. */
 abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
     ComposeInventoryScreen<M>(
         menu,
@@ -41,13 +41,13 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
         NativeItemOptions(cacheCapacity = 512, preparationsPerFrame = ICONS_PER_FRAME),
         design = BdDesign,
     ) {
-    /** 界面正常排版所需的最小高度（dp），高度不足时自动降档整数缩放 */
+    /** Minimum height in dp for normal layout. Integer scale is reduced if height is insufficient. */
     protected open val minFitHeightDp: Int = 228
 
     @Suppress("UNCHECKED_CAST")
     protected val adapter = inventory.adapter as BdSlotAdapter<M>
 
-    /** 附属模组注入这个界面的页 */
+    /** Pages injected into this screen by addons */
     protected val pages = BdPageHost(container, this, inventory, gameThread, ::requestClose)
 
     override fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float =
@@ -60,7 +60,7 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
     override fun keyPressed(event: KeyEvent): Boolean {
         val editing = hasTextInputFocus
         val handled = super.keyPressed(event)
-        // 编辑文字时占用可打印按键，避免配方查看器把 R、U 等当作快捷键
+        // Consume printable keys while editing text so recipe viewers do not treat R, U, and similar keys as shortcuts.
         return handled || (editing && event.isPrintable)
     }
 
@@ -69,7 +69,7 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
     }
 }
 
-/** 没有槽位的 BD 菜单界面 */
+/** BD menu screen without slots */
 abstract class BdMenuScreen<M : AbstractContainerMenu>(menu: M, title: Component) :
     ComposeMenuScreen<M>(
         menu,
@@ -77,10 +77,10 @@ abstract class BdMenuScreen<M : AbstractContainerMenu>(menu: M, title: Component
         nativeItemOptions = NativeItemOptions(cacheCapacity = 256, preparationsPerFrame = ICONS_PER_FRAME),
         design = BdDesign,
     ) {
-    /** 界面正常排版所需的最小高度（dp），高度不足时自动降档整数缩放 */
+    /** Minimum height in dp for normal layout. Integer scale is reduced if height is insufficient. */
     protected open val minFitHeightDp: Int = 228
 
-    /** 附属模组注入这个界面的页 */
+    /** Pages injected into this screen by addons */
     protected val pages = BdPageHost(container, this, null, gameThread, ::requestClose)
 
     override fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float =

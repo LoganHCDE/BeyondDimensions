@@ -49,8 +49,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 合成区：一个产物槽与 3×3 的合成格。服务端的合成格就是玩家自己保留在 {@link PlayerWorkbenches} 里的那份，
- * 上次保留的物品随之出现；物品退回 {@code storage} 或背包
+ * Crafting area: one result slot and a 3x3 crafting grid. The server grid is the player's own grid in {@link PlayerWorkbenches},
+ * so previously retained items appear; items return to {@code storage} or the inventory.
  */
 public class CraftingWidget extends MenuWidget implements BatchCraftWidget, RecipeFillWidget
 {
@@ -61,9 +61,9 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     private final TransientCraftingContainer craftSlots;
     private final ResultContainer resultSlots = new ResultContainer();
 
-    // 扣除一次合成的原料时合成格会逐格改动，扣完之后才重新匹配配方
+    // The crafting grid changes slot by slot while consuming ingredients, so rematch the recipe after consumption
     private boolean consumingIngredients;
-    // 连续合成时沿用的配方：每次合成后先试它，产物等这一批结束后再同步给客户端
+    // Recipe reused for consecutive crafts: try it after each craft and synchronize the result after the batch
     private @Nullable RecipeHolder<CraftingRecipe> batchRecipe;
 
     public CraftingWidget(BDBaseMenu menu, IStackHandler storage)
@@ -77,12 +77,12 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         addSlot(new AutoRefillResultSlot(this, player, craftSlots, resultSlots, 0));
         for (int i = 0; i < 9; ++i)
             addSlot(new Slot(craftSlots, i, 0, 0, Slot.Section.INPUT));
-        // 保留下来的物品可能正好组成配方
+        // Retained items may already form a recipe
         updateResult(null, true);
     }
 
     /**
-     * 退回物品与补充原料用的存储
+     * Storage used to return items and replenish ingredients
      */
     public IStackHandler storage()
     {
@@ -90,7 +90,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 产物槽的编号
+     * Result slot index
      */
     public int resultSlot()
     {
@@ -98,7 +98,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 合成格第一个槽位的编号
+     * Index of the first crafting grid slot
      */
     public int gridStart()
     {
@@ -106,7 +106,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 合成格最后一个槽位的编号加一
+     * Index after the last crafting grid slot
      */
     public int gridEnd()
     {
@@ -147,10 +147,10 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 按合成格重新匹配配方，结果放进产物槽。
+     * Rematch the recipe against the crafting grid and put the result in the result slot.
      *
-     * @param hint 先试的配方，合成格仍然符合它时不再查找
-     * @param send 是否立即把产物发给客户端；不发时由之后的同步带上
+     * @param hint recipe to try first; skip searching if the grid still matches it
+     * @param send whether to send the result to the client immediately; otherwise a later synchronization sends it
      */
     private void updateResult(@Nullable RecipeHolder<CraftingRecipe> hint, boolean send)
     {
@@ -182,7 +182,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
                 ? serverLevel.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level) : Optional.empty();
     }
 
-    // 合成格仍然符合这份合成配方时返回它，否则为 null
+    // Return this crafting recipe if the grid still matches it, otherwise null
     private @Nullable RecipeHolder<CraftingRecipe> matching(@Nullable RecipeHolder<?> recipe, CraftingInput input)
     {
         return recipe != null && recipe.value() instanceof CraftingRecipe crafting && crafting.matches(input, player.level())
@@ -190,7 +190,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 合成一次后留在合成格各位置的剩余物，按产出这份产物的配方计算；它已不符合合成格时重新查找
+     * Items remaining in each crafting grid position after one craft, calculated from the result recipe; search again if it no longer matches
      */
     public NonNullList<ItemStack> remainingItems(@Nullable RecipeHolder<?> recipe, CraftingInput input)
     {
@@ -199,7 +199,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             crafting = getRecipe(input, player.level()).orElse(null);
         if (crafting != null)
             return crafting.value().getRemainingItems(input);
-        // 没有配方时原料原样留下
+        // Leave ingredients unchanged when there is no recipe
         NonNullList<ItemStack> items = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++)
             items.set(i, input.getItem(i));
@@ -207,7 +207,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 扣除一次合成的原料：其间合成格逐格改动，不随每一格重新匹配配方，扣完后匹配一次
+     * Consume ingredients for one craft: the grid changes slot by slot, and the recipe is rematched once after consumption
      */
     public void consumeIngredients(Runnable consume)
     {
@@ -224,7 +224,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 连续合成：其间每次从产物槽取出都会合成一份，先试这一批的配方，产物在结束后同步一次
+     * Craft repeatedly: each result slot extraction crafts one item, tries the batch recipe first, and synchronizes the result once at the end
      */
     @Override
     public void craftBatch(Runnable crafts)
@@ -254,7 +254,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 清空合成格：{@code toStorageFirst} 时先退回存储，否则先退回背包
+     * Clear the crafting grid: return items to storage first if {@code toStorageFirst}, otherwise to the inventory first
      */
     public void cleanGrid(boolean toStorageFirst)
     {
@@ -270,8 +270,8 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 把一堆物品还给玩家：按偏好依次送回存储与背包，最后掉在玩家脚下；
-     * 背包已经不能用时跳过背包，优先背包的直接掉落。会修改传入的堆叠
+     * Return a stack to the player: send it to storage and inventory in the preferred order, then drop the remainder at the player's feet;
+     * skip the inventory if it is unavailable, dropping directly when inventory is preferred. Modifies the supplied stack.
      */
     public static void returnStack(Player player, IStackHandler storage, ItemStack stack, boolean toStorageFirst)
     {
@@ -295,8 +295,8 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 放进背包的物品之后还在不在：断开连接时背包已经存档；死亡时背包已经掉落，只有保留物品栏或旁观时会带到重生之后。
-     * 切换维度时玩家先从旧维度移除、再关闭菜单，背包仍跟着玩家走，与原版工作台一样照常归还
+     * Whether items placed in the inventory remain there: on disconnect it is already saved; on death it is dropped unless inventory is kept or the player is a spectator.
+     * When changing dimensions the player leaves the old dimension before the menu closes, but keeps the inventory, so return items as with a vanilla crafting table.
      */
     private static boolean canReceive(Player player)
     {
@@ -310,8 +310,8 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 关闭菜单：保留时合成格里的物品留在 {@link PlayerWorkbenches}，否则按退回方向清空。
-     * 玩家断线时也留在合成格里：玩家数据在菜单关闭之前就保存了，物品已经在那份数据里，再退回就多出一份
+     * Close the menu: retained grid items stay in {@link PlayerWorkbenches}; otherwise clear them in the return direction.
+     * Items also stay on disconnect: player data was saved before the menu closed and already contains them, so returning them would duplicate them.
      */
     @Override
     public void removed(@NotNull Player player)
@@ -326,13 +326,13 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
-     * 按配方查看器给出的原料填充合成格：先清空合成格，原料先从背包取，再从存储取。
-     * 原料多于九格且允许打包时，全部装进一个压缩物质球
+     * Fill the crafting grid with recipe viewer ingredients: clear the grid first, then take ingredients from inventory before storage.
+     * If ingredients exceed nine slots and packing is allowed, pack them all into one compressed matter orb.
      */
     @Override
     public boolean fillRecipe(List<IStackKey<?>> inputKeys, List<Long> amount, boolean compressOverflow, @Nullable Identifier recipe)
     {
-        // 请求来自客户端，先完整校验再触碰任何物品
+        // The request comes from the client; validate it fully before touching any items
         if (player.level().isClientSide() || player.containerMenu != menu || !player.isAlive() || player.isSpectator() || !menu.stillValid(player))
             return false;
         if (inputKeys == null || amount == null || inputKeys.size() != amount.size() || inputKeys.size() > 4096)
@@ -346,16 +346,16 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             Long need = amount.get(i);
             if (key == null || need == null || need < 0)
                 return false;
-            // 放入合成格的只能是物品；打包进物质压缩球时才允许其他资源
+            // Only items can enter the crafting grid; other resources are allowed only when packing into a compressed matter orb
             if (!packed && need > 0 && !key.isEmpty() && !(key instanceof ItemStackKey))
                 return false;
-            // 套到上限的物质球不能再打包进新的物质球
+            // A matter orb at the nesting limit cannot be packed into a new matter orb
             if (packed && need > 0 && !MatterCompressionBall.canBePacked(key))
                 return false;
         }
         if (packed && !fitsInMatterBall(inputKeys, amount))
         {
-            // 请求有效但不能照做：把原因告诉玩家并视为已处理
+            // The request is valid but cannot be fulfilled: tell the player why and treat it as handled
             player.sendSystemMessage(Component.translatable("msg.beyonddimensions.matter_compress_ball.too_large"));
             return true;
         }
@@ -378,7 +378,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
 
             int need = (int) Math.min(itemStackKey.getVanillaMaxStackSize(), needL);
 
-            // 只有实际转移时才复制堆叠，且槽位数量有限，整体性能可控
+            // Copy stacks only for actual transfers; the number of slots is limited, so overall performance is manageable
             int remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), need);
             if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
 
@@ -388,7 +388,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         return true;
     }
 
-    // 过大的压缩物质球会让持有它和它附近的玩家断线，编码超出上限的内容不予打包
+    // Oversized compressed matter orbs disconnect their holder and nearby players; do not pack contents whose encoding exceeds the limit
     private boolean fitsInMatterBall(List<IStackKey<?>> inputKeys, List<Long> amount)
     {
         List<KeyAmount> contents = new ArrayList<>(inputKeys.size());
@@ -453,7 +453,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         }
     }
 
-    // 从背包主槽位取出物品，返回还差多少
+    // Take items from the main inventory slots and return the amount still needed
     static int extractFromInventory(Inventory inventory, ItemStack template, int amount)
     {
         int remaining = amount;
@@ -471,7 +471,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         return remaining;
     }
 
-    // 从存储取出物品，返回还差多少
+    // Take items from storage and return the amount still needed
     static int extractFromStorage(IStackHandler storage, IStackKey<?> type, int amount)
     {
         KeyAmount extraction = storage.extract(type, amount, false, false);

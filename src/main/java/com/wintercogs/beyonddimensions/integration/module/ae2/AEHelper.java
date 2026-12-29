@@ -18,7 +18,7 @@ import java.util.function.Function;
 
 public class AEHelper
 {
-    // 类型转换函数 在任何时间点注册都可
+    // Type conversion functions can be registered at any time
     public static final Map<Identifier, Function<IStackKey<?>, Optional<AEKey>>> ISTACK_TO_AEKEY_MAP = new HashMap<>();
     public static final Map<AEKeyType, Function<AEKey, Optional<IStackKey<?>>>> AEKEY_TO_STACK_TYPE_MAP = new HashMap<>();
 

@@ -46,7 +46,7 @@ public abstract class BDModelProvider extends ModelProvider
     public abstract @NotNull String getName();
 
     /**
-     * 本模组方块模型的 id：name 是 models/block 下的路径
+     * ID of a block model in this mod: name is the path under models/block
      */
     protected static Identifier blockModel(String name)
     {
@@ -54,7 +54,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 生成单个流体桶模型：
+     * Generate one fluid bucket model:
      * {
      * "parent": "neoforge:item/bucket",
      * "loader": "neoforge:fluid_container",
@@ -81,7 +81,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 流体方块的模型只提供粒子贴图，与原版的水、岩浆相同
+     * Fluid block models provide only a particle texture, like vanilla water and lava
      */
     protected void fluidBlock(BlockModelGenerators blockModels, BDFluids.FluidEntry e)
     {
@@ -91,7 +91,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 六面完整方块，见 {@link SixFacedBlock}；设置完调用 build
+     * Full six-faced block, see {@link SixFacedBlock}; call build after configuration
      */
     protected SixFacedBlock sixFaced(BlockModelGenerators blockModels, DeferredBlock<?> block)
     {
@@ -99,7 +99,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 模型自己写在 models/block/&lt;方块 id&gt;.json 里、所有状态都用它的方块，连同物品
+     * A block and its item with a custom model in models/block/&lt;block id&gt;.json used by all states
      */
     protected void customModelBlockWithItem(BlockModelGenerators blockModels, DeferredBlock<?> block)
     {
@@ -109,7 +109,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 每个方块状态用 model 给出的模型，并按方块的朝向转动；模型要做成正面朝北、顶面朝上
+     * Each block state uses the model supplied by model, rotated with the block facing; the model must face north with its top up
      */
     protected static void orientedBlock(BlockModelGenerators blockModels, Block block, Function<BlockState, Identifier> model)
     {
@@ -143,7 +143,7 @@ public abstract class BDModelProvider extends ModelProvider
     }
 
     /**
-     * 方块状态里模型绕 x、y、z 轴各转多少度；能只绕 x、y 轴转出来时不用 z 轴
+     * Degrees to rotate the block state model around the x, y and z axes; omit z when x and y suffice
      */
     private static Variant.SimpleModelState pose(Orientation orientation)
     {

@@ -27,27 +27,27 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 资源菜单的操作请求，全部由服务端校验后执行。
- * 资源优先以本菜单内的句柄引用；外部配方查看器提供的资源可以直接携带资源键。
+ * Resource menu action requests, all validated by the server before execution.
+ * Resources are preferably referenced by a menu-local handle; resources supplied by external recipe viewers may carry a resource key directly.
  */
 public final class BDMenuCommands
 {
     /**
-     * 句柄为 -1 时使用 literal 携带的资源键
+     * Use the resource key carried by literal when the handle is -1
      */
     public record Key(long handle, IStackKey<?> literal)
     {
     }
 
     /**
-     * @param modifiers 按住的修饰键与点击标志，见 {@link SlotClick#SHIFT} 等
+     * @param modifiers held modifier keys and click flags, see {@link SlotClick#SHIFT} and others
      */
     public record Click(int slot, Key key, long amount, int button, int modifiers)
     {
     }
 
     /**
-     * 右键菜单的"取出 x 个"
+     * "Take x" in the right-click menu
      */
     public record Take(int slot, Key key, long amount)
     {
@@ -58,7 +58,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 按配方查看器给出的原料填充工作台 {@code workbench}；{@code recipe} 是配方的 ID，没有时为 null
+     * Fill workstation {@code workbench} with ingredients from a recipe viewer; {@code recipe} is the recipe ID, or null if absent
      */
     public record Recipe(Identifier workbench, List<Key> keys, List<Long> amounts, boolean compress,
                          @Nullable Identifier recipe)
@@ -75,7 +75,7 @@ public final class BDMenuCommands
     private static final int FEEDBACK_INTERVAL_TICKS = 20;
 
     /**
-     * 把工作台 {@code workbench} 里的物品还给玩家，{@code toStorage} 时先退回存储
+     * Return items in workstation {@code workbench} to the player; when {@code toStorage} is set, return them to storage first
      */
     public record WorkbenchClear(Identifier workbench, boolean toStorage)
     {
@@ -97,7 +97,7 @@ public final class BDMenuCommands
             });
 
     /**
-     * 工作台的偏好：清空时优先退回存储还是背包，关闭时是否保留。保存在玩家身上，关闭菜单时由服务器按它处理
+     * Workstation preferences: return to storage or inventory first when cleared, and whether to keep items on close. Stored on the player and applied by the server on menu close.
      */
     public record WorkbenchPreference(boolean toStorage, boolean keep)
     {
@@ -118,7 +118,7 @@ public final class BDMenuCommands
                 return true;
             });
 
-    // 资源键的编解码依赖本菜单的注册表上下文，因此以下操作按菜单实例创建
+    // Resource key codecs depend on this menu's registry context, so create the following actions per menu instance.
     public final MenuAction<BDBaseMenu, Click> CLICK;
     public final MenuAction<BDBaseMenu, Take> TAKE;
     public final MenuAction<BDBaseMenu, Ghost> GHOST;
@@ -192,7 +192,7 @@ public final class BDMenuCommands
                 },
                 in -> new Ghost(in.readInt(), nativeKey.read(in), in.readLong()));
         GHOST = MenuAction.of("bd_ghost", ghostCodec, BDMenuResources.MAX_ACTION_BYTES, (m, player, ghost) -> {
-            // 标记槽只接受 0 或 1 个资源作为模板
+            // Flag slots accept only 0 or 1 resources as a template.
             if (ghost.slot() < 0 || ghost.slot() >= m.slots.size() || ghost.amount() < 0 || ghost.amount() > 1
                     || !(m.slots.get(ghost.slot()) instanceof AbstractStackTypedSlot slot) || !slot.isFake())
                 return false;
@@ -249,7 +249,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 注册槽位点击与标记，并在客户端提示失败的请求
+     * Register slot clicks and flags, and notify the client of failed requests
      */
     public <M extends BDBaseMenu> MenuSync<M> inventory(MenuSync<M> sync)
     {
@@ -257,7 +257,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 注册工作区的配方填充、清空与偏好，由存储菜单调用
+     * Register recipe filling, clearing, and preferences for the work area; called by the storage menu
      */
     public <M extends BDBaseMenu> MenuSync<M> workbenches(MenuSync<M> sync)
     {
@@ -304,7 +304,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 已有句柄的资源以句柄引用，否则直接携带资源键
+     * Reference resources with existing handles by handle; otherwise carry the resource key directly
      */
     public Key reference(IStackKey<?> key)
     {
@@ -315,7 +315,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * @param modifiers 按住的修饰键，见 {@link SlotClick#SHIFT} 等
+     * @param modifiers held modifier keys, see {@link SlotClick#SHIFT} and others
      */
     public boolean click(int slot, KeyAmount key, int button, int modifiers)
     {
@@ -333,7 +333,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 请服务器按原料填充工作台 {@code workbench}，见 {@link RecipeFillWidget}；{@code recipe} 是配方的 ID，没有时为 null
+     * Ask the server to fill workstation {@code workbench} with ingredients, see {@link RecipeFillWidget}; {@code recipe} is the recipe ID, or null if absent
      */
     public boolean recipe(Identifier workbench, List<IStackKey<?>> keys, List<Long> amounts, boolean compress,
                           @Nullable Identifier recipe)
@@ -345,7 +345,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 请服务器把工作台 {@code workbench} 里的物品还给玩家，{@code toStorage} 时先退回存储
+     * Ask the server to return items in workstation {@code workbench} to the player; when {@code toStorage} is set, return them to storage first
      */
     public boolean clearWorkbench(Identifier workbench, boolean toStorage)
     {
@@ -353,7 +353,7 @@ public final class BDMenuCommands
     }
 
     /**
-     * 工作台的偏好在首个快照到达后才能发送，之前的设置会暂存
+     * Workstation preferences can be sent only after the first snapshot arrives; earlier settings are held temporarily
      */
     public void preference(boolean toStorage, boolean keep)
     {

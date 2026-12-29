@@ -27,7 +27,7 @@ public final class EmptyStackKey implements IStackKey<EmptyStackKey.EmptyStackTy
     public static final EmptyStackKey INSTANCE = new EmptyStackKey();
 
     /**
-     * 无字段的新格式：decode 直接返回单例，encode 不写任何键
+     * Fieldless new format: decode returns the singleton directly and encode writes no keys
      */
     public static final MapCodec<EmptyStackKey> TYPE_CODEC = new MapCodec<>()
     {
@@ -43,7 +43,7 @@ public final class EmptyStackKey implements IStackKey<EmptyStackKey.EmptyStackTy
                                                                     com.mojang.serialization.DynamicOps<T> ops,
                                                                     com.mojang.serialization.RecordBuilder<T> prefix)
         {
-            return prefix; // 不写任何字段
+            return prefix; // Write no fields
         }
 
         @Override

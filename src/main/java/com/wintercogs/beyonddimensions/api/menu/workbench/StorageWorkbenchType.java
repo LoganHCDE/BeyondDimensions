@@ -8,14 +8,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Function;
 
 /**
- * 存储界面工作区里一个工作台在菜单一侧的部分：玩家能否使用它，以及它在菜单里的部件（槽位与逻辑）。
- * 用 {@link StorageWorkbenchTypes#register} 在通用初始化中注册；它的界面在客户端的
- * {@code com.wintercogs.beyonddimensions.api.ui.storage.StorageWorkbenches} 里以同一个 ID 注册
+ * The menu side of a workstation in the storage screen work area: player access and its menu widget (slots and logic).
+ * Register with {@link StorageWorkbenchTypes#register} during common initialization; register its screen on the client in
+ * {@code com.wintercogs.beyonddimensions.api.ui.storage.StorageWorkbenches} under the same ID.
  */
 public interface StorageWorkbenchType
 {
     /**
-     * 总能使用、在菜单里有一个部件的工作台
+     * A workstation that is always available and has one menu widget
      */
     static StorageWorkbenchType of(Function<DimensionsNetMenu, ? extends MenuWidget> widget)
     {
@@ -30,8 +30,8 @@ public interface StorageWorkbenchType
     }
 
     /**
-     * 打开存储界面时在服务端判断一次：这个玩家能否使用这个工作台，例如用过某个道具之后才能使用。
-     * 不能使用的工作台不出现在工作区的下拉框里，菜单里也没有它的部件
+     * Checked once on the server when the storage screen opens: whether this player can use the workstation, for example after using an item.
+     * Unavailable workstations do not appear in the work area dropdown and have no widget in the menu.
      */
     default boolean isAvailable(ServerPlayer player)
     {
@@ -39,7 +39,7 @@ public interface StorageWorkbenchType
     }
 
     /**
-     * 工作台在菜单里的部件，客户端与服务端各构造一次；没有槽位的工作台返回 null
+     * The workstation's menu widget, constructed once on each side; return null for a workstation without slots
      */
     default @Nullable MenuWidget createWidget(DimensionsNetMenu menu)
     {

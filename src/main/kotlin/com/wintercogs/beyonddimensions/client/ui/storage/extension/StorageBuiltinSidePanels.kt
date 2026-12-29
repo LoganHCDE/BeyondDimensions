@@ -14,7 +14,7 @@ import com.wintercogs.beyonddimensions.client.ui.storage.StorageScreen
 import com.wintercogs.beyonddimensions.client.ui.storage.section.CategoryEditorPanel
 import dev.compixel.host.gameState
 
-/** BD 内置的分类编辑侧边面板，在 [com.wintercogs.beyonddimensions.client.init.BDSidePanels] 注册 */
+/** BD built-in category editor side panel, registered in [com.wintercogs.beyonddimensions.client.init.BDSidePanels] */
 internal object CategoryEditorSidePanel : StorageSidePanel {
     override fun width(context: StorageSidePanelContext): Int = StorageSidePanels.DEFAULT_WIDTH
 
@@ -28,7 +28,7 @@ internal object CategoryEditorSidePanel : StorageSidePanel {
         val controller = screen.controller
         val text = screen.layout.text
         val currentEditor by gameState { controller.editorState() }
-        // 收起动画期间保留最后一次编辑状态，避免内容突然变空
+        // Retain the last editor state during the closing animation to avoid abruptly empty content.
         val lastEditor = remember { arrayOfNulls<CategoryEditor>(1) }
         currentEditor?.let { lastEditor[0] = it }
         val editor = lastEditor[0] ?: return

@@ -40,7 +40,7 @@ public class UnstableSpaceTimeFragment extends Item
         }
         else
         {
-            // 没初始化时显示默认值
+            // Show the default value when uninitialized.
             long def = ServerConfigRuntime.fragmentTransferTime;
             tooltipAdder.accept(Component.translatable(
                     "tooltip.item.unstable_space_time.long_data",
@@ -69,7 +69,7 @@ public class UnstableSpaceTimeFragment extends Item
         final long currentTick = level.getGameTime();
         final long lastProcessed = stack.getOrDefault(BDDataComponents.TIME_LINE, currentTick);
 
-        // 每 200 tick（10 秒）处理一次，避免频繁同步
+        // Process every 200 tick (10 seconds) to avoid frequent synchronization.
         if (currentTick - lastProcessed <= 200L)
         {
             return;
@@ -84,7 +84,7 @@ public class UnstableSpaceTimeFragment extends Item
             return;
         }
 
-        // 剩余时间小于10直接转换
+        // Convert immediately when fewer than 10 remain.
         ItemStack stable = new ItemStack(BDItems.STABLE_SPACE_TIME_FRAGMENT.get(), stack.getCount());
         if (slot != null)
         {

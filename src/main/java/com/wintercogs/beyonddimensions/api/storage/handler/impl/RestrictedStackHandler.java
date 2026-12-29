@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 另一个 {@link StackHandler} 的视图：读取原样转发，可以禁止放入或取出，用于按面限制方块的能力。
- * 它本身不存任何东西，StackHandler 的每个公开方法都要在这里转发，新增方法时同样
+ * A view of another {@link StackHandler}: forwards reads and can forbid insertion or extraction for side-based block capability restrictions.
+ * Stores nothing itself. Every public StackHandler method must be forwarded here, including newly added methods.
  */
 public class RestrictedStackHandler extends StackHandler
 {
@@ -31,7 +31,7 @@ public class RestrictedStackHandler extends StackHandler
         this.allowsOutput = allowsOutput;
     }
 
-    // 直接改写会绕过放入与取出的限制，只在两者都允许时转发
+    // Direct modification bypasses insertion and extraction restrictions, so forward only when both are allowed
     private boolean unrestricted()
     {
         return allowsInput && allowsOutput;

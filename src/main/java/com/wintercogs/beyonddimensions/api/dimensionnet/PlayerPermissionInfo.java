@@ -11,7 +11,7 @@ public record PlayerPermissionInfo(String name, NetPermissionlevel level)
 
     public static final StreamCodec<ByteBuf, NetPermissionlevel> NET_PERMISSIONLEVEL_STREAM_CODEC = netPermissionlevelStreamCodec();
 
-    // 定义数据包的流编码方式 注册用
+    // Define the packet stream codec for registration
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerPermissionInfo> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.STRING_UTF8,

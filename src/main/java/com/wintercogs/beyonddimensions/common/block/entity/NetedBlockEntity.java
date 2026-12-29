@@ -42,9 +42,9 @@ public abstract class NetedBlockEntity extends BlockEntity
     private static final String NET_ID = "net_id";
     private static final String LEGACY_NET_ID = "netId";
 
-    // 存储接口所对应的维度网络id，用于和维度网络交互
-    private int netId = -1;// 初始化为-1，任何小于0（不包括0）的id表示未绑定网络
-    private DimensionsNet net = null; //缓存net
+    // Dimensional network ID associated with this storage interface, used to interact with the network.
+    private int netId = -1;// Initialize to -1; any ID below 0 means no network is bound.
+    private DimensionsNet net = null; // Cached net
     private List<Runnable> onNetChangeRunnables = new ArrayList<>();
 
     public NetedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
@@ -65,11 +65,11 @@ public abstract class NetedBlockEntity extends BlockEntity
         int previousNetId = this.netId;
         this.netId = id;
 
-        // 标识符变化时更新缓存
+        // Update the cache when the identifier changes.
         if (level != null)
         {
             refreshNetCache();
-            invalidateCapabilities(); // 相邻方块缓存的能力还指向原来的网络
+            invalidateCapabilities(); // Capabilities cached by neighboring blocks still point to the old network.
             setChanged();
             syncToClient();
 
@@ -96,7 +96,7 @@ public abstract class NetedBlockEntity extends BlockEntity
         setNetId(-1);
     }
 
-    // 方块被移除时解绑，发出 NetedBlockEvent.Unbound；此后方块实体就不在世界里了
+    // Unbind and emit NetedBlockEvent.Unbound when the block is removed; the block entity is no longer in the world afterward.
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
@@ -129,14 +129,14 @@ public abstract class NetedBlockEntity extends BlockEntity
 
     public DimensionsNet getNet()
     {
-        if (netId >= 0) // netId作为方块网络的第一标识符高于缓存
+        if (netId >= 0) // netId is the primary identifier of the block's network and takes precedence over the cache.
         {
             if (net == null || net.deleted)
             {
-                // 当缓存无效时尝试更正
+                // Try to correct an invalid cache.
                 refreshNetCache();
             }
-            return net; // 返回最终缓存
+            return net; // Return the final cached value.
         }
         else
         {
@@ -144,7 +144,7 @@ public abstract class NetedBlockEntity extends BlockEntity
         }
     }
 
-    // 更新网络缓存
+    // Update the network cache.
     protected void refreshNetCache()
     {
         if (getLevel() instanceof ServerLevel)
@@ -161,7 +161,7 @@ public abstract class NetedBlockEntity extends BlockEntity
         }
     }
 
-    // 朝向变化后各面的能力不同，任何改动方块状态的方式都会经过这里；熔炉点火之类的变化不影响能力
+    // A change of facing changes side capabilities. All block state changes pass through here; changes such as furnace ignition do not affect capabilities.
     @Override
     @SuppressWarnings("deprecation")
     public void setBlockState(@NotNull BlockState state)
@@ -195,7 +195,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     {
         super.loadAdditional(input);
         readNetId(input);
-        invalidateCapabilities(); // 命令、结构和带数据的方块物品会直接改动世界里的方块实体
+        invalidateCapabilities(); // Commands, structures, and block items with data directly change block entities in the world.
     }
 
     @Override
@@ -208,14 +208,14 @@ public abstract class NetedBlockEntity extends BlockEntity
     @Override
     public void onLoad()
     {
-        // 完成读取后刷新一次缓存
+        // Refresh the cache after reading.
         super.onLoad();
         refreshNetCache();
     }
 
     /**
-     * 区块包与方块更新包带给客户端的数据，只含 {@link #saveClientData} 写出的字段：
-     * 整份存档可能大到让区块包超过协议上限
+     * Data sent to the client in chunk and block update packets contains only fields written by {@link #saveClientData}:
+     * The full save can be large enough to make a chunk packet exceed the protocol limit.
      */
     @Override
     public final @NotNull CompoundTag getUpdateTag(@NotNull HolderGetter.Provider registries)
@@ -235,7 +235,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     }
 
     /**
-     * 在客户端执行：随区块包收到 {@link #getUpdateTag} 的数据
+     * Runs on the client: receives {@link #getUpdateTag} data with a chunk packet
      */
     @Override
     public final void handleUpdateTag(@NotNull ValueInput input)
@@ -244,7 +244,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     }
 
     /**
-     * 在客户端执行：收到方块更新包
+     * Runs on the client: receives a block update packet
      */
     @Override
     public final void onDataPacket(@NotNull Connection connection, @NotNull ValueInput input)
@@ -253,7 +253,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     }
 
     /**
-     * 在服务端写出客户端需要读取的字段，区块包与方块更新包共用；子类追加时先调用 super
+     * Writes client fields on the server for both chunk and block update packets; subclasses must call super before adding fields
      */
     protected void saveClientData(ValueOutput output)
     {
@@ -261,17 +261,17 @@ public abstract class NetedBlockEntity extends BlockEntity
     }
 
     /**
-     * 在客户端读入 {@link #saveClientData} 写出的字段。收到的不是完整存档，字段可能缺失；子类追加时先调用 super
+     * Reads fields written by {@link #saveClientData} on the client. This is not a full save, so fields may be missing; subclasses call super first.
      */
     protected void loadClientData(ValueInput input)
     {
         readNetId(input);
     }
 
-    // 没有这个字段时保持原值；旧存档的键名是 netId
+    // Keep the existing value if this field is absent; the old save key is netId.
     private void readNetId(ValueInput input)
     {
-        // 先用其他 26.x 打开过的 1.21.1 存档没有导入旧网络，旧编号可能已经属于别人的网络，旧机器改为未绑定
+        // A 1.21.1 save opened first in another 26.x version did not import old networks. Old IDs may belong to others, so unbind old machines.
         if (BDSaveData.isMachineFrom1211(input) && SaveOrigin.ofWorld() != SaveOrigin.IMPORTED)
         {
             this.netId = -1;
@@ -281,11 +281,11 @@ public abstract class NetedBlockEntity extends BlockEntity
         int previousNetId = this.netId;
         this.netId = input.getIntOr(NET_ID, input.getIntOr(LEGACY_NET_ID, previousNetId));
         if (this.netId != previousNetId)
-            this.net = null; // 缓存的还是原来的网络
+            this.net = null; // The cache still contains the old network.
     }
 
     /**
-     * 在服务端调用：{@link #saveClientData} 写出的数据改变后，把它发给附近的玩家
+     * Called on the server: send changes to data written by {@link #saveClientData} to nearby players
      */
     protected final void syncToClient()
     {

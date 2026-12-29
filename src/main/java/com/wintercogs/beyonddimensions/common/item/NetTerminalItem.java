@@ -70,22 +70,22 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
     {
 
-        // 从上下文映射中获取触发时的物品
+        // Get the item at trigger time from the context map.
         MenuTriggerContext ctx = contextMap.remove(player);
         if (ctx == null)
         {
-            // 没有上下文记录，则退回到原始方法
+            // Fall back to the original method if there is no context record.
             ctx = new MenuTriggerContext(player.getUsedItemHand(), player.getItemInHand(player.getUsedItemHand()));
         }
-        // 验证物品是否仍是有效的NetTerminalItem
+        // Check whether the item is still a valid NetTerminalItem.
         if (ctx.stack.getItem() != this || !ctx.stack.has(BDDataComponents.NET_ID_DATA))
         {
             return null;
         }
-        // 使用上下文中的物品栈
+        // Use the item stack from the context.
         DimensionsNet net = DimensionsNet.getNetFromId(ctx.stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
         if (net == null) return null;
-        // 旧版本的终端物品带着合成格的物品，先还给玩家
+        // Old terminal items carry crafting grid items; return them to the player first.
         ItemStackContents legacy = ctx.stack.remove(BDDataComponents.CRAFT_SLOTS);
         if (legacy != null)
             DimensionsNetTerminalMenu.returnLegacyCraftItems(player, net.getUnifiedStorage(), legacy.contents());
@@ -98,7 +98,7 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
         return MenuProvider.super.shouldTriggerClientSideContainerClosingOnOpen();
     }
 
-    // 创建一个内部类来存储触发时的上下文
+    // Create an inner class to store the context at trigger time.
     public static class MenuTriggerContext
     {
         public final InteractionHand hand;

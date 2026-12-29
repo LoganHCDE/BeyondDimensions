@@ -20,13 +20,13 @@ import java.util.function.Function;
 import static com.wintercogs.beyonddimensions.api.machine.MachineSetting.lowercase;
 
 /**
- * 六面完整方块的模型、方块状态与物品模型，每个面一张贴图，资源包可以分别替换：
+ * Model, block states and item model for a full six-faced block, with a texture per face that resource packs can replace individually:
  * <pre>
- * textures/block/&lt;方块 id&gt;/&lt;面&gt;.png          外观不随状态变化
- * textures/block/&lt;方块 id&gt;/&lt;外观&gt;/&lt;面&gt;.png    外观随状态变化时每种外观一套，例如 on 与 off
+ * textures/block/&lt;block id&gt;/&lt;face&gt;.png          appearance independent of state
+ * textures/block/&lt;block id&gt;/&lt;appearance&gt;/&lt;face&gt;.png    one set per state-dependent appearance, such as on and off
  * </pre>
- * 面名是 front、back、left、right、top、bottom，相对方块的朝向而言（见 {@link RelativeSide}），没有朝向的方块正面朝北。
- * 模型按正面朝北、顶面朝上生成，方块状态再按方块的朝向转动，所以方块换了 {@link FacingRule} 也不用改这里
+ * Face names are front, back, left, right, top and bottom relative to block facing (see {@link RelativeSide}); blocks without facing face north.
+ * Models face north with the top up, then block states rotate them by facing, so changing {@link FacingRule} needs no change here.
  * <pre>{@code
  * sixFaced(blockModels, BDBlocks.NET_INTERFACE).build();
  * sixFaced(blockModels, BDBlocks.NET_FURNACE_BLOCK).appearance(state -> state.getValue(BaseNetFurnaceBlock.LIT) ? "on" : "off").build();
@@ -49,7 +49,7 @@ public final class SixFacedBlock
     }
 
     /**
-     * 外观随方块状态变化：name 给出状态对应的外观名，每个外观一套贴图与一个模型
+     * Appearance changes with block state: name supplies the appearance name for each state, with textures and a model per appearance
      */
     public SixFacedBlock appearance(Function<BlockState, String> name)
     {
@@ -58,7 +58,7 @@ public final class SixFacedBlock
     }
 
     /**
-     * 这一面在所有外观下都用 texture，例如与别的方块共用一张贴图
+     * Use texture for this face in every appearance, for example to share a texture with another block
      */
     public SixFacedBlock face(RelativeSide side, Identifier texture)
     {
@@ -67,7 +67,7 @@ public final class SixFacedBlock
     }
 
     /**
-     * 破坏粒子用哪一面的贴图，默认是正面
+     * Face whose texture is used for breaking particles; the default is the front
      */
     public SixFacedBlock particle(RelativeSide side)
     {

@@ -9,14 +9,14 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * BD 自己挂在维度网络上的数据，由 {@link BDNetTasks} 的每刻任务推进
+ * BD data attached to each dimensional network, advanced by the per-tick task in {@link BDNetTasks}
  */
 public final class BDNetDataTypes
 {
     public static final DeferredRegister<NetDataType<?>> TYPES = DeferredRegister.create(BDRegistries.NET_DATA_TYPE_KEY, BDConstants.MODID);
 
     /**
-     * 能量的近期记录，供能量通道的界面显示；只在内存中，合并网络时留下原网络的记录
+     * Recent energy history for the energy pathway UI; held in memory only, retaining the original network's history on merge
      */
     public static final DeferredHolder<NetDataType<?>, NetDataType<EnergyHistory>> ENERGY_HISTORY = TYPES.register("energy_history",
             () -> NetDataType.builder(EnergyHistory::new).merge((kept, absorbed) -> kept).build());

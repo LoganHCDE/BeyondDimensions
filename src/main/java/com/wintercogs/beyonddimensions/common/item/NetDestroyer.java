@@ -21,7 +21,7 @@ public class NetDestroyer extends NetedItem
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity)
     {
-        return 100; // 5秒
+        return 100; // 5 seconds
     }
 
     @Override
@@ -35,12 +35,12 @@ public class NetDestroyer extends NetedItem
     {
         super.use(level, player, usedHand);
         ItemStack itemstack = player.getItemInHand(usedHand);
-        // 仅限主手且非潜行状态
+        // Main hand only and not sneaking.
         if (usedHand != InteractionHand.MAIN_HAND || player.isShiftKeyDown())
         {
             return InteractionResult.FAIL;
         }
-        // 启动使用过程
+        // Start using.
         player.startUsingItem(usedHand);
         return InteractionResult.CONSUME;
     }
@@ -60,7 +60,7 @@ public class NetDestroyer extends NetedItem
                 if (itemNet != null)
                 {
                     DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);
-                    // 只有网络主人能删除自己的网络
+                    // Only the network owner can delete their own network.
                     if (playerNet != null && playerNet.getId() == itemNet.getId() && playerNet.isOwner(player))
                     {
                         playerNet.destroySelf();

@@ -12,42 +12,42 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.resources.Identifier
 
 /**
- * 存储界面右侧可展开区域里的一个侧边面板，用 [StorageSidePanels.register] 注册。
- * 展开与收起的入口由附属自行决定，在需要时通过 [StorageSidePanels.open]、[StorageSidePanels.close] 或
- * [StorageSidePanels.toggle] 控制；同一时间最多展开一个面板，面板展开时窗口向右扩展并自动收窄存储格列数。
+ * A side panel in the expandable area on the right of the storage screen, registered with [StorageSidePanels.register].
+ * Addons decide how to open and close it, using [StorageSidePanels.open], [StorageSidePanels.close] or
+ * [StorageSidePanels.toggle] as needed. At most one panel is open at once; opening expands the window right and reduces storage grid columns.
  *
- * 侧边面板与存储界面一起运行在游戏线程。会变化的游戏数据在 [Content] 中通过 `gameState { ... }` 读取
- * （返回不可变值，不要放菜单、物品堆等游戏对象）；修改游戏状态或向服务端发请求的操作通过
- * [StorageSidePanelScope.gameThread] 提交。内容放在宿主提供的竖向滚动容器内，可以直接使用 BD 的界面组件。
+ * The side panel runs on the game thread with the storage screen. Read changing game data in [Content] using `gameState { ... }`
+ * (return immutable values, not game objects such as menus or item stacks). Submit operations that change game state
+ * or send server requests through [StorageSidePanelScope.gameThread]. Content is in a host-provided vertical scroll container and can use BD UI components.
  */
 interface StorageSidePanel {
-    /** 这个存储界面是否挂载此面板；打开界面时判断一次 */
+    /** Whether this storage screen mounts this panel. Checked once when the screen opens. */
     fun appliesTo(context: StorageSidePanelContext): Boolean = true
 
     /**
-     * 面板内容区的宽度，单位 dp，不含左侧的分隔线与间距；打开界面时取一次。
-     * 超出 [StorageSidePanels.MIN_WIDTH]..[StorageSidePanels.MAX_WIDTH] 的值会被限制在该范围内
+     * Width of the panel content in dp, excluding the separator and spacing on the left. Read once when the screen opens.
+     * Values outside [StorageSidePanels.MIN_WIDTH]..[StorageSidePanels.MAX_WIDTH] are clamped to that range.
      */
     fun width(context: StorageSidePanelContext): Int = StorageSidePanels.DEFAULT_WIDTH
 
-    /** 面板展开时调用（运行在游戏线程） */
+    /** Called when the panel opens (on the game thread). */
     fun onOpen(context: StorageSidePanelContext) {}
 
-    /** 面板收起、被切换到其他面板或存储界面关闭时调用（运行在游戏线程） */
+    /** Called when the panel closes, another panel is selected, or the storage screen closes (on the game thread). */
     fun onClose(context: StorageSidePanelContext) {}
 
-    /** 面板的内容，位于可滚动的 [ColumnScope] 中；通过 `gameState` 读取游戏数据，通过 [StorageSidePanelScope.gameThread] 提交操作 */
+    /** Panel content in a scrollable [ColumnScope]. Read game data with `gameState` and submit actions through [StorageSidePanelScope.gameThread]. */
     @Composable
     fun ColumnScope.Content(context: StorageSidePanelContext, scope: StorageSidePanelScope)
 }
 
-/** 侧边面板访问存储界面与菜单的上下文，每个面板在同一界面中各有一份 */
+/** Context for a side panel to access the storage screen and menu. Each panel has its own context in a screen. */
 class StorageSidePanelContext internal constructor(
-    /** 面板的 ID */
+    /** Panel ID */
     val id: Identifier,
-    /** 存储界面的菜单（客户端一侧） */
+    /** Storage screen menu (client side) */
     val menu: DimensionsNetMenu,
-    /** 界面本身 */
+    /** The screen itself */
     val screen: Screen,
     private val close: () -> Unit,
 ) {
@@ -59,42 +59,42 @@ class StorageSidePanelContext internal constructor(
     val player: LocalPlayer
         get() = checkNotNull(minecraft.player)
 
-    /** 关闭整个存储界面 */
+    /** Close the entire storage screen. */
     fun requestClose() = close()
 
-    /** 本面板在这个界面里按 [key] 保存的值，第一次取时由 [create] 生成；界面关闭后丢弃 */
+    /** Value saved by this panel under [key] in this screen, created by [create] on first access and discarded when the screen closes. */
     @Suppress("UNCHECKED_CAST")
     fun <T> remember(key: Any, create: () -> T): T = values.getOrPut(key, create) as T
 
-    /** 把注册在 [com.wintercogs.beyonddimensions.api.menu.BdMenuActions] 或菜单部件里的动作送到服务器；返回 false 表示没有发出 */
+    /** Send an action registered in [com.wintercogs.beyonddimensions.api.menu.BdMenuActions] or a menu widget to the server. Returns false if not sent. */
     fun <V> request(action: MenuAction<in DimensionsNetMenu, V>, value: V): Boolean {
         val sync = menu.menuSync()
         return sync.hasSnapshot() && sync.request(action, value).queued()
     }
 }
 
-/** 侧边面板在 [StorageSidePanel.Content] 中可以使用的宿主能力 */
+/** Host capabilities available to a side panel in [StorageSidePanel.Content] */
 interface StorageSidePanelScope {
-    /** 这个面板是否正在主页面上处于展开状态；为 false（例如收起动画期间或切到设置页时）控件应停止响应 */
+    /** Whether the panel is open on the main page. Controls should stop responding when false, such as during the closing animation or on the settings page. */
     val shown: Boolean
 
-    /** 界面的槽位。用 `BdSlot(slots, id)` 画出菜单的槽位 */
+    /** Screen slots. Use `BdSlot(slots, id)` to draw a menu slot. */
     val slots: ComposeMenuSlots<*>
 
-    /** 宿主界面的游戏线程任务入口，用于在 UI 回调中提交修改游戏状态或服务端请求的操作 */
+    /** Host screen game thread task entry point for UI callbacks to submit game state changes or server requests */
     val gameThread: GameThread
 
-    /** 切换到另一个已注册的侧边面板（通过 [gameThread] 提交）；未挂载在此界面时无效果 */
+    /** Switch to another registered side panel through [gameThread]. Has no effect if it is not mounted on this screen. */
     fun openPanel(id: Identifier)
 
-    /** 收起当前侧边面板（通过 [gameThread] 提交） */
+    /** Close the current side panel through [gameThread]. */
     fun closePanel()
 
-    /** 关闭整个存储界面 */
+    /** Close the entire storage screen. */
     fun requestClose()
 }
 
-/** 由存储界面实现的内部宿主接口，供 [StorageSidePanels] 控制当前打开的侧边面板 */
+/** Internal host interface implemented by the storage screen for [StorageSidePanels] to control the open side panel */
 internal interface StorageSidePanelOwner {
     fun openSidePanel(id: Identifier): Boolean
 

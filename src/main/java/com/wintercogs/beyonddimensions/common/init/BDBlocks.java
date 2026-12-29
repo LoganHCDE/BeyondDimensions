@@ -61,7 +61,7 @@ public class BDBlocks
             NetStockEmitterBlock::new,
             BlockBehaviour.Properties.of().strength(2f));
 
-    // 合成材料-维度链接框架
+    // Crafting material: dimensional link frame
     public static final DeferredBlock<@NotNull Block> DIMENSIONAL_CONNECT_BLOCK = registerBlock(BDBlockIds.DIMENSIONAL_CONNECT_BLOCK,
             Block::new,
             BlockBehaviour.Properties.of().strength(2f));

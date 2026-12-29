@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * JEI 与 EMI 共用的材料核算。组件不同的变体各算一种堆叠；配方查看器自己的匹配规则留在各自的桥接代码里。
+ * Ingredient accounting shared by JEI and EMI. Variants with different components count as separate stacks; viewer matching rules remain in their bridges.
  */
 public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<Integer> missing)
 {
@@ -70,8 +70,8 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
         }
 
         /**
-         * 每个实际来源只计一次，再把各来源里相同的变体合并。{@code inputs} 是要填充的工作台的输入槽，
-         * 填充前里面的物品会先清出去，也算作来源
+         * Count each actual source once, then combine identical variants from each source. {@code inputs} are the input slots of the workstation to fill;
+         * their existing items are cleared before filling and also count as a source.
          */
         public static Pool capture(DimensionsNetMenu menu, List<Slot> inputs)
         {
@@ -100,7 +100,7 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
             var missing = new ArrayList<Integer>();
             var order = new ArrayList<Integer>();
             for (int i = 0; i < inputs.size(); i++) if (inputs.get(i).count() > 0) order.add(i);
-            // 先给可选种类最少的材料预留，每种材料优先取存量最多的那一种堆叠。
+            // Reserve ingredients with the fewest choices first, preferring the stack with the largest stock for each ingredient.
             order.sort(Comparator.<Integer>comparingInt(i -> inputs.get(i).choices().size())
                     .thenComparing(Comparator.<Integer>comparingLong(i -> inputs.get(i).count()).reversed()));
             for (int index : order)
@@ -131,7 +131,7 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
         }
 
         /**
-         * 每格只要一个的材料用带容量的匹配来分配，标签重叠的材料就不会把后面材料要用的占光。
+         * Allocate ingredients requiring one per slot using capacity-aware matching, so overlapping tags do not consume all supplies needed later.
          */
         private RecipeFillPlan unitPlan(List<Input> inputs, int requestedBatches)
         {

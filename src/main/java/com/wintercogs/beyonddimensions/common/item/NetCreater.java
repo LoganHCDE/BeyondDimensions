@@ -65,19 +65,19 @@ public class NetCreater extends Item
 
             itemstack.consume(1, player);
 
-            // 在成功创建网络后添加
+            // Add after successfully creating the network.
             level.playSound(null,
                     player.getX(),
                     player.getY(),
                     player.getZ(),
-                    SoundEvents.BEACON_ACTIVATE, // 信标音效
+                    SoundEvents.BEACON_ACTIVATE, // Beacon sound
                     SoundSource.PLAYERS,
                     0.8F,
                     1.0F);
-            // 发送文字提示
+            // Send a text message.
             player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_created"));
 
-            // 为新网络添加一些时空碎片
+            // Add some Space-Time Fragments to the new network.
             if (newNet != null)
             {
                 ItemStack timeCrystal = new ItemStack(BDItems.SHATTERED_SPACE_TIME_CRYSTALLIZATION.get());

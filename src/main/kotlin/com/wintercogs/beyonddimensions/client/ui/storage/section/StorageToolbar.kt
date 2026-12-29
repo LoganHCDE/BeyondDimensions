@@ -49,10 +49,10 @@ import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
-/** 工具栏高度（与 OreTextField 默认高度一致） */
+/** Toolbar height (matches default OreTextField height) */
 internal const val TOOLBAR_HEIGHT = 16
 private const val TOOLBAR_GAP = 4
-private const val SORT_BUTTON_WIDTH = 31 // 4dp 边距 + 8dp 排序方式 + 3dp 间隔 + 1dp 分割线 + 3dp 间隔 + 8dp 排序顺序 + 4dp 边距
+private const val SORT_BUTTON_WIDTH = 31 // 4dp margin + 8dp sort method + 3dp gap + 1dp separator + 3dp gap + 8dp sort order + 4dp margin
 private val SORT_POPOVER_MAX_WIDTH = 224.dp
 private val SORT_POPOVER_PADDING = 6.dp
 private val SORT_GRID_GAP = 1.dp
@@ -70,8 +70,8 @@ private fun sortIcon(policy: StorageSort): String =
     }
 
 /**
- * 输入框的本地文字，不必等一刻的往返。快照带回的较早文字不算外部改动；
- * 外部改动（如配方查看器同步搜索、点击语法标签）才同步进来。
+ * Local text for the input, without waiting for a tick round trip. Older text returned by a snapshot is not an external change;
+ * only sync external changes such as recipe viewer search synchronization or clicks on syntax tags.
  */
 internal class LocalText(initial: String) {
     var value by mutableStateOf(initial)
@@ -97,7 +97,7 @@ internal fun rememberLocalText(external: String): LocalText {
     return text
 }
 
-/** 存储顶部工具栏：左侧 OreTextField 搜索框（右键清空，悬停查看语法），右侧双图标排序按钮（左方式｜右顺序） */
+/** Storage top toolbar: OreTextField search on the left (right-click to clear, hover for syntax), two-icon sort button on the right (method left, order right) */
 @Composable
 internal fun StorageToolbar(
     controller: StorageController,
@@ -230,7 +230,7 @@ internal fun StorageToolbar(
     }
 }
 
-/** 搜索框语法说明表：左侧等宽示例列，右侧折行释义，底部组合规则 */
+/** Search syntax help table: monospaced examples on the left, wrapped explanations on the right, combination rules below */
 @Composable
 internal fun SearchHelp(text: StorageText, rule: String = text.searchRule) {
     val colors = OreTheme.colors
@@ -262,7 +262,7 @@ internal fun SearchHelp(text: StorageText, rule: String = text.searchRule) {
     OreText(rule, style = style, color = colors[OreColors.disabledText])
 }
 
-/** 两列共用相同的行顺序；「无」是次要列的清除动作，不占选项行。 */
+/** Both columns use the same row order; "none" clears the secondary column and does not occupy an option row. */
 @Composable
 private fun SortOptionsPopover(controller: StorageController, act: StorageAct, text: StorageText) {
     val sort by gameState { controller.sort }
@@ -272,7 +272,7 @@ private fun SortOptionsPopover(controller: StorageController, act: StorageAct, t
     val size = rememberSortGridSize(text)
     val divider = colors[OreColors.mutedText].copy(alpha = 0.25f)
     val panel = colors[OreColors.panel]
-    // 浅色浮层的基底比面板亮，直接放入原凹底会把可操作行压成一大块禁用灰。
+    // The light popup base is brighter than the panel. Using the original recess directly makes actionable rows look like a large disabled gray area.
     val well =
         if (panel.luminance() >= 0.25f) lerp(panel, Color.White, 0.66f)
         else lerp(colors[OreColors.canvas], panel, 0.66f)

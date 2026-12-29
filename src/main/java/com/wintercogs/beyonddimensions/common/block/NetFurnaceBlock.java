@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-// 网络熔炉
+// Network furnace
 public class NetFurnaceBlock extends BaseNetFurnaceBlock
 {
     public NetFurnaceBlock(Properties properties)

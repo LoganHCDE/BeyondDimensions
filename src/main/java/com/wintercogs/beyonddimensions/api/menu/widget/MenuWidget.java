@@ -10,9 +10,9 @@ import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 菜单中一组连续的槽位及其逻辑。构造时用 {@link #addSlot} 把槽位加进菜单，并记下自己的范围；
- * 其他代码用 {@link BDBaseMenu#widget(Class)} 找到部件，不必记槽位编号。
- * 客户端与服务端必须按同样的顺序构造同样的部件
+ * A contiguous group of menu slots and their logic. During construction, add slots with {@link #addSlot} and record the range.
+ * Other code finds the widget with {@link BDBaseMenu#widget(Class)} without tracking slot numbers.
+ * Client and server must construct the same widgets in the same order.
  */
 public abstract class MenuWidget
 {
@@ -28,7 +28,7 @@ public abstract class MenuWidget
     }
 
     /**
-     * 把槽位加到菜单里，紧接在本部件已有的槽位之后
+     * Add a slot to the menu immediately after this widget's existing slots
      */
     protected final <S extends Slot> S addSlot(S slot)
     {
@@ -40,7 +40,7 @@ public abstract class MenuWidget
     }
 
     /**
-     * 把一个整数同步给客户端，紧接在菜单已有的数据之后；客户端与服务端按同样的顺序添加
+     * Sync an integer to the client after existing menu data; client and server add data in the same order
      */
     protected final DataSlot addData(DataSlot data)
     {
@@ -49,7 +49,7 @@ public abstract class MenuWidget
     }
 
     /**
-     * 第一个槽位的编号
+     * Index of the first slot
      */
     public final int start()
     {
@@ -57,7 +57,7 @@ public abstract class MenuWidget
     }
 
     /**
-     * 最后一个槽位的编号加一
+     * Index after the last slot
      */
     public final int end()
     {
@@ -70,21 +70,21 @@ public abstract class MenuWidget
     }
 
     /**
-     * 声明 Shift 转移的分组与路线。菜单已有的分组为 {@code player}（背包与快捷栏）与 {@code storage}
+     * Declare Shift-transfer groups and routes. The menu already has {@code player} (inventory and hotbar) and {@code storage} groups.
      */
     public void addQuickMoveRoutes(SlotTransferRoutes.Builder routes)
     {
     }
 
     /**
-     * 加上本部件的界面送往服务器的动作
+     * Add actions sent to the server by this widget's screen
      */
     public <M extends BDBaseMenu> void addActions(MenuSync<M> sync)
     {
     }
 
     /**
-     * 这个容器的内容变化由本部件处理，菜单不再按原版的方式广播
+     * This widget handles changes to this container, so the menu does not broadcast them in the vanilla manner
      */
     public boolean ownsContainer(@NotNull Container container)
     {
@@ -92,14 +92,14 @@ public abstract class MenuWidget
     }
 
     /**
-     * {@link #ownsContainer} 认领的容器内容变了
+     * Contents of a container claimed by {@link #ownsContainer} changed
      */
     public void slotsChanged(@NotNull Container container)
     {
     }
 
     /**
-     * 原版的双击收集能否从这一格取走物品
+     * Whether vanilla double-click collection can take items from this slot
      */
     public boolean canTakeForPickAll(@NotNull Slot slot)
     {
@@ -107,7 +107,7 @@ public abstract class MenuWidget
     }
 
     /**
-     * 菜单关闭
+     * The menu closed
      */
     public void removed(@NotNull Player player)
     {

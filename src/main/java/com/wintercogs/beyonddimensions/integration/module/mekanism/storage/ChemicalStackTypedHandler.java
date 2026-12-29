@@ -6,7 +6,7 @@ import mekanism.api.chemical.ChemicalResource;
 import mekanism.api.chemical.ChemicalStack;
 
 /**
- * {@link StackHandler} 的化学品视图，规则见 {@link ResourceStackTypedHandler}
+ * Chemical view of {@link StackHandler}; see {@link ResourceStackTypedHandler} for rules
  */
 public class ChemicalStackTypedHandler extends ResourceStackTypedHandler<ChemicalResource>
 {

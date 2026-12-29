@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * 读取玩家佩戴的饰品。调用前先用 ModPresence 确认 Curios 已安装，没有安装时不能加载这个类
+ * Read the curios worn by a player. Check ModPresence for Curios before calling; this class cannot load without it.
  */
 public final class CuriosAccess
 {

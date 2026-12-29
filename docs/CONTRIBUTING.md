@@ -1,8 +1,8 @@
-# 贡献指南
+# Contributing
 
-向本项目贡献代码时，请遵守以下规范：
+Please follow these rules when you contribute code to this project:
 
-1. 注释与输出语言：代码注释使用中文；日志及报错信息使用英文。
-2. 新增字符串键时，用蛇形命名。
-3. 提交信息：使用中文，简要说明改动即可。
-4. AI 辅助开发：使用 AI 辅助开发时，提交必须以使用者署名。
+1. Language: write code comments, documentation, log messages and error messages in English.
+2. New string keys use snake_case.
+3. Commit messages: write them in English and describe the change briefly.
+4. AI-assisted development: commits made with the help of AI must be under the name of the person who used it.

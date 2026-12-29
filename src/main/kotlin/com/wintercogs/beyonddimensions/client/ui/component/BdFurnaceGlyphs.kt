@@ -20,7 +20,7 @@ private val CONDUIT =
     listOf(0, 1, 3, 4, 6, 7, 9, 10).map { Triple(it, 7, 4) } +
             listOf(Triple(12, 5, 8), Triple(13, 6, 6), Triple(14, 7, 4), Triple(15, 8, 2))
 
-/** 熔炼进度导管：自上而下点亮，熔炼时流光顺着进度下移 */
+/** Smelting progress conduit: lights from top to bottom, with a glow moving down along the progress while smelting. */
 @Composable
 fun BdCookConduit(progress: Float, clock: State<Float>?) {
     val colors = OreTheme.colors
@@ -50,7 +50,7 @@ private const val FLICKER_FRAMES = 20
 private val FLICKER = intArrayOf(0, 1, 0, 2, 1, 0, 0, 1, 2, 1, 0, 1, 0, 0, 2, 1, 1, 0, 1, 0)
 private val SWAY = intArrayOf(0, 1, 0, -1, 0, 0, 1, 0, -1, -1, 0, 1, 0, 0, -1, 0, 1, 1, 0, -1)
 
-/** 剩余燃料火焰：三簇像素火苗，燃烧时摇曳起伏，按剩余燃料自上而下熄灭 */
+/** Remaining fuel flames: three clusters of pixel flames flicker while burning and go out from top to bottom as fuel runs out. */
 @Composable
 fun BdFurnaceFlames(fuel: Float, lane: Int, clock: State<Float>?) {
     val colors = OreTheme.colors

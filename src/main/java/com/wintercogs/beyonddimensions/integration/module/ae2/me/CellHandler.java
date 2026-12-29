@@ -19,7 +19,7 @@ public class CellHandler implements ICellHandler
         return itemstack.getItem() instanceof NetAEStorageCell;
     }
 
-    // host用于通知存储已被更变，我们不需要
+    // host notifies storage changes, which we do not need
     @Override
     public @Nullable StorageCell getCellInventory(ItemStack itemstack, @Nullable ISaveProvider host)
     {

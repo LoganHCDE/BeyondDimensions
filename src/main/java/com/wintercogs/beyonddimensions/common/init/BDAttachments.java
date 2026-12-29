@@ -13,7 +13,7 @@ public class BDAttachments
 {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, BDConstants.MODID);
 
-    // 玩家留在工作台里的物品与工作台的偏好，死亡后随玩家保留。早先只有合成格，存档里沿用这个 ID
+    // Items and preferences left in the workstation persist with the player after death. Originally only the crafting grid was stored under this ID.
     public static final Supplier<AttachmentType<PlayerWorkbenches>> WORKBENCHES = ATTACHMENT_TYPES.register(
             "crafting_grid", () -> AttachmentType.serializable(PlayerWorkbenches::new).copyOnDeath().build()
     );
