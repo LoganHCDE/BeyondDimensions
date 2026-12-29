@@ -255,7 +255,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
 
     private final Map<IStackKey<?>, Long> pendingRefunds = new HashMap<>();
 
-    boolean hasPendingRefund()
+    boolean hasPendingTransfer()
     {
         return !pendingRefunds.isEmpty();
     }
@@ -263,7 +263,13 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     @Override
     protected long insertionLimit(IStackKey<?> key)
     {
-        return Math.min(slotCapacity, Long.MAX_VALUE - pendingRefunds.getOrDefault(key, 0L));
+        long reserved = pendingRefunds.getOrDefault(key, 0L);
+        return slotCapacity <= reserved ? 0L : slotCapacity - reserved;
+    }
+
+    boolean hasReservedSlot(IStackKey<?> key)
+    {
+        return pendingRefunds.containsKey(key);
     }
 
     // The recipient can deposit or start another transfer before it reports how much it took.
@@ -307,6 +313,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     // Insert into or extract from storage without rules.
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
+        if (!storage.containsKey(key) && !hasReservedSlot(key) && slotsInUse() >= slotMaxSize)
+            return new KeyAmount(key, amount);
         return super.insert(key, amount, simulate);
     }
 
@@ -340,7 +348,11 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
 
     int slotsInUse()
     {
-        return slotIndex.size();
+        int slots = slotIndex.size();
+        for (IStackKey<?> key : pendingRefunds.keySet())
+            if (!storage.containsKey(key))
+                slots++;
+        return slots;
     }
 
     // Set while several resources change together

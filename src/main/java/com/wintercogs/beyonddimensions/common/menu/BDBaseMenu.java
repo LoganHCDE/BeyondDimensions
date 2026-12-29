@@ -78,7 +78,11 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     {
         var builder = SlotTransferRoutes.builder(slots.size());
         int start = vanillaQuickMoveStartIndex, end = vanillaQuickMoveEndIndex;
-        if (start < 0 || start >= end || end > slots.size()) return builder.build();
+        // Settings menus with only the player's slots have no machine inventory to move into.
+        if (start < 0 && inventoryStartIndex == 0 && inventoryEndIndex == 36 && slots.size() == inventoryEndIndex)
+            return builder.group("inventory", 0, 27).group("hotbar", 27, 36)
+                    .route("inventory", "hotbar").route("hotbar", "inventory").build();
+                if (start < 0 || start >= end || end > slots.size()) return builder.build();
         builder.group("storage", start, end);
         if (start > 0) builder.group("before_storage", 0, start).route("before_storage", "storage");
         if (end < slots.size()) builder.group("after_storage", end, slots.size()).route("after_storage", "storage");

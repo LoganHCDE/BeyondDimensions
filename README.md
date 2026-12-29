@@ -124,11 +124,15 @@ None of the mods in this table, nor JEI, EMI, Jade and Curios, has a Forge versi
 versions and loaders they support.
 
 Back up your world first. For Minecraft 1.21.1 with Beyond Dimensions 0.9, open a copy of that backup directly on 26.4.
+Worlds saved before Beyond Dimensions 0.7.9 have neither network index. The importer warns and uses the highest
+network file number to choose the next one. If a newer world gives that warning, stop and restore a complete backup
+before playing. Missing network numbers could be reused.
 Saving it with the original mod on 26.1 through 26.3 can erase machines and their contents in loaded chunks.
 If the world already has 26.x networks, the old networks stay separate. Rebind surviving machines and items with
 Shift + right-click. Rebinding cannot recover deleted contents.
 
-Keep the complete backup, including the network registry. Large imports can take several minutes. Check the server log
+Keep the complete backup, including the network registry. Large imports can take several minutes, even while
+singleplayer shows only "Loading terrain...". Check the log
 for progress and for any skipped networks. Repair a fresh copy of the original backup to retry.
 
 If Minecraft reports `FailedCleanupFileFixException` on Windows, stop the server and keep both the original folder

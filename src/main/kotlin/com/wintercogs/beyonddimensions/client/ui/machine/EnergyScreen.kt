@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.narrateOptions
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -288,7 +289,7 @@ private fun EnergyReadout(stored: Long, capacity: Long, rate: Double, charts: Ch
                 options = tabOptions,
                 selectedIndex = chartTab,
                 onSelectionChange = { chartTab = it },
-                modifier = Modifier.width(86.dp),
+                modifier = Modifier.width(86.dp).narrateOptions(text.title, tabOptions, chartTab),
             )
         }
         Spacer(Modifier.weight(1f))

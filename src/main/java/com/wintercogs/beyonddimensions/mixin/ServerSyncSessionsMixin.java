@@ -1,5 +1,7 @@
 package com.wintercogs.beyonddimensions.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.compixel.sync.action.RequestWindow;
 import dev.compixel.sync.action.RequestWindow.Admission;
 import dev.compixel.sync.session.ServerSyncSessions;
@@ -7,7 +9,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.Map;
 import java.util.UUID;
@@ -21,12 +22,12 @@ abstract class ServerSyncSessionsMixin
     @Unique
     private final Map<RequestWindow, Long> beyonddimensions$refilledAt = new WeakHashMap<>();
 
-    @Redirect(method = "admit", at = @At(value = "INVOKE",
+    @WrapOperation(method = "admit", at = @At(value = "INVOKE",
             target = "Ldev/compixel/sync/action/RequestWindow;admit(Ljava/util/UUID;JJ)Ldev/compixel/sync/action/RequestWindow$Admission;"))
     private Admission beyonddimensions$admitClick(RequestWindow window, UUID token, long sequence, long tick,
-                                                 @Coerce Object session, long request, String action)
+                                                 Operation<Admission> original, @Coerce Object session, long request, String action)
     {
-        Admission result = window.admit(token, sequence, tick);
+        Admission result = original.call(window, token, sequence, tick);
         if (result != Admission.THROTTLED || !"bd_click".equals(action))
             return result;
 
