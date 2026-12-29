@@ -38,8 +38,6 @@ import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
-private const val EDITOR_COLUMNS = 7
-
 /** The side panel that edits a category: icon and name, search rule with syntax help, slots for extra resources, and syntax chips */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -130,21 +128,17 @@ internal fun ColumnScope.CategoryEditorPanel(
     BdSectionLabel(text.keys, hint = text.keysHint)
     Spacer(Modifier.height(3.dp))
     OreSlotGroup {
-        Column {
-            for (row in (0..editor.keys.size).chunked(EDITOR_COLUMNS)) {
-                Row {
-                    for (index in row) {
-                        val key = editor.keys.getOrNull(index)
-                        MarkerSlot(
-                            icon = key?.icon,
-                            name = key?.name,
-                            selected = index == editor.inspected,
-                            enabled = enabled,
-                            standalone = false,
-                        ) { right ->
-                            act { clickCategoryKey(index, right) }
-                        }
-                    }
+        FlowRow {
+            for (index in 0..editor.keys.size) {
+                val key = editor.keys.getOrNull(index)
+                MarkerSlot(
+                    icon = key?.icon,
+                    name = key?.name,
+                    selected = index == editor.inspected,
+                    enabled = enabled,
+                    standalone = false,
+                ) { right ->
+                    act { clickCategoryKey(index, right) }
                 }
             }
         }

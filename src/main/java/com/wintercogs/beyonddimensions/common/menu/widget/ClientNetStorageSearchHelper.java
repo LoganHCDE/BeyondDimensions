@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -119,6 +120,41 @@ public class ClientNetStorageSearchHelper
             return new Query(text, List.copyOf(terms));
         }
 
+        /** OR binds more tightly than spaces, so an alternative to the whole rule must appear in every term. */
+        public static String addAlternative(String rule, String alternative)
+        {
+            StringBuilder result = new StringBuilder();
+            boolean quoted = false;
+            boolean trailingEscape = false;
+            int start = 0;
+            for (int i = 0; i < rule.length(); i++)
+            {
+                char c = rule.charAt(i);
+                if (c == '\\')
+                {
+                    i++;
+                    trailingEscape = i == rule.length();
+                }
+                else if (c == '"')
+                    quoted = !quoted;
+                else if (!quoted && Character.isWhitespace(c))
+                {
+                    if (i > start)
+                        result.append(rule, start, i).append('|').append(alternative);
+                    result.append(c);
+                    start = i + 1;
+                }
+            }
+            if (start == rule.length())
+                return rule.isBlank() ? alternative : result.toString();
+            result.append(rule, start, rule.length());
+            if (trailingEscape)
+                result.append('\\');
+            if (quoted)
+                result.append('"');
+            return result.append('|').append(alternative).toString();
+        }
+
         // Split current into parts at unescaped | characters as one term, then clear it
         private static void addTerm(List<List<Part>> terms, StringBuilder current, BitSet escaped)
         {
@@ -175,8 +211,6 @@ public class ClientNetStorageSearchHelper
      */
     private final Map<IStackKey<?>, String> nameCache = new HashMap<>();
     private final Map<IStackKey<?>, String> modidCache = new HashMap<>();
-    // TODO The current tooltip includes the stored amount, but this barely affects tooltip search, so use the key without an amount as the cache key
-    // TODO When time permits, add an interface to IStackKeyRender that produces tooltips without amounts
     private final Map<IStackKey<?>, List<String>> tooltipCache = new HashMap<>();
     private final Map<IStackKey<?>, List<String>> tagCache = new HashMap<>();
     private final Map<IStackKey<?>, String> sourceIdCache = new HashMap<>();
@@ -440,7 +474,7 @@ public class ClientNetStorageSearchHelper
             int maxDamage = stack.getMaxDamage();
             if (!stack.isDamageableItem() || maxDamage <= 0)
                 return -1;
-            return (stack.getMaxDamage() - stack.getDamageValue()) * 100 / maxDamage;
+            return (int) ((maxDamage - stack.getDamageValue()) * 100L / maxDamage);
         });
     }
 
@@ -477,6 +511,8 @@ public class ClientNetStorageSearchHelper
             );
 
             return tooltips.stream()
+                    .filter(line -> !(line.getContents() instanceof TranslatableContents text
+                            && text.getKey().startsWith("istack.beyonddimensions.storage_num.")))
                     .map(component -> component.getString().toLowerCase(Locale.ENGLISH))
                     .collect(Collectors.toList());
         });
