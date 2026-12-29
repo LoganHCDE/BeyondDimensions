@@ -409,7 +409,14 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         if (creativeRankCacheBuilt || cacheLevel == null) return;
 
         // Survival players may never have opened the creative inventory.
-        CreativeModeTabs.tryRebuildTabContents(cacheLevel.enabledFeatures(), false, cacheLevel.registryAccess());
+        var connection = Minecraft.getInstance().getConnection();
+        if (CreativeModeTabs.tryRebuildTabContents(cacheLevel.enabledFeatures(), false, cacheLevel.registryAccess()) && connection != null)
+        {
+            // The creative inventory skips its search index update if the tabs are already current.
+            List<ItemStack> items = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
+            connection.searchTrees().updateCreativeTooltips(cacheLevel.registryAccess(), items);
+            connection.searchTrees().updateCreativeTags(items);
+        }
 
         creativeRankCache.clear();
         int tabOrder = 0;
