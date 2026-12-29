@@ -73,7 +73,7 @@ copies and pastes their settings in a few clicks.
 
 ### Tools
 
-Press `N` to open a bound portable terminal. Existing key bindings stay as saved. You can change the key in Controls.
+The portable terminal has no default shortcut. Assign one in Controls to open a bound terminal. Existing bindings stay as saved.
 
 | Item | What it does |
 | --- | --- |
@@ -117,6 +117,10 @@ imported when it first starts on 26.4, but not if the world was opened on anothe
 bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped
 and named in the log, and trying again needs that backup. Worlds saved on NeoForge or Forge can be opened on Fabric too;
 chemicals in them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the details.
+
+All four work areas keep their items and settings when you switch loaders. Before leaving NeoForge, put any
+Dimensional ME Storage Cells in network storage. Fabric and Forge keep them there as Error Data, but Minecraft
+can discard them in inventories, chests and item frames.
 
 | Mod | What Beyond Dimensions adds |
 | --- | --- |
