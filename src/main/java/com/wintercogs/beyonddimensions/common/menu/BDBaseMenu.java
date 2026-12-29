@@ -389,6 +389,13 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
             setCarried(ItemStack.EMPTY);
             player.drop(carried, false, Prediction.SERVER_ONLY);
         }
+        // The full inventory below already includes the returned stack. In creative
+        // a separate slot packet could undo an edit the player made in the picker.
+        if (!player.level().isClientSide() && player.hasInfiniteMaterials() && !getCarried().isEmpty())
+        {
+            player.getInventory().placeItemBackInInventory(getCarried(), false, Prediction.SERVER_ONLY);
+            setCarried(ItemStack.EMPTY);
+        }
         super.removed(player);
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();
