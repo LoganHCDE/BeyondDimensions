@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -33,23 +34,23 @@ private const val CLOCK_MILLIS = 2000
 /** Network furnace (also used for blast furnace and smoker): nine columns of smelting slots, input and fuel flags on both sides, returned containers, fuel reserve, and player inventory */
 class FurnaceScreen(menu: NetFurnaceMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetFurnaceMenu>(menu, title) {
-    private val icon = ItemIcon.snapshot(ItemStack(menu.be?.blockState?.block ?: BDBlocks.NET_FURNACE_BLOCK.get()))
     private val slotIds = FurnaceSlots(menu)
     private val playerSlots = menu.playerSlotIds()
-    private val text = FurnaceText(title.string)
-    private val settingsCache = MachineSettingsCache(machineSidesView(menu.be))
+    private val labels = Localized { FurnaceText(title.string, menu) }
+    private val settingsCache = Localized { MachineSettingsCache(machineSidesView(menu.be)) }
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetFurnaceMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             width = FURNACE_WINDOW_WIDTH.dp,
             settingsLabel = text.settings,
             settingsContent = { shown ->
-                val settings by gameState { settingsCache.rows(container.machineSettings().snapshot()) }
+                val settings by gameState { settingsCache.current().rows(container.machineSettings().snapshot()) }
                 if (settings.firstOrNull()?.section == null) BdSettingsHeading(text.settings)
                 BdMachineSettings(settings, shown) { pick ->
                     gameThread.post { container.requestSetting(pick.setting, pick.value) }
@@ -73,7 +74,8 @@ private class FurnaceSlots(menu: NetFurnaceMenu) {
     val fuelStorage: Int = menu.fuelStorageSlotIds().single()
 }
 
-private class FurnaceText(val title: String) {
+private class FurnaceText(val title: String, menu: NetFurnaceMenu) {
+    val icon = ItemIcon.snapshot(ItemStack(menu.be?.blockState?.block ?: BDBlocks.NET_FURNACE_BLOCK.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val input = tr("ui.beyonddimensions.furnace.input")

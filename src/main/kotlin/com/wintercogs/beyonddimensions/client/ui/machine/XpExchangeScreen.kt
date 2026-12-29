@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.BdInventorySection
 import com.wintercogs.beyonddimensions.client.ui.component.BdMachineWindow
@@ -42,15 +43,15 @@ private val TARGET_RANGE = 0..XpExchangeSettings.MAX_TARGET_LEVEL
 /** XP rod: target level and maintain-level switch, information card, and player inventory (single page without an extra navigation rail) */
 class XpExchangeScreen(menu: XpExchangeMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<XpExchangeMenu>(menu, title) {
-    private val icon = ItemIcon.snapshot(ItemStack(BDItems.XP_EXCHANGE_ITEM.get()))
     private val playerSlots = menu.playerSlotIds()
-    private val text = XpExchangeText(title.string)
+    private val labels = Localized { XpExchangeText(title.string) }
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<XpExchangeMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
         ) {
@@ -116,6 +117,7 @@ private fun XpLevelHeading(text: XpExchangeText) {
 }
 
 private class XpExchangeText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDItems.XP_EXCHANGE_ITEM.get()))
     val inventory = tr("ui.beyonddimensions.inventory")
     val level = tr("ui.beyonddimensions.xp.level")
     val usageLines = tr("tooltip.beyonddimensions.item.xp_exchange").split('\n')

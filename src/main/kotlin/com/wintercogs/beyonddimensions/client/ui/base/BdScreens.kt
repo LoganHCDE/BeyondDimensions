@@ -8,11 +8,27 @@ import dev.compixel.forge.slots.ComposeMenuSlots
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.AbstractContainerMenu
 
 /** Get translated UI text. */
 fun tr(key: String, vararg args: Any): String = Component.translatable(key, *args).string
+
+/** Rebuild translated labels and item descriptions on the game thread after a resource reload. */
+internal class Localized<T>(private val create: () -> T) {
+    private var language = Language.getInstance()
+    private var value = create()
+
+    fun current(): T {
+        val current = Language.getInstance()
+        if (language !== current) {
+            value = create()
+            language = current
+        }
+        return value
+    }
+}
 
 // Draw all icons on a screen in one frame.
 private const val ICONS_PER_FRAME = 512
