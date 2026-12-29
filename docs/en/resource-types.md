@@ -54,7 +54,7 @@ without fields, empty network and NBT serialization, and its renderer; `EnergySt
 ## 2. The renderer
 
 `getRender()` returns an `IStackRender`, which draws the 16×16 icon and gives the name and tooltip. It is called on the
-client only.
+client only. A negative amount in `getTooltipLines` or `renderTooltip` marks a filter slot. Omit the stored quantity there.
 
 ## 3. Registration
 

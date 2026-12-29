@@ -15,7 +15,7 @@ public class BDPackets
     public static void register(final RegisterPayloadHandlersEvent event)
     {
         // Set the current network version.
-        final PayloadRegistrar registrar = event.registrar("1");
+        final PayloadRegistrar registrar = event.registrar("2");
 
         registrar.playBidirectional(
                 OpenNetGuiPacket.TYPE,

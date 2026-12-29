@@ -259,15 +259,23 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
 
     private final Map<IStackKey<?>, Long> pendingRefunds = new HashMap<>();
 
-    boolean hasPendingRefund()
+    boolean hasPendingTransfer()
     {
-        return !pendingRefunds.isEmpty();
+        return !pendingRefunds.isEmpty() || !journal.changes.isEmpty();
     }
 
     @Override
     protected long insertionLimit(IStackKey<?> key)
     {
-        return Math.min(slotCapacity, Long.MAX_VALUE - pendingRefunds.getOrDefault(key, 0L));
+        long reserved = pendingRefunds.getOrDefault(key, 0L);
+        if (!journal.recording)
+            reserved += journal.reservation(key).space();
+        return slotCapacity <= reserved ? 0L : slotCapacity - reserved;
+    }
+
+    boolean hasReservedSlot(IStackKey<?> key)
+    {
+        return pendingRefunds.containsKey(key) || !journal.recording && journal.reservation(key).space() > 0L;
     }
 
     // The recipient can deposit or start another transfer before it reports how much it took.
@@ -333,7 +341,17 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return journal.record(transaction, () -> extract(key, amount, false, false).amount());
     }
 
-    private record Change(EntryState before, long amount)
+    private record Reservation(long space, long stock)
+    {
+        static final Reservation NONE = new Reservation(0L, 0L);
+    }
+
+    long pendingDeposit(IStackKey<?> key)
+    {
+        return journal.recording ? 0L : journal.reservation(key).stock();
+    }
+
+    private record Change(EntryState before, long amount, Reservation previousReservation)
     {
     }
 
@@ -351,7 +369,24 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     {
         private final List<Change> changes = new ArrayList<>();
         private final List<Runnable> effects = new ArrayList<>();
+        private final Map<IStackKey<?>, Reservation> reservations = new HashMap<>();
         private boolean recording;
+
+        Reservation reservation(IStackKey<?> key)
+        {
+            return reservations.getOrDefault(key, Reservation.NONE);
+        }
+
+        // Independent operations must leave room to undo withdrawals and stock to undo deposits.
+        // A nested rollback can stop at any earlier step, so a net balance alone is insufficient.
+        void addChange(EntryState before, long amount)
+        {
+            IStackKey<?> key = before.key();
+            Reservation previous = reservation(key);
+            changes.add(new Change(before, amount, previous));
+            reservations.put(key, new Reservation(Math.max(0L, previous.space() - amount),
+                    Math.max(0L, previous.stock() + amount)));
+        }
 
         long record(TransactionContext transaction, LongSupplier operation)
         {
@@ -388,6 +423,10 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             while (changes.size() > mark.changes())
             {
                 Change change = changes.removeLast();
+                if (change.previousReservation() == Reservation.NONE)
+                    reservations.remove(change.before().key());
+                else
+                    reservations.put(change.before().key(), change.previousReservation());
                 revertEntry(change.before(), change.amount());
             }
             while (effects.size() > mark.effects())
@@ -400,6 +439,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             // Effects may open new transactions, so clear the journal before running them
             List<Runnable> pending = List.copyOf(effects);
             changes.clear();
+            reservations.clear();
             effects.clear();
             for (Runnable effect : pending)
             {
@@ -460,23 +500,30 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     // All resource transfers pass through these two methods; record changes here during transactions
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
+        if (!storage.containsKey(key) && !hasReservedSlot(key) && slotsInUse() >= slotMaxSize)
+            return new KeyAmount(key, amount);
         if (simulate || !journal.recording)
             return super.insert(key, amount, simulate);
         EntryState before = captureEntry(key);
         KeyAmount left = super.insert(key, amount, false);
         if (left.amount() < amount)
-            journal.changes.add(new Change(before, amount - left.amount()));
+            journal.addChange(before, amount - left.amount());
         return left;
     }
 
     private @NotNull KeyAmount extractDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
         if (simulate || !journal.recording)
+        {
+            long pending = pendingDeposit(key);
+            if (pending > 0L)
+                amount = Math.min(amount, storedAmount(key) - pending);
             return super.extract(key, amount, simulate, false);
+        }
         EntryState before = captureEntry(key);
         KeyAmount taken = super.extract(key, amount, false, false);
         if (taken.amount() > 0L)
-            journal.changes.add(new Change(before, -taken.amount()));
+            journal.addChange(before, -taken.amount());
         return taken;
     }
 
@@ -505,7 +552,15 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
 
     int slotsInUse()
     {
-        return slotIndex.size();
+        int slots = slotIndex.size();
+        for (IStackKey<?> key : pendingRefunds.keySet())
+            if (!storage.containsKey(key))
+                slots++;
+        if (!journal.recording)
+            for (var entry : journal.reservations.entrySet())
+                if (entry.getValue().space() > 0L && !storage.containsKey(entry.getKey()) && !pendingRefunds.containsKey(entry.getKey()))
+                    slots++;
+        return slots;
     }
 
     /**

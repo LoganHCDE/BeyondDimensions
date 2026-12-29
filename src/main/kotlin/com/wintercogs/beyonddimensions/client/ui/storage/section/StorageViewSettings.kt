@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
 import com.wintercogs.beyonddimensions.client.ui.base.narrate
+import com.wintercogs.beyonddimensions.client.ui.base.narrateNumber
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +52,7 @@ internal fun StorageViewOptions(
         OreIntField(
             value = preferredColumns,
             onValueChange = { columns -> act { setPreferredSize(columns, preferredRows) } },
-            modifier = Modifier.width(68.dp).narrate(text.columns, preferredColumns),
+            modifier = Modifier.width(68.dp).narrateNumber(text.columns, preferredColumns),
             range = 9..99,
             enabled = shown,
         )
@@ -60,7 +61,7 @@ internal fun StorageViewOptions(
         OreIntField(
             value = preferredRows,
             onValueChange = { rows -> act { setPreferredSize(preferredColumns, rows) } },
-            modifier = Modifier.width(68.dp).narrate(text.rows, preferredRows),
+            modifier = Modifier.width(68.dp).narrateNumber(text.rows, preferredRows),
             range = 2..99,
             enabled = shown,
         )
@@ -81,7 +82,7 @@ internal fun StorageViewOptions(
                     OreIntField(
                         value = autoMinRows,
                         onValueChange = { rows -> act { setAutoMinRows(rows) } },
-                        modifier = Modifier.width(68.dp).narrate(text.autoMinRows, autoMinRows),
+                        modifier = Modifier.width(68.dp).narrateNumber(text.autoMinRows, autoMinRows),
                         range = 2..99,
                         enabled = shown,
                     )

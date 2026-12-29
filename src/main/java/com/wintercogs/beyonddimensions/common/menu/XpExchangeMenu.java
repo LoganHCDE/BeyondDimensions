@@ -86,7 +86,7 @@ public class XpExchangeMenu extends BDBaseMenu
         this.menuStack = menuStack;
         if (!player.level().isClientSide()) XpExchangeSettings.ensureComponents(this.menuStack);
         addPlayerInv(playerInventory);
-        synchronization = BdMenuActions.attach(this, MenuSync.bind(this, SCHEMA).action(SET_KEEP).action(SET_TARGET));
+        synchronization = BdMenuActions.attach(this, commands().inventory(MenuSync.bind(this, SCHEMA)).action(SET_KEEP).action(SET_TARGET));
     }
 
     private static boolean editable(XpExchangeMenu menu)

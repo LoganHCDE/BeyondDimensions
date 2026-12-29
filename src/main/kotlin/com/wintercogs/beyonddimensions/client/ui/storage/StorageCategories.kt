@@ -110,8 +110,8 @@ object StorageCategories {
 
     private fun encode(category: StorageCategory, registries: HolderLookup.Provider) =
         JsonObject().apply {
-            addProperty("name", category.name)
-            if (category.defaultName || category.name in legacyNames) addProperty("default_name", category.defaultName)
+            addProperty("name", category.displayName)
+            if (category.defaultName || category.name.isEmpty() || category.name in legacyNames) addProperty("default_name", category.defaultName)
             category.icon?.let { icon -> encodeKey(icon, registries)?.let { add("icon", it) } }
             addProperty("search", category.search)
             add("keys", JsonArray().apply { category.keys.forEach { key -> encodeKey(key, registries)?.let(::add) } })
@@ -122,7 +122,7 @@ object StorageCategories {
         fun text(field: String) = (json.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.asString
         val name = text("name") ?: return null
         val defaultName = (json.get("default_name") as? JsonPrimitive)?.takeIf { it.isBoolean }?.asBoolean
-            ?: (first && name in legacyNames && !json.has("icon") && text("search").isNullOrEmpty() &&
+            ?: (first && (name.isEmpty() || name in legacyNames) && !json.has("icon") && text("search").isNullOrEmpty() &&
                     (json.get("keys") as? JsonArray)?.size() == 0)
         return StorageCategory(
             name = if (defaultName) "" else name,
