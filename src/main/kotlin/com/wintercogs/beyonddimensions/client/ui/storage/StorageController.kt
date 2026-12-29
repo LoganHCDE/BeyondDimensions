@@ -61,6 +61,7 @@ class StorageController(
     private val onOpenCategoryEditor: () -> Unit = {},
     private val onCloseCategoryEditor: () -> Unit = {},
 ) {
+    private var pendingSearch: String? = null
     private var lastSearch = ClientConfigRuntime.storageSearch
     private val player = menu.player.uuid
     private val registries = menu.player.registryAccess()
@@ -204,8 +205,17 @@ class StorageController(
         get() = fittedShown
 
     fun search(text: String) {
-        applySearch(text)
-        if (ClientConfigRuntime.recipeViewerSyncSearch) RecipeViewerSearch.set(text)
+        pendingSearch = text
+    }
+
+    // Minecraft delivers each code point of one text input separately. Scan storage only for the final text.
+    fun flushSearch() {
+        val text = pendingSearch ?: return
+        pendingSearch = null
+        if (ClientConfigRuntime.recipeViewerSyncSearch) {
+            RecipeViewerSearch.set(text)
+            applySearch(RecipeViewerSearch.get() ?: text)
+        } else applySearch(text)
     }
 
     fun scrollBy(rows: Int) = scrollTo(menu.lineData + rows)
@@ -653,6 +663,7 @@ class StorageController(
 
     /** Sync recipe viewer search and externally opened work area every tick. Write categories after edits stop for a while, not on every character. */
     fun tick() {
+        flushSearch()
         if (ClientConfigRuntime.recipeViewerSyncSearch) followViewerSearch()
         if (workbenchShown() != fittedShown) fitViewport()
         if (unsavedSince != 0L && Util.getMillis() - unsavedSince >= SAVE_DELAY_MILLIS) saveNow()
@@ -688,6 +699,7 @@ class StorageController(
 
     /** Keep or clear search text on menu close according to preference. */
     fun saveSearch() {
+        flushSearch()
         val keep = ClientConfigRuntime.storageKeepSearch && lastSearch.isNotEmpty()
         val saved = if (keep) lastSearch else ""
         ClientConfigRuntime.storageSearch = saved
