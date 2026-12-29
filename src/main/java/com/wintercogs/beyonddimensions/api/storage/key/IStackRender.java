@@ -66,7 +66,7 @@ public interface IStackRender
     Component getDisplayName(IStackKey<?> key);
 
     /**
-     * Get the resource tooltip
+     * Get the resource tooltip. A negative amount omits the stored quantity for filter slots.
      */
     List<Component> getTooltipLines(IStackKey<?> key, long amount, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag);
 
@@ -76,7 +76,7 @@ public interface IStackRender
     Optional<TooltipComponent> getTooltipImage(IStackKey<?> key);
 
     /**
-     * Draw the tooltip; must be marked client-only
+     * Draw the tooltip; a negative amount denotes a filter slot. Must be marked client-only.
      */
     void renderTooltip(GuiGraphicsExtractor gui, Font font, IStackKey<?> key, long amount, int mouseX, int mouseY);
 }

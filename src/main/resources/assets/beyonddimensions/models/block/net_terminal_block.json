@@ -1,4 +1,5 @@
 {
+  "parent": "minecraft:block/block",
   "textures": {
     "terminal": "beyonddimensions:block/net_terminal_block_texture",
     "particle": "beyonddimensions:block/net_terminal_block_texture"
