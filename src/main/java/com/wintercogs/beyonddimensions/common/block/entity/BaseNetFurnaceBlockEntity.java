@@ -24,8 +24,15 @@ import com.wintercogs.beyonddimensions.common.machine.setting.PopMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.ReceiveMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.SideMode;
 import com.wintercogs.beyonddimensions.common.menu.NetFurnaceMenu;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.ItemStackHelper;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedSlottedStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -51,19 +58,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.CombinedResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe> extends BaseMachineBlockEntity implements MenuProvider
 {
@@ -238,7 +237,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         return inputFilterSlots;
     }
 
-
     /**
      * 燃料标记
      */
@@ -266,7 +264,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     {
         return fuelFilterSlots;
     }
-
 
     /**
      * 输入存储
@@ -371,20 +368,16 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         }
     }
 
-    public static <T extends BaseNetFurnaceBlockEntity<?>> void registerItemHandlerCapability(RegisterCapabilitiesEvent event, Supplier<BlockEntityType<T>> blockEntityType)
+    public static void registerItemStorage(BlockEntityType<? extends BaseNetFurnaceBlockEntity<?>> type)
     {
-        event.registerBlockEntity(
-                Capabilities.Item.BLOCK,
-                blockEntityType.get(),
-                (be, side) -> be.itemHandlerFor(side)
-        );
+        ItemStorage.SIDED.registerForBlockEntity((be, side) -> be.itemStorageFor(side), type);
     }
 
     // 按面限制：能放入的面露出原料与燃料，能取出的面露出产物与返还容器，禁用的面没有能力
-    protected @Nullable ResourceHandler<@NotNull ItemResource> itemHandlerFor(@Nullable Direction side)
+    protected @Nullable Storage<ItemVariant> itemStorageFor(@Nullable Direction side)
     {
         SideMode mode = MachineSides.mode(this, side);
-        List<ResourceHandler<@NotNull ItemResource>> parts = new ArrayList<>(4);
+        List<SlottedStorage<ItemVariant>> parts = new ArrayList<>(4);
         if (mode.allowsInput())
         {
             parts.add(insertOnly(inputStorageSlots));
@@ -395,25 +388,17 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             parts.add(extractOnly(outputStorageSlots));
             parts.add(extractOnly(fuelReturnSlots));
         }
-        return parts.isEmpty() ? null : new CombinedResourceHandler<>(parts);
+        return parts.isEmpty() ? null : new CombinedSlottedStorage<>(parts);
     }
 
-    private static ResourceHandler<@NotNull ItemResource> insertOnly(StackHandler slots)
+    private static SlottedStorage<ItemVariant> insertOnly(StackHandler slots)
     {
         return new ItemStackTypedHandler(new RestrictedStackHandler(slots, true, false));
     }
 
-    private static ResourceHandler<@NotNull ItemResource> extractOnly(StackHandler slots)
+    private static SlottedStorage<ItemVariant> extractOnly(StackHandler slots)
     {
         return new ItemStackTypedHandler(new RestrictedStackHandler(slots, false, true));
-    }
-
-    // 面配置可能变了，相邻方块要重新取能力
-    @Override
-    protected void onSettingsChanged()
-    {
-        super.onSettingsChanged();
-        invalidateCapabilities();
     }
 
     @Override
@@ -755,7 +740,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         // 应用转移模式与弹出模式的设置
         // 优先弹出，再转移
 
-        List<ResourceHandler<@NotNull ItemResource>> neighbors = new ArrayList<>();
+        List<Storage<ItemVariant>> neighbors = new ArrayList<>();
         if (popMode() == PopMode.OPEN)
         {
             for (Direction dir : Direction.values())
@@ -766,7 +751,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 BlockEntity neighbor = level.getBlockEntity(targetPos);
                 if (neighbor == null || neighbor instanceof NetedBlockEntity) continue;
 
-                ResourceHandler<@NotNull ItemResource> otherStorage = level.getCapability(Capabilities.Item.BLOCK, targetPos, dir.getOpposite());
+                Storage<ItemVariant> otherStorage = ItemStorage.SIDED.find(level, targetPos, null, neighbor, dir.getOpposite());
                 if (otherStorage != null) neighbors.add(otherStorage);
             }
         }
@@ -778,8 +763,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         for (StackHandler slots : List.of(outputStorageSlots, fuelReturnSlots))
         {
             // 取出与放入在同一个事务里，放不下或对方出错时物品留在原处
-            for (ResourceHandler<@NotNull ItemResource> neighbor : neighbors)
-                ResourceHandlerUtil.move(extractOnly(slots), neighbor, resource -> true, Integer.MAX_VALUE, null);
+            for (Storage<ItemVariant> neighbor : neighbors)
+                StorageUtil.move(extractOnly(slots), neighbor, variant -> true, Long.MAX_VALUE, null);
             if (storage != null)
                 moveToNetwork(slots, storage, key -> true);
         }
@@ -905,7 +890,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         }
     }
 
-
     @Override
     protected void loadAdditional(@NotNull ValueInput input)
     {
@@ -977,7 +961,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             setChanged(level, worldPosition, state);
         }
     }
-
 
     @Override
     public @NotNull Component getDisplayName()

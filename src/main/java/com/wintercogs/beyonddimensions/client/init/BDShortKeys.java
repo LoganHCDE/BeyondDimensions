@@ -6,6 +6,8 @@ import com.wintercogs.beyonddimensions.client.gui.MagnetToggleType;
 import com.wintercogs.beyonddimensions.client.gui.NetMenuType;
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime;
 import com.wintercogs.beyonddimensions.network.packet.c2s.*;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,17 +20,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-
 
 import java.util.ArrayList;
 import java.util.List;
 
-@EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public class BDShortKeys
 {
     private record KeyMappingHandler(KeyMapping keyMapping, Runnable runnable)
@@ -37,7 +32,7 @@ public class BDShortKeys
 
     private static final List<KeyMappingHandler> KEY_MAPPINGS_WITH_CALLBACK = new ArrayList<>();
     private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
-    public static final KeyMapping.Category BDShortCutKeyCategory = new KeyMapping.Category(Identifier.fromNamespaceAndPath(BDConstants.MODID, "short_keys"));
+    public static final KeyMapping.Category BDShortCutKeyCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BDConstants.MODID, "short_keys"));
 
     public static final KeyMapping OPEN_GUI_KEY = new KeyMapping(
             "key.beyonddimensions.open_gui", // 键位描述
@@ -116,8 +111,7 @@ public class BDShortKeys
         KEY_MAPPINGS_WITH_CALLBACK.add(new KeyMappingHandler(keyMapping, runnable));
     }
 
-    @SubscribeEvent
-    public static void registerKeys(RegisterKeyMappingsEvent event)
+    public static void register()
     {
         BDShortKeys.registerKey(OPEN_GUI_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -127,7 +121,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new OpenNetGuiPacket(player.getStringUUID(), NetMenuType.NET_MENU));
+            ClientPlayNetworking.send(new OpenNetGuiPacket(player.getStringUUID(), NetMenuType.NET_MENU));
         });
         BDShortKeys.registerKey(OPEN_TERMINAL_QUICK_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -137,7 +131,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new OpenNetGuiPacket(player.getStringUUID(), NetMenuType.NET_TERMINAL));
+            ClientPlayNetworking.send(new OpenNetGuiPacket(player.getStringUUID(), NetMenuType.NET_TERMINAL));
         });
         BDShortKeys.registerKey(MAIN_HAND_ITEM_TRANSFER_KEY, () -> {
             Player player = Minecraft.getInstance().player;
@@ -150,7 +144,7 @@ public class BDShortKeys
             {
                 if (player.isShiftKeyDown())
                 {
-                    ClientPacketDistributor.sendToServer(new PutHandItemToNetPacket(InteractionHand.MAIN_HAND));
+                    ClientPlayNetworking.send(new PutHandItemToNetPacket(InteractionHand.MAIN_HAND));
                 }
                 return;
             }
@@ -164,7 +158,7 @@ public class BDShortKeys
             Block targetBlock = player.level().getBlockState(((BlockHitResult) hit).getBlockPos()).getBlock();
             Item targetBlockItem = targetBlock.asItem();
             ItemStack targetStack = new ItemStack(targetBlockItem);
-            ClientPacketDistributor.sendToServer(new PickBlockFromNetPacket(targetStack));
+            ClientPlayNetworking.send(new PickBlockFromNetPacket(targetStack));
         });
         BDShortKeys.registerKey(TOGGLE_MAGNET_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -174,7 +168,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new ToggleMagnetPacket(MagnetToggleType.ALL));
+            ClientPlayNetworking.send(new ToggleMagnetPacket(MagnetToggleType.ALL));
         });
         BDShortKeys.registerKey(TOGGLE_MAGNET_ITEM_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -184,7 +178,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new ToggleMagnetPacket(MagnetToggleType.ITEM));
+            ClientPlayNetworking.send(new ToggleMagnetPacket(MagnetToggleType.ITEM));
         });
         BDShortKeys.registerKey(TOGGLE_MAGNET_FLUID_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -194,7 +188,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new ToggleMagnetPacket(MagnetToggleType.FLUID));
+            ClientPlayNetworking.send(new ToggleMagnetPacket(MagnetToggleType.FLUID));
         });
         BDShortKeys.registerKey(OPEN_MAGNET_GUI_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -204,7 +198,7 @@ public class BDShortKeys
                 return;
             }
 
-            ClientPacketDistributor.sendToServer(new OpenMagnetGuiPacket());
+            ClientPlayNetworking.send(new OpenMagnetGuiPacket());
         });
         BDShortKeys.registerKey(OPEN_PRIMARY_NET_SWITCHER_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -215,7 +209,7 @@ public class BDShortKeys
             }
             if (preventMultiNetworkSwitching(player)) return;
 
-            ClientPacketDistributor.sendToServer(new OpenPrimaryNetSwitcherPacket());
+            ClientPlayNetworking.send(new OpenPrimaryNetSwitcherPacket());
         });
         BDShortKeys.registerKey(CYCLE_PRIMARY_NET_KEY, () -> {
             LocalPlayer player = Minecraft.getInstance().player;
@@ -226,13 +220,11 @@ public class BDShortKeys
             }
             if (preventMultiNetworkSwitching(player)) return;
 
-            ClientPacketDistributor.sendToServer(new PrimaryNetSwitchActionPacket(com.wintercogs.beyonddimensions.api.dimensionnet.PrimaryNetSwitchAction.CYCLE_NEXT, -1));
+            ClientPlayNetworking.send(new PrimaryNetSwitchActionPacket(com.wintercogs.beyonddimensions.api.dimensionnet.PrimaryNetSwitchAction.CYCLE_NEXT, -1));
         });
-        // 未注册的分类在按键设置里没有固定的位置
-        event.registerCategory(BDShortCutKeyCategory);
         for (KeyMapping keyMapping : KEY_MAPPINGS)
         {
-            event.register(keyMapping);
+            KeyMappingHelper.registerKeyMapping(keyMapping);
         }
     }
 

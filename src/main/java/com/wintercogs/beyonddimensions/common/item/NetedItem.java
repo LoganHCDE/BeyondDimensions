@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -27,7 +26,6 @@ public class NetedItem extends Item
     }
 
     public static final Logger LOGGER = LogUtils.getLogger();
-
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand)
@@ -97,7 +95,7 @@ public class NetedItem extends Item
                 itemstack.set(BDDataComponents.NET_ID_DATA, -1);
                 if (player instanceof ServerPlayer serverPlayer)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedItemEvent.Unbound(netId, serverPlayer, itemstack, item));
+                    NetedItemEvent.Unbound.EVENT.invoker().accept(new NetedItemEvent.Unbound(netId, serverPlayer, itemstack, item));
                 }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_unbound", netId));
@@ -110,7 +108,7 @@ public class NetedItem extends Item
                 itemstack.set(BDDataComponents.NET_ID_DATA, playerNet.getId());
                 if (player instanceof ServerPlayer serverPlayer)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
+                    NetedItemEvent.Bound.EVENT.invoker().accept(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
                 }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
                 player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_bound", playerNet.getId()));

@@ -105,7 +105,6 @@ public class DimensionsNetMenu extends BDBaseMenu
     private final List<Identifier> workbenches;
     private final Map<Identifier, MenuWidget> workbenchWidgets = new LinkedHashMap<>();
 
-
     /**
      * 客户端构造函数
      *
@@ -223,9 +222,9 @@ public class DimensionsNetMenu extends BDBaseMenu
             }
 
             @Override
-            public boolean shouldTriggerClientSideContainerClosingOnOpen()
+            public boolean shouldCloseCurrentScreen()
             {
-                return provider.shouldTriggerClientSideContainerClosingOnOpen();
+                return provider.shouldCloseCurrentScreen();
             }
         }, (menu, buf) -> WORKBENCH_IDS.encode(buf, menu instanceof DimensionsNetMenu storage ? storage.workbenches : List.of()));
     }
@@ -297,7 +296,6 @@ public class DimensionsNetMenu extends BDBaseMenu
         storageEndIndex = slots.size();
         vanillaQuickMoveEndIndex = storageEndIndex;
 
-
     }
 
     // 添加玩家背包
@@ -332,7 +330,6 @@ public class DimensionsNetMenu extends BDBaseMenu
             }
         }
     }
-
 
     // 指示可渲染的最大行数
     // 便于子类重写
@@ -425,7 +422,6 @@ public class DimensionsNetMenu extends BDBaseMenu
         clientNetStorage.resolvePendingOrAllUpdate(onlyAmountUpdate);
         if (!onlyAmountUpdate) buildIndexList();
     }
-
 
     /**
      * 当确定真存储不会变化，但是排序可能发生变化时，调用这个
@@ -521,7 +517,6 @@ public class DimensionsNetMenu extends BDBaseMenu
         lineData = Math.max(lineData, 0);
         lineData = Math.min(lineData, maxLineData);
     }
-
 
     /**
      * 服务端：存储所属的网络还在，没有被删除或合并掉

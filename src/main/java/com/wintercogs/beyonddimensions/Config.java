@@ -1,16 +1,18 @@
 package com.wintercogs.beyonddimensions;
 
+import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.common.menu.widget.StorageSort;
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import com.wintercogs.beyonddimensions.integration.IntegrationSwitches;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import net.minecraft.resources.Identifier;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,18 +32,30 @@ public class Config
 
     public static Config INSTANCE;
 
-    private Config(ModContainer container)
+    private Config()
     {
-        container.registerConfig(ModConfig.Type.STARTUP, startUpConfig.spec);
-        container.registerConfig(ModConfig.Type.CLIENT, clientConfig.spec);
-        container.registerConfig(ModConfig.Type.LOCAL, commonConfig.spec);
-        container.registerConfig(ModConfig.Type.SYNCED, serverConfig.spec);
-        // 服务端配置同步到客户端时触发的是 Reloading
-        container.getEventBus().addListener((ModConfigEvent.Loading evt) -> onLoaded(evt.getConfig()));
-        container.getEventBus().addListener((ModConfigEvent.Reloading evt) -> onLoaded(evt.getConfig()));
+        register(ModConfig.Type.STARTUP, startUpConfig.spec);
+        register(ModConfig.Type.CLIENT, clientConfig.spec);
+        register(ModConfig.Type.LOCAL, commonConfig.spec);
+        register(ModConfig.Type.SYNCED, serverConfig.spec);
     }
 
-    private void onLoaded(ModConfig config)
+    private static void register(ModConfig.Type type, ModConfigSpec spec)
+    {
+        ConfigRegistry.INSTANCE.register(BDConstants.MODID, type, spec);
+    }
+
+    private static final List<ModConfig> LOADED_EARLY = new ArrayList<>();
+
+    private static void onLoaded(ModConfig config)
+    {
+        if (INSTANCE == null)
+            LOADED_EARLY.add(config);
+        else
+            INSTANCE.apply(config);
+    }
+
+    private void apply(ModConfig config)
     {
         if (config.getSpec() == clientConfig.spec)
         {
@@ -57,9 +71,15 @@ public class Config
         }
     }
 
-    public static void register(ModContainer container)
+    public static void register()
     {
-        INSTANCE = new Config(container);
+        // 登记时就可能读到已有的配置文件，监听要在前面；服务端配置同步到客户端时触发的是 Reloading
+        ModConfigEvents.loading(BDConstants.MODID).register(Config::onLoaded);
+        ModConfigEvents.reloading(BDConstants.MODID).register(Config::onLoaded);
+        INSTANCE = new Config();
+        for (ModConfig config : LOADED_EARLY)
+            INSTANCE.apply(config);
+        LOADED_EARLY.clear();
     }
 
     public static class StartUpConfig

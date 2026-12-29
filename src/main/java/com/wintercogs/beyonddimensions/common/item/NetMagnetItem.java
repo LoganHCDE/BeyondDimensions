@@ -10,9 +10,13 @@ import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.init.BDMachineTypes;
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
 import com.wintercogs.beyonddimensions.common.menu.NetMagnetMenu;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.ItemStackHelper;
 import com.wintercogs.beyonddimensions.util.MenuOpener;
 import com.wintercogs.beyonddimensions.util.WorldPickup;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
@@ -32,13 +36,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.fluids.FluidInstance;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -212,8 +209,7 @@ public class NetMagnetItem extends BaseMachineItem
             itemEntity.setItem(left);
         if (player != null)
         {
-            // 与原版捡起物品相同的事件与统计
-            EventHooks.fireItemPickupPost(itemEntity, player, picked);
+            // 与原版捡起物品相同的统计与进度
             player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
             player.onItemPickup(itemEntity);
         }
@@ -224,9 +220,9 @@ public class NetMagnetItem extends BaseMachineItem
     {
         if (stack.isEmpty())
             return stack;
-        try (Transaction tx = Transaction.openRoot())
+        try (Transaction tx = Transaction.openOuter())
         {
-            int inserted = ResourceHandlerUtil.insertStacking(PlayerInventoryWrapper.of(player).getMainSlots(), ItemResource.of(stack), stack.getCount(), tx);
+            int inserted = (int) PlayerInventoryStorage.of(player).insert(ItemVariant.of(stack), stack.getCount(), tx);
             tx.commit();
             return stack.copyWithCount(stack.getCount() - inserted);
         }
@@ -372,7 +368,7 @@ public class NetMagnetItem extends BaseMachineItem
 
                     // 计算提取量（mB）
                     int amount = fluidState.isSource()
-                            ? FluidInstance.BUCKET_VOLUME
+                            ? FluidStack.BUCKET_VOLUME
                             : 0;
 
                     // 进行实际交互前，将流体统一归为1mb副本

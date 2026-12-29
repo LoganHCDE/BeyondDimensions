@@ -11,8 +11,10 @@ import com.wintercogs.beyonddimensions.common.init.BDMachineTypes;
 import com.wintercogs.beyonddimensions.common.machine.setting.FuzzyMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.ReceiveMode;
 import com.wintercogs.beyonddimensions.common.menu.NetRestockerMenu;
+import com.wintercogs.beyonddimensions.platform.EquipmentContainer;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.MenuOpener;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -25,9 +27,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
@@ -170,13 +169,7 @@ public class NetRestockerItem extends BaseMachineItem
         if (!(entity instanceof LivingEntity living))
             return;
 
-        ResourceHandler<@NotNull ItemResource> handler = living.getCapability(Capabilities.Item.ENTITY);
-        if (handler == null)
-            handler = living.getCapability(Capabilities.Item.ENTITY_AUTOMATION, null);
-        if (handler == null)
-            return;
-
-        ItemHandlerWrapper wrappedHandler = new ItemHandlerWrapper(handler);
+        ItemHandlerWrapper wrappedHandler = new ItemHandlerWrapper(ContainerStorage.of(new EquipmentContainer(living), null));
 
         for (int templateSlot = 0; templateSlot < Math.min(capacity, Math.min(templates.size(), wrappedHandler.getSlots())); templateSlot++)
         {
@@ -335,10 +328,10 @@ public class NetRestockerItem extends BaseMachineItem
 
         return switch (templateSlot)
         {
-            case 36 -> stack.canEquip(EquipmentSlot.HEAD, player);
-            case 37 -> stack.canEquip(EquipmentSlot.CHEST, player);
-            case 38 -> stack.canEquip(EquipmentSlot.LEGS, player);
-            case 39 -> stack.canEquip(EquipmentSlot.FEET, player);
+            case 36 -> player.isEquippableInSlot(stack, EquipmentSlot.HEAD);
+            case 37 -> player.isEquippableInSlot(stack, EquipmentSlot.CHEST);
+            case 38 -> player.isEquippableInSlot(stack, EquipmentSlot.LEGS);
+            case 39 -> player.isEquippableInSlot(stack, EquipmentSlot.FEET);
             case 40 -> true;
             default -> false;
         };

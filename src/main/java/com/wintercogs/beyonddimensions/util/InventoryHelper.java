@@ -2,7 +2,7 @@ package com.wintercogs.beyonddimensions.util;
 
 import com.wintercogs.beyonddimensions.integration.ModPresence;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
-import com.wintercogs.beyonddimensions.integration.module.curios.CuriosAccess;
+import com.wintercogs.beyonddimensions.integration.module.trinkets.TrinketsAccess;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -21,8 +21,8 @@ public class InventoryHelper
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++)
             if (inventory.getItem(i) == stack) return true;
-        return ModPresence.isLoaded(OtherModIds.CURIOS)
-                && CuriosAccess.findFirst(player, candidate -> candidate == stack) != null;
+        return ModPresence.isLoaded(OtherModIds.TRINKETS)
+                && TrinketsAccess.findFirst(player, candidate -> candidate == stack) != null;
     }
 
     /**
@@ -101,7 +101,7 @@ public class InventoryHelper
     }
 
     /**
-     * 给定一个物品，从玩家的背包以及其curios仓库中找到一个对应的物品堆并返回
+     * 给定一个物品，从玩家的背包以及佩戴的饰品中找到一个对应的物品堆并返回
      */
     @Nullable
     public static ItemStack findItemInPlayerInventory(Player player, Item item)
@@ -120,8 +120,8 @@ public class InventoryHelper
                 itemStack = findInInv;
         }
 
-        if (itemStack == null && ModPresence.isLoaded(OtherModIds.CURIOS))
-            itemStack = CuriosAccess.findFirst(player, stack -> stack.is(item));
+        if (itemStack == null && ModPresence.isLoaded(OtherModIds.TRINKETS))
+            itemStack = TrinketsAccess.findFirst(player, stack -> stack.is(item));
 
         return itemStack;
     }

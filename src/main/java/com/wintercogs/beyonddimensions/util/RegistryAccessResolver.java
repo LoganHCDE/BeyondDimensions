@@ -1,12 +1,10 @@
 package com.wintercogs.beyonddimensions.util;
 
+import com.wintercogs.beyonddimensions.platform.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -24,11 +22,11 @@ public final class RegistryAccessResolver
     public static @NotNull HolderLookup.Provider resolve()
     {
         // 专用服或集成服
-        var srv = ServerLifecycleHooks.getCurrentServer();
+        var srv = Platform.getCurrentServer();
         if (srv != null && srv.isSameThread()) return srv.registryAccess();
 
         // 客户端走Connection或当前level
-        if (FMLEnvironment.getDist() == Dist.CLIENT)
+        if (Platform.isClient())
         {
             var mc = Minecraft.getInstance();
             var conn = mc.getConnection();

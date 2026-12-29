@@ -2,21 +2,16 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 
 import com.mojang.serialization.Codec;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.*;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
-final class PlayerNetIndex extends SavedData
+public final class PlayerNetIndex extends SavedData
 {
     /**
      * 固定的玩家主网络索引存档名。
@@ -414,12 +409,9 @@ final class PlayerNetIndex extends SavedData
      * 服务端启动后重建运行时索引。
      * <p>
      * 注：服务器关闭时无需显式清空，因为我们只会在服务器启动后才使用内容。而每次启动都会自动重建。
-     *
-     * @param event 服务端启动事件
      */
-    @SubscribeEvent
-    private static void onServerStarted(ServerStartedEvent event)
+    public static void onServerStarted(MinecraftServer server)
     {
-        PlayerNetIndex.get(event.getServer()).rebuildFromServer(event.getServer());
+        PlayerNetIndex.get(server).rebuildFromServer(server);
     }
 }

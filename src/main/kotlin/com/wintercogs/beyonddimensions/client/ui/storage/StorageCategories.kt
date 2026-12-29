@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.storage
 
+import net.fabricmc.loader.api.FabricLoader
 import com.google.gson.*
 import com.mojang.logging.LogUtils
 import com.mojang.serialization.JsonOps
@@ -7,7 +8,6 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.core.HolderLookup
 import net.minecraft.resources.RegistryOps
-import net.neoforged.fml.loading.FMLPaths
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.*
@@ -29,7 +29,7 @@ object StorageCategories {
     private val logger = LogUtils.getLogger()
     private val gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
     private val file
-        get() = FMLPaths.CONFIGDIR.get().resolve("beyonddimensions/storage_categories.json")
+        get() = FabricLoader.getInstance().configDir.resolve("beyonddimensions/storage_categories.json")
 
     private val loaded = HashMap<UUID, List<StorageCategory>>()
 

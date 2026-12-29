@@ -2,18 +2,25 @@ package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 
 import com.wintercogs.beyonddimensions.api.longtype.EnergyType;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import team.reborn.energy.api.EnergyStorage;
 
+/**
+ * 其他模组的能量存储的包装，只有一个槽位；1 E 当作 1 FE
+ */
 public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
 {
+    private final EnergyStorage storage;
 
-    private final EnergyHandler energyStorage;
-
-    public EnergyHandlerWrapper(Object energyStorage)
+    public EnergyHandlerWrapper(Object storage)
     {
-        this.energyStorage = (EnergyHandler) energyStorage;
+        this.storage = (EnergyStorage) storage;
+    }
+
+    private static long countOf(EnergyType stack)
+    {
+        return stack == null ? 0L : Math.max(0L, stack.getStackCount());
     }
 
     @Override
@@ -31,68 +38,43 @@ public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
     @Override
     public EnergyType getStackInSlot(int slot)
     {
-        if (slot != 0) return new EnergyType(0);
-        return new EnergyType(energyStorage.getAmountAsLong());
+        return new EnergyType(slot == 0 ? storage.getAmount() : 0L);
     }
 
     @Override
     public long getCapacity(int slot)
     {
-        if (slot != 0) return 0L;
-        return energyStorage.getCapacityAsLong();
+        return slot == 0 ? storage.getCapacity() : 0L;
     }
 
     @Override
     public boolean isStackValid(int slot, EnergyType stack)
     {
-        return true;
+        return slot == 0 && storage.supportsInsertion();
     }
 
     @Override
     public long insert(int slot, EnergyType stack, TransactionContext transaction)
     {
-        if (slot != 0 || stack == null) return stack == null ? 0L : Math.max(0L, stack.getStackCount());
-
-        long amount = Math.max(0L, stack.getStackCount());
-        if (amount == 0L) return 0L;
-
-        int insertAmount = (int) Math.min(amount, Integer.MAX_VALUE);
-        int accepted = energyStorage.insert(insertAmount, transaction);
-        return Math.max(0L, amount - accepted);
+        return slot == 0 ? insert(stack, transaction) : countOf(stack);
     }
 
     @Override
     public long insert(EnergyType stack, TransactionContext transaction)
     {
-        if (stack == null) return 0L;
-
-        long amount = Math.max(0L, stack.getStackCount());
-        if (amount == 0L) return 0L;
-
-        int insertAmount = (int) Math.min(amount, Integer.MAX_VALUE);
-        int accepted = energyStorage.insert(insertAmount, transaction);
-        return Math.max(0L, amount - accepted);
+        long amount = countOf(stack);
+        return amount == 0L ? 0L : Math.max(0L, amount - storage.insert(amount, transaction));
     }
 
     @Override
     public long extract(int slot, long amount, TransactionContext transaction)
     {
-        if (slot != 0 || amount <= 0L) return 0L;
-
-        int extractAmount = (amount > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) amount;
-        if (extractAmount < 0) extractAmount = 0;
-        int extracted = energyStorage.extract(extractAmount, transaction);
-        return Math.max(0L, extracted);
+        return slot != 0 || amount <= 0L ? 0L : Math.max(0L, storage.extract(amount, transaction));
     }
 
     @Override
     public long extract(EnergyType stack, TransactionContext transaction)
     {
-        if (stack == null) return 0L;
-
-        int extractAmount = (stack.getStackCount() > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) stack.getStackCount();
-        if (extractAmount < 0) extractAmount = 0;
-        int extracted = energyStorage.extract(extractAmount, transaction);
-        return Math.max(0L, extracted);
+        return extract(0, countOf(stack), transaction);
     }
 }

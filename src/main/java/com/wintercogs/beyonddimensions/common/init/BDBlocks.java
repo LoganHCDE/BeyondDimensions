@@ -3,11 +3,10 @@ package com.wintercogs.beyonddimensions.common.init;
 import com.wintercogs.beyonddimensions.api.ids.BDBlockIds;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.common.block.*;
+import com.wintercogs.beyonddimensions.platform.DeferredBlock;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Function;
@@ -66,7 +65,6 @@ public class BDBlocks
             Block::new,
             BlockBehaviour.Properties.of().strength(2f));
 
-
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Function<BlockBehaviour.Properties, T> blockFactory, BlockBehaviour.Properties properties)
     {
         DeferredBlock<T> toReturn = BLOCKS.registerBlock(name, blockFactory, () -> properties);
@@ -79,8 +77,8 @@ public class BDBlocks
         BDItems.ITEMS.registerSimpleBlockItem(name, block);
     }
 
-    public static void register(IEventBus eventBus)
+    public static void register()
     {
-        BLOCKS.register(eventBus);
+        BLOCKS.register();
     }
 }

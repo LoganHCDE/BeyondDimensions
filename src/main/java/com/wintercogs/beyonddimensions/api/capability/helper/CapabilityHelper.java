@@ -6,11 +6,11 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.util.CapCtx;
 import com.wintercogs.beyonddimensions.api.util.CommonHandler;
 import com.wintercogs.beyonddimensions.api.util.USHandler;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,12 +35,12 @@ public class CapabilityHelper
     /**
      * 存储类型 -> 方块能力
      */
-    public static final Map<Identifier, BlockCapability<?, Direction>> BlockCapabilityMap = new HashMap<>();
+    public static final Map<Identifier, BlockApiLookup<?, Direction>> BlockCapabilityMap = new HashMap<>();
 
     /**
      * 存储类型 -> 物品能力
      */
-    public static final Map<Identifier, ItemCapability<?, ItemAccess>> ItemCapabilityMap = new HashMap<>();
+    public static final Map<Identifier, ItemApiLookup<?, ContainerItemContext>> ItemCapabilityMap = new HashMap<>();
 
     /**
      * 存储类型 -> 分化包装

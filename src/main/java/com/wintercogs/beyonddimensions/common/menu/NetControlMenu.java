@@ -5,22 +5,19 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.NetControlAction;
 import com.wintercogs.beyonddimensions.api.dimensionnet.NetPermissionlevel;
 import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerPermissionInfo;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.DimensionsNetEvent;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.menu.BdMenuActions;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import dev.compixel.forge.sync.MenuAction;
 import dev.compixel.forge.sync.MenuSync;
 import dev.compixel.sync.state.SyncCodec;
 import dev.compixel.sync.state.SyncCodecs;
 import dev.compixel.sync.state.SyncSchema;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -32,7 +29,6 @@ import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Control_Me
 /**
  * 网络成员与权限管理（无槽位）。状态由服务端持有，每个操作都会按当前网络状态重新校验。
  */
-@EventBusSubscriber(modid = BDConstants.MODID)
 public class NetControlMenu extends BDBaseMenu
 {
     /**
@@ -260,7 +256,7 @@ public class NetControlMenu extends BDBaseMenu
 
     private static void changed(DimensionsNet changedNet)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
             return;
         if (!server.isSameThread())
@@ -279,22 +275,27 @@ public class NetControlMenu extends BDBaseMenu
         }
     }
 
-    @SubscribeEvent
-    public static void memberChanged(DimensionsNetEvent.MemberChanged event)
+    public static void registerListeners()
+    {
+        DimensionsNetEvent.MemberChanged.EVENT.register(NetControlMenu::memberChanged);
+        DimensionsNetEvent.OwnerChanged.EVENT.register(NetControlMenu::ownerChanged);
+        DimensionsNetEvent.Destroyed.EVENT.register(NetControlMenu::destroyed);
+        ServerPlayerEvents.JOIN.register(NetControlMenu::loggedIn);
+    }
+
+    private static void memberChanged(DimensionsNetEvent.MemberChanged event)
     {
         changed(event.getNet());
     }
 
-    @SubscribeEvent
-    public static void ownerChanged(DimensionsNetEvent.OwnerChanged event)
+    private static void ownerChanged(DimensionsNetEvent.OwnerChanged event)
     {
         changed(event.getNet());
     }
 
-    @SubscribeEvent
-    public static void destroyed(DimensionsNetEvent.Destroyed event)
+    private static void destroyed(DimensionsNetEvent.Destroyed event)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
             return;
         for (ServerPlayer viewer : server.getPlayerList().getPlayers())
@@ -304,11 +305,8 @@ public class NetControlMenu extends BDBaseMenu
         }
     }
 
-    @SubscribeEvent
-    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event)
+    private static void loggedIn(ServerPlayer online)
     {
-        if (!(event.getEntity() instanceof ServerPlayer online))
-            return;
         for (ServerPlayer viewer : online.level().getServer().getPlayerList().getPlayers())
         {
             if (viewer.containerMenu instanceof NetControlMenu menu && menu.net != null && menu.net.getPlayers().contains(online.getUUID()))

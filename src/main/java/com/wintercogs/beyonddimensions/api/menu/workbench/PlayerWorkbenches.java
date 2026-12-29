@@ -1,15 +1,21 @@
 package com.wintercogs.beyonddimensions.api.menu.workbench;
 
+import com.mojang.serialization.Codec;
+import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.common.init.BDAttachments;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
+import com.wintercogs.beyonddimensions.util.RegistryAccessResolver;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.util.ValueIOSerializable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -21,10 +27,15 @@ import java.util.Map;
  * 物品只在这里，不在客户端，也不在方块或终端物品上。
  * 有槽位的工作台把要保留的物品放在 {@link #items} 里；关闭界面时 {@link #keep()} 为 false 就按 {@link #returnToStorage()} 退回
  */
-public final class PlayerWorkbenches implements ValueIOSerializable
+public final class PlayerWorkbenches
 {
     private static final String WORKBENCHES = "workbenches";
     private static final String DATA_VERSION = "data_version";
+
+    /**
+     * 随玩家数据保存，内容是 {@link #serialize} 写出的 NBT
+     */
+    public static final Codec<PlayerWorkbenches> CODEC = CompoundTag.CODEC.xmap(PlayerWorkbenches::load, PlayerWorkbenches::save);
 
     private final Map<Identifier, NonNullList<ItemStack>> items = new LinkedHashMap<>();
     private boolean keep;
@@ -32,7 +43,7 @@ public final class PlayerWorkbenches implements ValueIOSerializable
 
     public static PlayerWorkbenches of(Player player)
     {
-        return player.getData(BDAttachments.WORKBENCHES);
+        return player.getAttachedOrCreate(BDAttachments.WORKBENCHES);
     }
 
     /**
@@ -77,7 +88,6 @@ public final class PlayerWorkbenches implements ValueIOSerializable
         this.keep = keep;
     }
 
-    @Override
     public void serialize(@NotNull ValueOutput output)
     {
         ValueOutput workbenches = output.child(WORKBENCHES);
@@ -93,7 +103,6 @@ public final class PlayerWorkbenches implements ValueIOSerializable
         output.putBoolean("return_to_storage", returnToStorage);
     }
 
-    @Override
     public void deserialize(@NotNull ValueInput input)
     {
         items.clear();
@@ -114,6 +123,26 @@ public final class PlayerWorkbenches implements ValueIOSerializable
         }
         keep = input.getBooleanOr("keep", false);
         returnToStorage = input.getBooleanOr("return_to_storage", false);
+    }
+
+    private static PlayerWorkbenches load(CompoundTag tag)
+    {
+        PlayerWorkbenches loaded = new PlayerWorkbenches();
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(BeyondDimensions.LOGGER))
+        {
+            loaded.deserialize(TagValueInput.create(reporter, RegistryAccessResolver.resolve(), tag));
+        }
+        return loaded;
+    }
+
+    private CompoundTag save()
+    {
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(BeyondDimensions.LOGGER))
+        {
+            TagValueOutput output = TagValueOutput.createWithContext(reporter, RegistryAccessResolver.resolve());
+            serialize(output);
+            return output.buildResult();
+        }
     }
 
     private static NonNullList<ItemStack> load(ValueInput input, String key, int version)

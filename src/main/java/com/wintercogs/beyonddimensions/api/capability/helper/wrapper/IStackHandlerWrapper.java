@@ -2,9 +2,9 @@ package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 
 import com.wintercogs.beyonddimensions.api.storage.handler.IStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
  * 为类似IItemHandler类所做的包装，用来动态的包装来自其他模组的handler。以便模组可以用通用的交互逻辑访问其他模组的存储。
@@ -71,7 +71,7 @@ public interface IStackHandlerWrapper<T>
      */
     default long insert(int slot, T stack, boolean sim)
     {
-        try (Transaction transaction = Transaction.openRoot())
+        try (Transaction transaction = Transaction.openOuter())
         {
             long left = insert(slot, stack, transaction);
             if (!sim) transaction.commit();
@@ -97,7 +97,7 @@ public interface IStackHandlerWrapper<T>
      */
     default long insert(T stack, boolean sim)
     {
-        try (Transaction transaction = Transaction.openRoot())
+        try (Transaction transaction = Transaction.openOuter())
         {
             long left = insert(stack, transaction);
             if (!sim) transaction.commit();
@@ -125,7 +125,7 @@ public interface IStackHandlerWrapper<T>
      */
     default long extract(int slot, long amount, boolean sim)
     {
-        try (Transaction transaction = Transaction.openRoot())
+        try (Transaction transaction = Transaction.openOuter())
         {
             long taken = extract(slot, amount, transaction);
             if (!sim) transaction.commit();
@@ -151,7 +151,7 @@ public interface IStackHandlerWrapper<T>
      */
     default long extract(T stack, boolean sim)
     {
-        try (Transaction transaction = Transaction.openRoot())
+        try (Transaction transaction = Transaction.openOuter())
         {
             long taken = extract(stack, transaction);
             if (!sim) transaction.commit();

@@ -29,7 +29,6 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
 
     public static final Map<Player, MenuTriggerContext> contextMap = new WeakHashMap<>();
 
-
     @Override
     public @NotNull InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
@@ -93,9 +92,9 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
     }
 
     @Override
-    public boolean shouldTriggerClientSideContainerClosingOnOpen()
+    public boolean shouldCloseCurrentScreen()
     {
-        return MenuProvider.super.shouldTriggerClientSideContainerClosingOnOpen();
+        return MenuProvider.super.shouldCloseCurrentScreen();
     }
 
     // 创建一个内部类来存储触发时的上下文

@@ -6,9 +6,6 @@ import com.wintercogs.beyonddimensions.api.storage.key.StackKeyRegistry;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.ui.InventoryScreenAccess;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
-import com.wintercogs.beyonddimensions.integration.ModPresence;
-import com.wintercogs.beyonddimensions.integration.OtherModIds;
-import com.wintercogs.beyonddimensions.integration.module.ae2.AEHelper;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import net.minecraft.client.gui.screens.Screen;
@@ -52,7 +49,6 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
         private final com.wintercogs.beyonddimensions.common.menu.BDBaseMenu menu;
         private final Rect2i area;
 
-
         public IStackTarget(AbstractStackTypedSlot slot, Screen screen)
         {
             this.slot = slot;
@@ -83,21 +79,6 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
                     }
 
                     break;
-                }
-            }
-
-            // AE2通用包裹支持
-            if (ModPresence.isLoaded(OtherModIds.AE2))
-            {
-                if (dragging instanceof ItemStackKey draggingItemKey && !dragging.isEmpty())
-                {
-                    appeng.api.stacks.GenericStack genericContent = appeng.api.stacks.GenericStack.fromItemStack(draggingItemKey.copyStack());
-
-                    if (genericContent != null)
-                    {
-                        dragging = AEHelper.fromAEKeyToIStack(genericContent.what()).orElse(ItemStackKey.EMPTY);
-                    }
-
                 }
             }
 

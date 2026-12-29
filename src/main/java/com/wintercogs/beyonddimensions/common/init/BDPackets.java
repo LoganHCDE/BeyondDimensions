@@ -1,78 +1,46 @@
 package com.wintercogs.beyonddimensions.common.init;
 
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
-import com.wintercogs.beyonddimensions.network.packet.c2s.*;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.wintercogs.beyonddimensions.network.packet.c2s.ConfigCardPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.OpenMagnetGuiPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.OpenNetGuiPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.OpenPrimaryNetSwitcherPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.PickBlockFromNetPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.PrimaryNetSwitchActionPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.PutHandItemToNetPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.RenameNetPacket;
+import com.wintercogs.beyonddimensions.network.packet.c2s.ToggleMagnetPacket;
+import com.wintercogs.beyonddimensions.platform.PayloadContext;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
-public class BDPackets
+import java.util.function.BiConsumer;
+
+public final class BDPackets
 {
-
-    @SubscribeEvent
-    public static void register(final RegisterPayloadHandlersEvent event)
+    private BDPackets()
     {
-        //设置当前网络版本
-        final PayloadRegistrar registrar = event.registrar("1");
+    }
 
-        registrar.playBidirectional(
-                OpenNetGuiPacket.TYPE,
-                OpenNetGuiPacket.STREAM_CODEC,
-                OpenNetGuiPacket::handle,
-                OpenNetGuiPacket::handle
-        );
+    public static void register()
+    {
+        toServer(OpenNetGuiPacket.TYPE, OpenNetGuiPacket.STREAM_CODEC, OpenNetGuiPacket::handle);
+        toServer(PickBlockFromNetPacket.TYPE, PickBlockFromNetPacket.STREAM_CODEC, PickBlockFromNetPacket::handle);
+        toServer(PutHandItemToNetPacket.TYPE, PutHandItemToNetPacket.STREAM_CODEC, PutHandItemToNetPacket::handle);
+        toServer(ToggleMagnetPacket.TYPE, ToggleMagnetPacket.STREAM_CODEC, ToggleMagnetPacket::handle);
+        toServer(OpenMagnetGuiPacket.TYPE, OpenMagnetGuiPacket.STREAM_CODEC, OpenMagnetGuiPacket::handle);
+        toServer(OpenPrimaryNetSwitcherPacket.TYPE, OpenPrimaryNetSwitcherPacket.STREAM_CODEC, OpenPrimaryNetSwitcherPacket::handle);
+        toServer(PrimaryNetSwitchActionPacket.TYPE, PrimaryNetSwitchActionPacket.STREAM_CODEC, PrimaryNetSwitchActionPacket::handle);
+        toServer(RenameNetPacket.TYPE, RenameNetPacket.STREAM_CODEC, RenameNetPacket::handle);
+        toServer(ConfigCardPacket.TYPE, ConfigCardPacket.STREAM_CODEC, ConfigCardPacket::handle);
+    }
 
-        registrar.playBidirectional(
-                PickBlockFromNetPacket.TYPE,
-                PickBlockFromNetPacket.STREAM_CODEC,
-                PickBlockFromNetPacket::handle,
-                PickBlockFromNetPacket::handle
-        );
-
-        registrar.playBidirectional(
-                PutHandItemToNetPacket.TYPE,
-                PutHandItemToNetPacket.STREAM_CODEC,
-                PutHandItemToNetPacket::handle,
-                PutHandItemToNetPacket::handle
-        );
-
-        registrar.playBidirectional(
-                ToggleMagnetPacket.TYPE,
-                ToggleMagnetPacket.STREAM_CODEC,
-                ToggleMagnetPacket::handle,
-                ToggleMagnetPacket::handle
-        );
-
-        registrar.playBidirectional(
-                OpenMagnetGuiPacket.TYPE,
-                OpenMagnetGuiPacket.STREAM_CODEC,
-                OpenMagnetGuiPacket::handle,
-                OpenMagnetGuiPacket::handle
-        );
-
-        registrar.playBidirectional(
-                OpenPrimaryNetSwitcherPacket.TYPE,
-                OpenPrimaryNetSwitcherPacket.STREAM_CODEC,
-                OpenPrimaryNetSwitcherPacket::handle,
-                OpenPrimaryNetSwitcherPacket::handle
-        );
-
-        registrar.playBidirectional(
-                PrimaryNetSwitchActionPacket.TYPE,
-                PrimaryNetSwitchActionPacket.STREAM_CODEC,
-                PrimaryNetSwitchActionPacket::handle,
-                PrimaryNetSwitchActionPacket::handle
-        );
-
-        registrar.playBidirectional(
-                RenameNetPacket.TYPE,
-                RenameNetPacket.STREAM_CODEC,
-                RenameNetPacket::handle,
-                RenameNetPacket::handle
-        );
-
-        registrar.playToServer(ConfigCardPacket.TYPE, ConfigCardPacket.STREAM_CODEC, ConfigCardPacket::handle);
+    private static <T extends CustomPacketPayload> void toServer(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+                                                                 BiConsumer<T, PayloadContext> handler)
+    {
+        PayloadTypeRegistry.serverboundPlay().register(type, codec);
+        ServerPlayNetworking.registerGlobalReceiver(type, (packet, context) -> handler.accept(packet, new PayloadContext(context.player())));
     }
 }

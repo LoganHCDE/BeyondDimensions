@@ -2,40 +2,34 @@ package com.wintercogs.beyonddimensions.api.capability.helper.ordered;
 
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 
 /**
  * {@link StackHandler} 的物品视图，规则见 {@link ResourceStackTypedHandler}
  */
-public class ItemStackTypedHandler extends ResourceStackTypedHandler<ItemResource>
+public class ItemStackTypedHandler extends ResourceStackTypedHandler<ItemVariant>
 {
     public ItemStackTypedHandler(StackHandler handlerStorage)
     {
-        super(handlerStorage, ItemStackKey.ID, ItemResource.EMPTY, 99L);
+        super(handlerStorage, ItemStackKey.ID, ItemVariant.blank(), 99L, 1L);
     }
 
     @Override
-    protected ItemStackKey toKey(ItemResource resource)
+    protected ItemStackKey toKey(ItemVariant variant)
     {
-        return new ItemStackKey(resource.toStack(1));
+        return new ItemStackKey(variant.toStack());
     }
 
     @Override
-    protected ItemResource toResource(Object stack)
+    protected ItemVariant toVariant(Object stack)
     {
-        return stack instanceof ItemStack item && !item.isEmpty() ? ItemResource.of(item) : ItemResource.EMPTY;
+        return stack instanceof ItemStack item ? ItemVariant.of(item) : ItemVariant.blank();
     }
 
     @Override
-    protected boolean matches(Object stack, ItemResource resource)
+    protected long maxStackSize(ItemVariant variant)
     {
-        return stack instanceof ItemStack item && !item.isEmpty() && resource.matches(item);
-    }
-
-    @Override
-    protected long maxStackSize(ItemResource resource)
-    {
-        return resource.getMaxStackSize();
+        return toKey(variant).getVanillaMaxStackSize();
     }
 }

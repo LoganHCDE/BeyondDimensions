@@ -43,7 +43,7 @@ public final class ErrorData
         CompoundTag holder = new CompoundTag();
         holder.put(RAW, raw.copy());
         ItemStack stack = new ItemStack(BDItems.ERROR_DATA.get());
-        stack.set(BDDataComponents.ERROR_DATA.get(), holder);
+        stack.set(BDDataComponents.ERROR_DATA, holder);
         return new ItemStackKey(stack);
     }
 
@@ -84,7 +84,7 @@ public final class ErrorData
      */
     public static @Nullable Tag raw(ItemStack stack)
     {
-        CompoundTag holder = stack.get(BDDataComponents.ERROR_DATA.get());
+        CompoundTag holder = stack.get(BDDataComponents.ERROR_DATA);
         return holder == null ? null : holder.get(RAW);
     }
 

@@ -1,24 +1,18 @@
 package com.wintercogs.beyonddimensions.util;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -31,7 +25,6 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * 搜索用的资源提示框缓存（仅客户端）。切换世界、玩家、语言或重载资源后，整个缓存进入新的世代
  */
-@EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public final class TooltipHelper
 {
     public static final int MAX_CACHED = 2048;
@@ -77,9 +70,8 @@ public final class TooltipHelper
         return observedEpoch;
     }
 
-    // 优先级高于默认的 NORMAL，确保预热在 GuideME 等模组重置每刻悬停状态之前执行
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onClientTick(ClientTickEvent.Post event)
+    // 每刻结束时预热
+    public static void onClientTick()
     {
         ensureContext();
         Minecraft mc = Minecraft.getInstance();
@@ -160,15 +152,13 @@ public final class TooltipHelper
         oldest.remove();
     }
 
-    @EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
-    public static final class Reloads
+    /**
+     * 重载资源后清空缓存
+     */
+    public static void registerReloadListener()
     {
-        @SubscribeEvent
-        public static void register(AddClientReloadListenersEvent event)
-        {
-            event.addListener(Identifier.fromNamespaceAndPath(BDConstants.MODID, "tooltip_cache"), (ResourceManagerReloadListener) manager -> REQUESTED_EPOCH.incrementAndGet());
-        }
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(BeyondDimensions.makeId("tooltip_cache"),
+                (ResourceManagerReloadListener) manager -> REQUESTED_EPOCH.incrementAndGet());
     }
 }
-
 

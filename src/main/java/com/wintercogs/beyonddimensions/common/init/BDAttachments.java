@@ -1,25 +1,49 @@
 package com.wintercogs.beyonddimensions.common.init;
 
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.ValueInput;
 
-import java.util.function.Supplier;
+import java.util.List;
+import java.util.Optional;
 
-public class BDAttachments
+public final class BDAttachments
 {
-    public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, BDConstants.MODID);
-
     // 玩家留在工作台里的物品与工作台的偏好，死亡后随玩家保留。早先只有合成格，存档里沿用这个 ID
-    public static final Supplier<AttachmentType<PlayerWorkbenches>> WORKBENCHES = ATTACHMENT_TYPES.register(
-            "crafting_grid", () -> AttachmentType.serializable(PlayerWorkbenches::new).copyOnDeath().build()
+    public static final AttachmentType<PlayerWorkbenches> WORKBENCHES = AttachmentRegistry.create(
+            BeyondDimensions.makeId("crafting_grid"),
+            builder -> builder.persistent(PlayerWorkbenches.CODEC).initializer(PlayerWorkbenches::new).copyOnDeath()
     );
 
-    public static void register(IEventBus eventBus)
+    private BDAttachments()
     {
-        ATTACHMENT_TYPES.register(eventBus);
+    }
+
+    /**
+     * Fabric 自己的数据里还没有工作台时，从 NeoForge 或 Forge 存下的数据里读取
+     */
+    public static void readOtherLoaders(ServerPlayer player, ValueInput input)
+    {
+        if (player.hasAttached(WORKBENCHES))
+            return;
+        for (String loader : List.of("neoforge:attachments", "ForgeCaps"))
+        {
+            Optional<ValueInput> saved = input.child(loader).flatMap(data -> data.child(WORKBENCHES.identifier().toString()));
+            if (saved.isPresent())
+            {
+                player.getAttachedOrCreate(WORKBENCHES).deserialize(saved.get());
+                return;
+            }
+        }
+    }
+
+    /**
+     * 载入这个类即完成注册
+     */
+    public static void init()
+    {
     }
 }

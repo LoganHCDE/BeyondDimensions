@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()
     }
 }
@@ -7,3 +8,8 @@ pluginManagement {
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+rootProject.name = 'beyonddimensions-fabric'
+
+// CompixelUI 没有官方的 Fabric 26.4 版本，由仓库自带的移植提供
+includeBuild 'compixelui-fabric'

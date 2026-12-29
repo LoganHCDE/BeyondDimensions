@@ -3,13 +3,14 @@ package com.wintercogs.beyonddimensions.common.init;
 import com.wintercogs.beyonddimensions.api.ids.BDBlockIds;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.common.block.entity.*;
+import com.wintercogs.beyonddimensions.platform.DeferredHolder;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Set;
 
 public class BDBlockEntities
 {
@@ -22,7 +23,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_INTERFACE,
                     () -> new BlockEntityType<>(
                             NetInterfaceBlockEntity::new,
-                            BDBlocks.NET_INTERFACE.get()
+                            Set.of(BDBlocks.NET_INTERFACE.get())
                     )
             );
 
@@ -31,17 +32,16 @@ public class BDBlockEntities
                     BDBlockIds.NET_PATHWAY,
                     () -> new BlockEntityType<>(
                             NetPathwayBlockEntity::new,
-                            BDBlocks.NET_PATHWAY.get()
+                            Set.of(BDBlocks.NET_PATHWAY.get())
                     )
             );
-
 
     public static final DeferredHolder<BlockEntityType<?>, @NotNull BlockEntityType<@NotNull NetEnergyPathwayBlockEntity>> NET_ENERGY_PATHWAY_BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register(
                     BDBlockIds.NET_ENERGY_PATHWAY,
                     () -> new BlockEntityType<>(
                             NetEnergyPathwayBlockEntity::new,
-                            BDBlocks.NET_ENERGY_PATHWAY.get()
+                            Set.of(BDBlocks.NET_ENERGY_PATHWAY.get())
                     )
             );
 
@@ -50,7 +50,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_TERMINAL_BLOCK,
                     () -> new BlockEntityType<>(
                             NetTerminalBlockEntity::new,
-                            BDBlocks.NET_TERMINAL_BLOCK.get()
+                            Set.of(BDBlocks.NET_TERMINAL_BLOCK.get())
                     )
             );
 
@@ -59,7 +59,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_PUMP_BLOCK,
                     () -> new BlockEntityType<>(
                             NetPumpBlockEntity::new,
-                            BDBlocks.NET_PUMP_BLOCK.get()
+                            Set.of(BDBlocks.NET_PUMP_BLOCK.get())
                     )
             );
 
@@ -68,7 +68,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_HOPPER_BLOCK,
                     () -> new BlockEntityType<>(
                             NetHopperBlockEntity::new,
-                            BDBlocks.NET_HOPPER_BLOCK.get()
+                            Set.of(BDBlocks.NET_HOPPER_BLOCK.get())
                     )
             );
 
@@ -77,7 +77,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_FURNACE_BLOCK,
                     () -> new BlockEntityType<>(
                             NetFurnaceBlockEntity::new,
-                            BDBlocks.NET_FURNACE_BLOCK.get()
+                            Set.of(BDBlocks.NET_FURNACE_BLOCK.get())
                     )
             );
 
@@ -86,7 +86,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_BLAST_FURNACE_BLOCK,
                     () -> new BlockEntityType<>(
                             NetBlastFurnaceBlockEntity::new,
-                            BDBlocks.NET_BLAST_FURNACE_BLOCK.get()
+                            Set.of(BDBlocks.NET_BLAST_FURNACE_BLOCK.get())
                     )
             );
 
@@ -95,7 +95,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_SMOKER_BLOCK,
                     () -> new BlockEntityType<>(
                             NetSmokerBlockEntity::new,
-                            BDBlocks.NET_SMOKER_BLOCK.get()
+                            Set.of(BDBlocks.NET_SMOKER_BLOCK.get())
                     )
             );
 
@@ -104,7 +104,7 @@ public class BDBlockEntities
                     BDBlockIds.NET_STOCK_EMITTER,
                     () -> new BlockEntityType<>(
                             NetStockEmitterBlockEntity::new,
-                            BDBlocks.NET_STOCK_EMITTER.get()
+                            Set.of(BDBlocks.NET_STOCK_EMITTER.get())
                     )
             );
 
@@ -121,9 +121,9 @@ public class BDBlockEntities
         }
     }
 
-    public static void register(IEventBus eventBus)
+    public static void register()
     {
         addLegacyAliases();
-        BLOCK_ENTITY_TYPES.register(eventBus);
+        BLOCK_ENTITY_TYPES.register();
     }
 }

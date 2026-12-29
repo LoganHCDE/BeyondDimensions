@@ -19,16 +19,14 @@ import com.wintercogs.beyonddimensions.common.machine.MachineSides;
 import com.wintercogs.beyonddimensions.common.machine.setting.FilterMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.FuzzyMode;
 import com.wintercogs.beyonddimensions.common.menu.NetPumpMenu;
-import com.wintercogs.beyonddimensions.util.NeighborCapabilityListener;
-import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
+import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -47,9 +45,7 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
     // 存储相邻方块的能力
     // 按照 typedId -> 堆叠处理器 的结构存储，使用Multimap，因为一个typedId可以对应多个处理器
     private final Multimap<Identifier, Object> handlerCache = ArrayListMultimap.create();
-    private boolean needsCapabilityUpdate = true;
     // 世界只弱引用它，由方块实体持有
-    private @Nullable NeighborCapabilityListener neighborListener;
     private final Direction[] directions = Direction.values();
 
     private static final int capacity = 36;
@@ -115,7 +111,7 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
     @Override
     public void workStart()
     {
-        if (level == null || !needsCapabilityUpdate) return;
+        if (level == null) return;
 
         handlerCache.clear();
 
@@ -131,7 +127,7 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
 
                 CapabilityHelper.BlockCapabilityMap.forEach(
                         (resourceLocation, cap) -> {
-                            Object handler = level.getCapability(cap, targetPos, dir.getOpposite());
+                            Object handler = cap.find(level, targetPos, null, neighbor, dir.getOpposite());
                             if (handler != null)
                             {
                                 handlerCache.put(resourceLocation, handler);
@@ -141,8 +137,6 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
 
             }
         }
-
-        needsCapabilityUpdate = false;
     }
 
     @Override
@@ -186,39 +180,11 @@ public class NetPumpBlockEntity extends BaseMachineBlockEntity implements MenuPr
         return filterMode().passes(filterSlots.getStorage(), otherStack, fuzzy);
     }
 
-    public void setNeedsCapabilityUpdate()
-    {
-        needsCapabilityUpdate = true;
-    }
-
-    @Override
-    protected void onSettingsChanged()
-    {
-        super.onSettingsChanged();
-        setNeedsCapabilityUpdate();
-    }
-
-    @Override
-    public void invalidateCapabilities()
-    {
-        super.invalidateCapabilities();
-        setNeedsCapabilityUpdate();
-    }
-
     @Override
     protected void loadAdditional(@NotNull ValueInput input)
     {
         super.loadAdditional(input);
         filterSlots.deserializeNBT(input.lookup(), BDSaveData.storage(input, "filter_slots"));
-    }
-
-    @Override
-    public void onLoad()
-    {
-        super.onLoad();
-        setNeedsCapabilityUpdate();
-        if (level instanceof ServerLevel serverLevel)
-            neighborListener = NeighborCapabilityListener.register(serverLevel, this, this::setNeedsCapabilityUpdate);
     }
 
     @Override

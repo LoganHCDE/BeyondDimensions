@@ -9,9 +9,11 @@ import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
 import com.wintercogs.beyonddimensions.common.machine.setting.XpTransferSpeedMode;
 import com.wintercogs.beyonddimensions.common.menu.XpExchangeMenu;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.MenuOpener;
 import com.wintercogs.beyonddimensions.util.XpUtil;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalFluidTags;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -27,8 +29,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -204,7 +204,7 @@ public class XpExchangeItem extends NetedItem
         final Registry<Fluid> reg = level.registryAccess().lookupOrThrow(Registries.FLUID);
         final LinkedHashSet<Fluid> set = new LinkedHashSet<>();
         // 追加所有带 C_EXPERIENCE 标签的流体
-        reg.getTagOrEmpty(Tags.Fluids.EXPERIENCE).forEach(fluidHolder -> {
+        reg.getTagOrEmpty(ConventionalFluidTags.EXPERIENCE).forEach(fluidHolder -> {
             set.add(fluidHolder.value());
         });
 

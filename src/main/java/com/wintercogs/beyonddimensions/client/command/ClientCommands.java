@@ -1,29 +1,20 @@
 package com.wintercogs.beyonddimensions.client.command;
 
 import com.mojang.brigadier.Command;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import com.mojang.brigadier.CommandDispatcher;
 import com.wintercogs.beyonddimensions.util.TooltipHelper;
-import net.minecraft.commands.Commands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
-@EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public final class ClientCommands
 {
 
-    @SubscribeEvent
-    public static void onRegisterClientCommands(RegisterClientCommandsEvent event)
+    public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher)
     {
-        event.getDispatcher().register(
-                Commands.literal("bdtools").then(Commands.literal("searchCache").then(Commands.literal("clear").executes(context -> {
+        dispatcher.register(
+                net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("bdtools").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("searchCache").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("clear").executes(context -> {
                     TooltipHelper.clearCache();
-                    context.getSource().sendSuccess(
-                            () -> Component.literal("Tooltip cache cleared."),
-                            false
-                    );
+                    context.getSource().sendFeedback(Component.literal("Tooltip cache cleared."));
                     return Command.SINGLE_SUCCESS;
                 })))
         );

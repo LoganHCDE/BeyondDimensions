@@ -23,7 +23,7 @@ import net.minecraft.util.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
-import net.neoforged.neoforge.client.network.ClientPacketDistributor
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 
 /** 一个分类标签在界面上的样子：名称与图标 */
 data class CategoryTab(val name: String, val icon: ItemIcon?)
@@ -384,7 +384,7 @@ class StorageController(
 
     fun openSwitcher() {
         saveTransferContext()
-        ClientPacketDistributor.sendToServer(OpenPrimaryNetSwitcherPacket())
+        ClientPlayNetworking.send(OpenPrimaryNetSwitcherPacket())
     }
 
     fun setKeepCrafting(enabled: Boolean) {

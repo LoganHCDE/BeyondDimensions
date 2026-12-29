@@ -26,7 +26,6 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
@@ -123,7 +122,7 @@ public class NetFeederItem extends BaseMachineItem
                     if (!storage.extract(foodKey, 1, false, false).isEmpty())
                     {
                         // 碗、瓶等剩余物由 ItemStack 的方法给出，Item 的同名方法不处理
-                        ItemStack remaining = EventHooks.onItemUseFinish(player, foodStack.copy(), 0, foodStack.finishUsingItem(level, player));
+                        ItemStack remaining = foodStack.finishUsingItem(level, player);
                         if (!remaining.isEmpty())
                         {
                             // 剩余堆叠插送回去

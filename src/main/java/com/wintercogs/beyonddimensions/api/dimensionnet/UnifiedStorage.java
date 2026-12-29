@@ -7,9 +7,9 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.util.ResourceTransfer;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.tags.TagKey;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +19,6 @@ import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
-
 
 /**
  * 维度网络的统一存储：
@@ -215,13 +214,13 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return extract(key.get(), amount, simulate, false);
     }
 
-    /* ---------- NeoForge 事务 ---------- */
+    /* ---------- Fabric 事务 ---------- */
 
     // 所有能力共用这一份日志：几个能力在同一事务里改动同一个网络时，才能按正确的顺序撤销
     private final Journal journal = new Journal();
 
     /**
-     * 在 NeoForge 事务里存入，规则照常生效；事务回滚时撤销全部变化，规则的效果推迟到最外层事务提交
+     * 在 Fabric 事务里存入，规则照常生效；事务回滚时撤销全部变化，规则的效果推迟到最外层事务提交
      *
      * @return 接收的数量
      */
@@ -231,7 +230,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     }
 
     /**
-     * 在 NeoForge 事务里取出，见 {@link #insert(IStackKey, long, TransactionContext)}
+     * 在 Fabric 事务里取出，见 {@link #insert(IStackKey, long, TransactionContext)}
      *
      * @return 取出的数量
      */
@@ -254,7 +253,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     /**
      * 只记下改动过的资源，与网络的大小无关
      */
-    private final class Journal extends SnapshotJournal<Mark>
+    private final class Journal extends SnapshotParticipant<Mark>
     {
         private final List<Change> changes = new ArrayList<>();
         private final List<Runnable> effects = new ArrayList<>();
@@ -290,7 +289,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         }
 
         @Override
-        protected void revertToSnapshot(Mark mark)
+        protected void readSnapshot(Mark mark)
         {
             while (changes.size() > mark.changes())
             {
@@ -302,7 +301,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         }
 
         @Override
-        protected void onRootCommit(Mark original)
+        protected void onFinalCommit()
         {
             // 效果可能又开启新的事务，先清空日志再运行
             List<Runnable> pending = List.copyOf(effects);

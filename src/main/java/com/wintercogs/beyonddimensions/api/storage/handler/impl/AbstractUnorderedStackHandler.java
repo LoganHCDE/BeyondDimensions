@@ -934,6 +934,14 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             return keys.get(i);
         }
+
+        /**
+         * 此刻的全部键，之后的增删不影响它
+         */
+        public List<IStackKey<?>> copy()
+        {
+            return new ArrayList<>(keys);
+        }
     }
 
     protected TypeBucket bucketOf(Identifier type)
@@ -1093,7 +1101,6 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
             lastModifiedTimeMap.put(key, now);
         }
     }
-
 
     /* ---------------- 便捷设置 ---------------- */
     public void setSlotCapacity(long capacity)

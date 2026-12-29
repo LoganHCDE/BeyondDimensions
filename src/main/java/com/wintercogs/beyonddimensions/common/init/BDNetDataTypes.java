@@ -4,9 +4,8 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.common.menu.state.EnergyHistory;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.wintercogs.beyonddimensions.platform.DeferredHolder;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 
 /**
  * BD 自己挂在维度网络上的数据，由 {@link BDNetTasks} 的每刻任务推进
@@ -25,8 +24,8 @@ public final class BDNetDataTypes
     {
     }
 
-    public static void register(IEventBus modBus)
+    public static void register()
     {
-        TYPES.register(modBus);
+        TYPES.register();
     }
 }

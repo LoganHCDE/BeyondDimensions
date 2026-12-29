@@ -18,6 +18,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 专用于ClientNetStorage，内部集成搜索用的方法和字段。
@@ -452,7 +453,8 @@ public class ClientNetStorageSearchHelper
                 patch = fluid.getReadOnlyStack().getComponentsPatch();
             else
                 return List.of();
-            return patch.keySet().stream()
+            DataComponentPatch.SplitResult split = patch.split();
+            return Stream.concat(split.added().keySet().stream(), split.removed().stream())
                     .map(type -> String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)).toLowerCase(Locale.ENGLISH))
                     .toList();
         });

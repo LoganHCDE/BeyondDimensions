@@ -1,30 +1,20 @@
 package com.wintercogs.beyonddimensions.client.event.listener;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.machine.Machine;
 import com.wintercogs.beyonddimensions.api.machine.MachineItem;
 import com.wintercogs.beyonddimensions.common.item.MachineConfigCardItem;
 import com.wintercogs.beyonddimensions.network.packet.c2s.ConfigCardPacket;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -32,49 +22,41 @@ import java.util.List;
 /**
  * 配置卡的按键与提示：按住 Ctrl 指着方块机器时框出粘贴会作用到的全部机器
  */
-@EventBusSubscriber(modid = BDConstants.MODID, value = Dist.CLIENT)
 public class ConfigCardListener
 {
-    private static final VoxelShape OUTLINE = Shapes.create(new AABB(0, 0, 0, 1, 1, 1).inflate(0.004));
-
     private static @Nullable BlockPos outlinedFrom;
     private static long outlinedTick;
     private static List<BlockPos> outlined = List.of();
 
-    @SubscribeEvent
-    public static void onUse(InputEvent.InteractionKeyMappingTriggered event)
+    public static boolean onUse()
     {
-        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND)
-            return;
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null || player.isSpectator())
-            return;
+            return false;
         ItemStack main = player.getMainHandItem();
         if (main.getItem() instanceof MachineConfigCardItem)
         {
             BlockPos pos = targetMachine(minecraft);
             if (pos == null)
-                return;
+                return false;
             ConfigCardPacket.Operation operation = minecraft.hasControlDown() ? ConfigCardPacket.Operation.PASTE_CONNECTED
                     : player.isShiftKeyDown() ? ConfigCardPacket.Operation.PASTE
                     : ConfigCardPacket.Operation.COPY;
-            ClientPacketDistributor.sendToServer(ConfigCardPacket.block(operation, pos));
+            ClientPlayNetworking.send(ConfigCardPacket.block(operation, pos));
         }
         else if (main.getItem() instanceof MachineItem && player.getOffhandItem().getItem() instanceof MachineConfigCardItem)
         {
-            ClientPacketDistributor.sendToServer(ConfigCardPacket.item(player.isShiftKeyDown()));
+            ClientPlayNetworking.send(ConfigCardPacket.item(player.isShiftKeyDown()));
         }
         else
         {
-            return;
+            return false;
         }
-        event.setCanceled(true);
-        event.setSwingHand(true);
+        return true;
     }
 
-    @SubscribeEvent
-    public static void onSubmitGeometry(SubmitCustomGeometryEvent event)
+    public static void onClientTick()
     {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
@@ -92,16 +74,9 @@ public class ConfigCardListener
         boolean fits = MachineConfigCardItem.fits(card, machine.machineType());
         int color = fits ? 0xFF59FF59 : 0xFFFF5959;
 
-        PoseStack pose = event.getPoseStack();
-        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
-        float width = minecraft.gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
+        // 每刻提交一次，直到下一刻之前每帧都会画出来
         for (BlockPos pos : machines)
-        {
-            pose.pushPose();
-            pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-            event.getSubmitNodeCollector().submitShapeOutline(pose, OUTLINE, RenderTypes.lines(), color, width, true);
-            pose.popPose();
-        }
+            Gizmos.cuboid(new AABB(pos).inflate(0.004), GizmoStyle.stroke(color));
     }
 
     private static @Nullable BlockPos targetMachine(Minecraft minecraft)

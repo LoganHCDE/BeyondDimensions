@@ -10,6 +10,8 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -17,8 +19,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -699,7 +699,7 @@ public class StackHandler implements IStackHandler
         }
     }
 
-    /* ================= NeoForge 事务 ================= */
+    /* ================= Fabric 事务 ================= */
 
     // 日志属于存储本身：同一存储的多个能力（例如不同面）共用它，事务回滚时才能恢复到最早的状态
     private final Map<Integer, SlotJournal> journals = new HashMap<>();
@@ -712,7 +712,7 @@ public class StackHandler implements IStackHandler
         journals.computeIfAbsent(slot, SlotJournal::new).updateSnapshots(transaction);
     }
 
-    private final class SlotJournal extends SnapshotJournal<KeyAmount>
+    private final class SlotJournal extends SnapshotParticipant<KeyAmount>
     {
         private final int slot;
 
@@ -728,7 +728,7 @@ public class StackHandler implements IStackHandler
         }
 
         @Override
-        protected void revertToSnapshot(KeyAmount snapshot)
+        protected void readSnapshot(KeyAmount snapshot)
         {
             setStackDirectly(slot, snapshot.key(), snapshot.amount());
         }

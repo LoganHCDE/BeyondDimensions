@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.storage
 
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -229,7 +230,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
 
     private fun isDropKeyHeld(client: Minecraft): Boolean {
         if (!client.isWindowActive) return false
-        val key = client.options.keyDrop.key
+        val key = KeyMappingHelper.getBoundKeyOf(client.options.keyDrop)
         return when (key.type) {
             InputConstants.Type.KEYBOARD -> key != InputConstants.UNKNOWN && InputConstants.isKeyDown(key.value)
             InputConstants.Type.MOUSE -> false
@@ -245,7 +246,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     override fun keyPressed(event: KeyEvent): Boolean {
         val client = Minecraft.getInstance()
         val dropBinding = client.options.keyDrop
-        val initialDropPress = !dropKeyDown && client.isWindowActive && dropBinding.isActiveAndMatches(event)
+        val initialDropPress = !dropKeyDown && client.isWindowActive && dropBinding.matches(event)
         if (dropBinding.matches(event)) dropKeyDown = true
 
         if (event.isShiftKey) storageMenu.hasShiftDown = true
@@ -257,8 +258,8 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
             !hasTextInputFocus &&
             inventory.interactionsEnabled &&
             !event.isEscape &&
-            !client.options.keyInventory.isActiveAndMatches(event) &&
-            dropBinding.isActiveAndMatches(event)
+            !client.options.keyInventory.matches(event) &&
+            dropBinding.matches(event)
         ) {
             val target = pointerSlot(client)
             if (target is DisorderedStackTypedSlot && !target.isFake) {

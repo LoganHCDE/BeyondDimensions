@@ -10,18 +10,17 @@ import com.wintercogs.beyonddimensions.common.menu.DimensionsNetMenu;
 import com.wintercogs.beyonddimensions.common.menu.SwitchMenuProvider;
 import com.wintercogs.beyonddimensions.integration.ModPresence;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
-import com.wintercogs.beyonddimensions.integration.module.curios.CuriosAccess;
+import com.wintercogs.beyonddimensions.integration.module.trinkets.TrinketsAccess;
+import com.wintercogs.beyonddimensions.platform.PayloadContext;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.Utf8String;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 public record OpenNetGuiPacket(String uuid, NetMenuType target) implements CustomPacketPayload
@@ -51,12 +50,7 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
                     OpenNetGuiPacket::new
             );
 
-    private void handleInClient(final IPayloadContext context)
-    {
-
-    }
-
-    private void handleInServer(final IPayloadContext context)
+    private void handleInServer(final PayloadContext context)
     {
         //获取玩家上下文
         Player player = context.player();
@@ -91,9 +85,9 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
 
                     }
 
-                    if (terminalStack == null && ModPresence.isLoaded(OtherModIds.CURIOS))
+                    if (terminalStack == null && ModPresence.isLoaded(OtherModIds.TRINKETS))
                     {
-                        terminalStack = CuriosAccess.findFirst(player, itemStack ->
+                        terminalStack = TrinketsAccess.findFirst(player, itemStack ->
                                 itemStack.getItem() instanceof NetTerminalItem && itemStack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0);
                     }
                 }
@@ -107,20 +101,9 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
         }
     }
 
-    public static void handle(final OpenNetGuiPacket packet, final IPayloadContext context)
+    public static void handle(final OpenNetGuiPacket packet, final PayloadContext context)
     {
-        if (packet != null)
-        {
-            PacketFlow direction = context.flow();
-            if (direction == PacketFlow.CLIENTBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInClient(context));
-            }
-            else if (direction == PacketFlow.SERVERBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInServer(context));
-            }
-        }
+        packet.handleInServer(context);
     }
 
     @Override

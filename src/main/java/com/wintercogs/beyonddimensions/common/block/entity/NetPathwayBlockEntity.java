@@ -5,13 +5,13 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.util.CapCtx;
 import com.wintercogs.beyonddimensions.api.util.USHandler;
 import com.wintercogs.beyonddimensions.common.init.BDBlockEntities;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.NotNull;
 
 public class NetPathwayBlockEntity extends NetedBlockEntity
@@ -21,30 +21,16 @@ public class NetPathwayBlockEntity extends NetedBlockEntity
         super(BDBlockEntities.NET_PATHWAY_BLOCK_ENTITY.get(), pos, blockState);
     }
 
-    // 能力注册
-    public static void registerCapability(RegisterCapabilitiesEvent event)
+    @SuppressWarnings("unchecked")
+    public static <A> void registerStorage(Identifier typeId, BlockApiLookup<A, Direction> lookup)
     {
-
-        CapabilityHelper.BlockCapabilityMap.forEach(
-                (resourceLocation, directionBlockCapability) -> {
-                    USHandler handler = CapabilityHelper.USHandlerMap.get(resourceLocation);
-                    event.registerBlockEntity(
-                            (BlockCapability<? super Object, ? extends Direction>) directionBlockCapability,
-                            BDBlockEntities.NET_PATHWAY_BLOCK_ENTITY.get(),
-                            (be, side) -> {
-                                DimensionsNet net = be.getNet(); // getNet已经在基类中完成缓存处理
-                                if (net != null && handler != null)
-                                {
-                                    if (handler.isContextual())
-                                        return handler.apply(net.getUnifiedStorage(), new CapCtx(be.level, be.getBlockPos(), be));
-                                    else
-                                        return handler.apply(net.getUnifiedStorage(), null);
-                                }
-                                return null;
-                            }
-                    );
-                }
-        );
+        USHandler handler = CapabilityHelper.USHandlerMap.get(typeId);
+        lookup.registerForBlockEntity((be, side) -> {
+            DimensionsNet net = be.getNet(); // getNet已经在基类中完成缓存处理
+            if (net == null || handler == null)
+                return null;
+            return (A) handler.apply(net.getUnifiedStorage(), handler.isContextual() ? new CapCtx(be.level, be.getBlockPos(), be) : null);
+        }, BDBlockEntities.NET_PATHWAY_BLOCK_ENTITY.get());
     }
 
     @Override

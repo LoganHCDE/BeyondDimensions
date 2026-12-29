@@ -19,7 +19,7 @@ public interface MachineItem
      */
     default MachineSettings settings(ItemStack stack)
     {
-        MachineSettings settings = stack.get(BDDataComponents.MACHINE_SETTINGS.get());
+        MachineSettings settings = stack.get(BDDataComponents.MACHINE_SETTINGS);
         if (settings != null)
             return settings;
         MachineSettings legacy = MachineSettings.EMPTY;
@@ -33,7 +33,7 @@ public interface MachineItem
      */
     default void setSettings(ItemStack stack, MachineSettings settings)
     {
-        stack.set(BDDataComponents.MACHINE_SETTINGS.get(), settings);
+        stack.set(BDDataComponents.MACHINE_SETTINGS, settings);
         for (MachineType.Entry<?> entry : machineType().settings())
             for (DataComponentType<?> legacy : entry.setting().legacyComponents())
                 stack.remove(legacy);

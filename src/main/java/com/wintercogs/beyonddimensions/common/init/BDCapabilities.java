@@ -1,25 +1,30 @@
 package com.wintercogs.beyonddimensions.common.init;
 
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
 import com.wintercogs.beyonddimensions.common.block.entity.BaseNetFurnaceBlockEntity;
 import com.wintercogs.beyonddimensions.common.block.entity.NetEnergyPathwayBlockEntity;
 import com.wintercogs.beyonddimensions.common.block.entity.NetInterfaceBlockEntity;
 import com.wintercogs.beyonddimensions.common.block.entity.NetPathwayBlockEntity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
-public class BDCapabilities
+/**
+ * 把机器的存储暴露给其他模组。其他模组每次访问都重新查询，绑定或面配置改变后无需通知它们
+ */
+public final class BDCapabilities
 {
-    @SubscribeEvent
-    public static void onRegisterCaps(RegisterCapabilitiesEvent event)
+    private BDCapabilities()
     {
-        BaseNetFurnaceBlockEntity.registerItemHandlerCapability(event, BDBlockEntities.NET_FURNACE_BLOCK_ENTITY);
-        BaseNetFurnaceBlockEntity.registerItemHandlerCapability(event, BDBlockEntities.NET_BLAST_FURNACE_BLOCK_ENTITY);
-        BaseNetFurnaceBlockEntity.registerItemHandlerCapability(event, BDBlockEntities.NET_SMOKER_BLOCK_ENTITY);
-        NetInterfaceBlockEntity.registerCapability(event);
-        NetPathwayBlockEntity.registerCapability(event);
-        NetEnergyPathwayBlockEntity.registerCapability(event);
+    }
+
+    /**
+     * 在 {@link CapabilityHelper} 登记完所有存储类型之后调用
+     */
+    public static void register()
+    {
+        BaseNetFurnaceBlockEntity.registerItemStorage(BDBlockEntities.NET_FURNACE_BLOCK_ENTITY.get());
+        BaseNetFurnaceBlockEntity.registerItemStorage(BDBlockEntities.NET_BLAST_FURNACE_BLOCK_ENTITY.get());
+        BaseNetFurnaceBlockEntity.registerItemStorage(BDBlockEntities.NET_SMOKER_BLOCK_ENTITY.get());
+        CapabilityHelper.BlockCapabilityMap.forEach(NetInterfaceBlockEntity::registerStorage);
+        CapabilityHelper.BlockCapabilityMap.forEach(NetPathwayBlockEntity::registerStorage);
+        NetEnergyPathwayBlockEntity.registerEnergyStorage();
     }
 }

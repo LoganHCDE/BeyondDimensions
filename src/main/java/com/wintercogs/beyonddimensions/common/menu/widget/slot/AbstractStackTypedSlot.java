@@ -69,7 +69,6 @@ public abstract class AbstractStackTypedSlot extends Slot
      */
     protected final BDBaseMenu menu;
 
-
     public AbstractStackTypedSlot(BDBaseMenu menu, IStackHandler storage, int slotIndex, int xPosition, int yPosition)
     {
         super(empty_inv, slotIndex, xPosition, yPosition, Section.CONTAINER);
@@ -248,21 +247,9 @@ public abstract class AbstractStackTypedSlot extends Slot
         // IStackHandler系列均应当在实际变化后自行调用onchange，此处不重复处理
     }
 
-    @Override
     public int getSlotIndex()
     {
         return this.theSlot;
-    }
-
-    @Override
-    public boolean isSameInventory(@NotNull Slot other)
-    {
-        if (other instanceof AbstractStackTypedSlot)
-        {
-            // 比较二者是否是同一个引用  或许以后可以用其他更注重数据的方式比较？
-            return this.storage == ((AbstractStackTypedSlot) other).storage;
-        }
-        return false;
     }
 
     @Override

@@ -2,20 +2,22 @@ package com.wintercogs.beyonddimensions.api.event.dimensionnet;
 
 import com.wintercogs.beyonddimensions.common.block.NetedBlock;
 import com.wintercogs.beyonddimensions.common.block.entity.NetedBlockEntity;
+import com.wintercogs.beyonddimensions.platform.Events;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * {@link NetedBlock} 及其子类与维度网络之间的绑定关系变更事件。
  * <p>
  * 事件仅在服务端派发。方块被替换或破坏时，会在方块实体被移除前派发解绑事件。
  */
-public abstract class NetedBlockEvent extends Event
+public abstract class NetedBlockEvent
 {
     private final int netId;
     private final @NotNull ServerLevel level;
@@ -71,6 +73,8 @@ public abstract class NetedBlockEvent extends Event
      */
     public static final class Bound extends NetedBlockEvent
     {
+        public static final Event<Consumer<Bound>> EVENT = Events.create();
+
         public Bound(int netId, @NotNull ServerLevel level,
                      @NotNull BlockPos pos, @NotNull BlockState blockState,
                      @NotNull NetedBlock block, @NotNull NetedBlockEntity blockEntity)
@@ -84,6 +88,8 @@ public abstract class NetedBlockEvent extends Event
      */
     public static final class Unbound extends NetedBlockEvent
     {
+        public static final Event<Consumer<Unbound>> EVENT = Events.create();
+
         public Unbound(int netId, @NotNull ServerLevel level,
                        @NotNull BlockPos pos, @NotNull BlockState blockState,
                        @NotNull NetedBlock block, @NotNull NetedBlockEntity blockEntity)

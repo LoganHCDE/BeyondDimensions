@@ -1,20 +1,17 @@
 package com.wintercogs.beyonddimensions.api.capability.helper.wrapper;
 
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jetbrains.annotations.NotNull;
 
-public class ItemHandlerWrapper implements IStackHandlerWrapper<ItemStack>
+public class ItemHandlerWrapper extends ResourceStorageWrapper<ItemVariant, ItemStack>
 {
-    private final ResourceHandler<@NotNull ItemResource> itemHandler;
-
-    public ItemHandlerWrapper(Object itemHandler)
+    @SuppressWarnings("unchecked")
+    public ItemHandlerWrapper(Object storage)
     {
-        this.itemHandler = (ResourceHandler<ItemResource>) itemHandler;
+        super((Storage<ItemVariant>) storage, 1L);
     }
 
     @Override
@@ -24,83 +21,26 @@ public class ItemHandlerWrapper implements IStackHandlerWrapper<ItemStack>
     }
 
     @Override
-    public int getSlots()
+    protected ItemVariant variantOf(ItemStack stack)
     {
-        return Math.max(0, itemHandler.size());
+        return ItemVariant.of(stack);
     }
 
     @Override
-    public ItemStack getStackInSlot(int slot)
+    protected long countOf(ItemStack stack)
     {
-        if (slot < 0 || slot >= getSlots()) return ItemStack.EMPTY;
-
-        ItemResource resource = itemHandler.getResource(slot);
-        int amount = itemHandler.getAmountAsInt(slot);
-        return resource.toStack(amount);
+        return stack == null ? 0L : stack.getCount();
     }
 
     @Override
-    public long getCapacity(int slot)
+    protected ItemStack stackOf(ItemVariant variant, int amount)
     {
-        if (slot < 0 || slot >= getSlots()) return 0L;
-        return Math.max(0L, itemHandler.getCapacityAsLong(slot, itemHandler.getResource(slot)));
+        return variant.toStack(amount);
     }
 
     @Override
-    public boolean isStackValid(int slot, ItemStack stack)
+    protected ItemStack emptyStack()
     {
-        if (slot < 0 || slot >= getSlots() || stack == null || stack.isEmpty()) return false;
-        return itemHandler.isValid(slot, ItemResource.of(stack));
-    }
-
-    @Override
-    public long insert(int slot, ItemStack stack, TransactionContext transaction)
-    {
-        if (stack == null || stack.isEmpty()) return 0L;
-        // 槽位可能刚刚消失：什么都没有放入，全部退回
-        if (slot < 0 || slot >= getSlots()) return stack.getCount();
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int inserted = itemHandler.insert(slot, ItemResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
-    }
-
-    @Override
-    public long insert(ItemStack stack, TransactionContext transaction)
-    {
-        if (stack == null || stack.isEmpty()) return 0L;
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int inserted = itemHandler.insert(ItemResource.of(stack), request, transaction);
-        return Math.max(0L, (long) request - inserted);
-    }
-
-    @Override
-    public long extract(int slot, long amount, TransactionContext transaction)
-    {
-        if (slot < 0 || slot >= getSlots() || amount <= 0L) return 0L;
-
-        ItemResource resource = itemHandler.getResource(slot);
-        if (resource.isEmpty()) return 0L;
-
-        int request = (int) Math.min(amount, Integer.MAX_VALUE);
-        int extracted = itemHandler.extract(slot, resource, request, transaction);
-        return Math.max(0L, extracted);
-    }
-
-    @Override
-    public long extract(ItemStack stack, TransactionContext transaction)
-    {
-        if (stack == null || stack.isEmpty()) return 0L;
-
-        int request = Math.max(0, stack.getCount());
-        if (request == 0) return 0L;
-
-        int extracted = itemHandler.extract(ItemResource.of(stack), request, transaction);
-        return Math.max(0L, extracted);
+        return ItemStack.EMPTY;
     }
 }

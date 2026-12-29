@@ -27,7 +27,7 @@ public record SwitchMenuProvider(MenuConstructor constructor, Component title) i
     }
 
     @Override
-    public boolean shouldTriggerClientSideContainerClosingOnOpen()
+    public boolean shouldCloseCurrentScreen()
     {
         return false;
     }

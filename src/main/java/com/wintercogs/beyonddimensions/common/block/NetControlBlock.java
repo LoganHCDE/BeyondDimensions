@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.common.block;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.common.menu.NetControlMenu;
+import com.wintercogs.beyonddimensions.util.MenuOpener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -27,7 +28,7 @@ public class NetControlBlock extends Block
         {
             if (DimensionsNet.getPrimaryNetFromPlayer(player) != null)
             {
-                player.openMenu(new SimpleMenuProvider(
+                MenuOpener.open(player, new SimpleMenuProvider(
                         (containerId, playerInventory, _player) -> new NetControlMenu(containerId, playerInventory),
                         Component.translatable("menu.title.beyonddimensions.net_control_menu")
                 ));

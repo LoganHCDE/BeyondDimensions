@@ -7,10 +7,9 @@ import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.common.machine.RelativeSide;
 import com.wintercogs.beyonddimensions.common.machine.setting.HopperRangeMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.SideMode;
+import com.wintercogs.beyonddimensions.platform.DeferredHolder;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -140,8 +139,8 @@ public final class BDMachineTypes
                 .withHints(mode -> "ui.beyonddimensions.machine.range." + machine + "." + BDMachineSettings.rangeName(mode));
     }
 
-    public static void register(IEventBus modBus)
+    public static void register()
     {
-        TYPES.register(modBus);
+        TYPES.register();
     }
 }

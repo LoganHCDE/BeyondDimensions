@@ -13,6 +13,8 @@ import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.FluidHandle
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetRegistryIndex;
+import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerNetIndex;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
@@ -21,68 +23,90 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import com.wintercogs.beyonddimensions.common.block.entity.NetedBlockEntity;
+import com.wintercogs.beyonddimensions.common.command.ServerCommands;
 import com.wintercogs.beyonddimensions.common.init.*;
+import com.wintercogs.beyonddimensions.common.init.BDCapabilities;
+import com.wintercogs.beyonddimensions.common.init.BDPackets;
+import com.wintercogs.beyonddimensions.common.menu.NetControlMenu;
 import com.wintercogs.beyonddimensions.integration.IntegrationManager;
+import com.wintercogs.beyonddimensions.platform.Platform;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.resources.Identifier;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
+import team.reborn.energy.api.EnergyStorage;
 
-@Mod(BDConstants.MODID)
-public class BeyondDimensions
+public class BeyondDimensions implements ModInitializer
 {
-    public static IEventBus MOD_EVENT_BUS;
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public BeyondDimensions(IEventBus modEventBus, ModContainer modContainer)
+    @Override
+    public void onInitialize()
     {
-        MOD_EVENT_BUS = modEventBus;
-        NeoForge.EVENT_BUS.register(this);
-        Config.register(modContainer);
+        Platform.init();
+        Config.register();
+        registerContent();
+        registerCapabilities();
+        BDCapabilities.register();
+        registerListeners();
+        IntegrationManager.bootstrapCommon();
+    }
 
-        modEventBus.addListener(this::commonSetup);
-        modEventBus.addListener(BDRegistries::register);
-        // 所有已载入网络共用一个刻处理；标签重载后各存储的标签索引按需重建
-        NeoForge.EVENT_BUS.addListener(DimensionsNet::tickLoaded);
-        NeoForge.EVENT_BUS.addListener(DimensionsNet::forgetLoaded);
-        NeoForge.EVENT_BUS.addListener((TagsUpdatedEvent event) -> AbstractUnorderedStackHandler.invalidateTagIndexes());
-
-        // 注册菜单
-        BDMenus.register(modEventBus);
-        // 注册创造模式菜单
-        BDCreativeModeTabs.register(modEventBus);
-        // 注册物品组件
-        BDDataComponents.register(modEventBus);
-        // 注册物品
-        BDItems.register(modEventBus);
-        // 注册方块
-        BDBlocks.register(modEventBus);
-        // 注册流体
-        BDFluids.register(modEventBus);
-        // 注册方块实体
-        BDBlockEntities.register(modEventBus);
-        BDAttachments.register(modEventBus);
-        BDMachineSettings.register(modEventBus);
-        BDMachineTypes.register(modEventBus);
-        BDNetDataTypes.register(modEventBus);
+    // 顺序与各内容的引用一致：桶与流体方块要用流体，方块物品与方块实体要用方块
+    private static void registerContent()
+    {
+        BDRegistries.init();
+        BDDataComponents.register();
+        BDFluids.register();
+        BDBlocks.register();
+        BDItems.register();
+        BDBlockEntities.register();
+        BDMenus.register();
+        BDCreativeModeTabs.register();
+        BDAttachments.init();
+        BDMachineSettings.register();
+        BDMachineTypes.register();
+        BDNetDataTypes.register();
         BDNetTasks.register();
         BDStorageRules.register();
         BDWorkbenchTypes.register();
-
-        // 分发集成模块
-        IntegrationManager.bootstrapCommon(modEventBus, NeoForge.EVENT_BUS);
+        BDPackets.register();
     }
 
+    private static void registerListeners()
+    {
+        // 所有已载入网络共用一个刻处理；标签重载后各存储的标签索引按需重建
+        ServerTickEvents.START_SERVER_TICK.register(server -> DimensionsNet.tickLoaded());
+        CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> AbstractUnorderedStackHandler.invalidateTagIndexes());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            LOGGER.info("Beyond Dimensions initialized (server)");
+            NetRegistryIndex.onServerStarting(server);
+        });
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            NetRegistryIndex.onServerStarted(server);
+            PlayerNetIndex.onServerStarted(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            DimensionsNet.forgetLoaded();
+            NetRegistryIndex.onServerStopped();
+        });
+        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
+            if (blockEntity instanceof NetedBlockEntity neted)
+                neted.onLoad();
+        });
+        NetControlMenu.registerListeners();
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> ServerCommands.register(dispatcher));
+    }
 
-    private void commonSetup(final FMLCommonSetupEvent event)
+    private static void registerCapabilities()
     {
 
         // 注册堆叠类型，使得网络能够存储相关堆叠
@@ -92,13 +116,13 @@ public class BeyondDimensions
         StackKeyRegistry.registerType(EnergyStackKey.INSTANCE);
 
         // 注册方块能力类型，用于动态为方块注册能力
-        CapabilityHelper.BlockCapabilityMap.put(ItemStackKey.ID, Capabilities.Item.BLOCK);
-        CapabilityHelper.BlockCapabilityMap.put(FluidStackKey.ID, Capabilities.Fluid.BLOCK);
-        CapabilityHelper.BlockCapabilityMap.put(EnergyStackKey.ID, Capabilities.Energy.BLOCK);
+        CapabilityHelper.BlockCapabilityMap.put(ItemStackKey.ID, ItemStorage.SIDED);
+        CapabilityHelper.BlockCapabilityMap.put(FluidStackKey.ID, FluidStorage.SIDED);
+        CapabilityHelper.BlockCapabilityMap.put(EnergyStackKey.ID, EnergyStorage.SIDED);
         // 注册物品能力，用于动态操作
-        CapabilityHelper.ItemCapabilityMap.put(ItemStackKey.ID, Capabilities.Item.ITEM);
-        CapabilityHelper.ItemCapabilityMap.put(FluidStackKey.ID, Capabilities.Fluid.ITEM);
-        CapabilityHelper.ItemCapabilityMap.put(EnergyStackKey.ID, Capabilities.Energy.ITEM);
+        CapabilityHelper.ItemCapabilityMap.put(ItemStackKey.ID, ItemStorage.ITEM);
+        CapabilityHelper.ItemCapabilityMap.put(FluidStackKey.ID, FluidStorage.ITEM);
+        CapabilityHelper.ItemCapabilityMap.put(EnergyStackKey.ID, EnergyStorage.ITEM);
 
         // 注册网络能力，使得网络通道能暴露对应存储能力
         CapabilityHelper.registerUSHandler(ItemStackKey.EMPTY, ItemUnifiedStorageHandler::new);
@@ -114,12 +138,6 @@ public class BeyondDimensions
         StackHandlerWrapperHelper.stackWrappers.put(ItemStackKey.ID, ItemHandlerWrapper::new);
         StackHandlerWrapperHelper.stackWrappers.put(FluidStackKey.ID, FluidHandlerWrapper::new);
         StackHandlerWrapperHelper.stackWrappers.put(EnergyStackKey.ID, EnergyHandlerWrapper::new);
-    }
-
-    @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event)
-    {
-        LOGGER.info("Beyond Dimensions initialized (server)");
     }
 
     public static Identifier makeId(@NotNull String path)

@@ -24,9 +24,13 @@ import com.wintercogs.beyonddimensions.common.menu.widget.WorkstationWidget;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedStackTypedSlot;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.ItemCapInteractionBlackList;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.ResourceTransfer;
 import com.wintercogs.beyonddimensions.util.XpUtil;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -38,10 +42,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.*;
 import java.util.function.ToLongFunction;
@@ -223,7 +223,7 @@ public final class BuiltinSlotInteractions
 
     private static FluidStackKey xpFluid()
     {
-        return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source(), 1));
+        return new FluidStackKey(new FluidStack(BDFluids.XP_FLUID.source().get(), 1));
     }
 
     // —— 手上的容器 ——
@@ -237,7 +237,8 @@ public final class BuiltinSlotInteractions
         IStackKey<?> key = c.clicked().key();
         IStackHandlerWrapper<Object> handler = new HeldContainer(c.carried()).wrapper(key.getTypeId());
         long amount = bundleLimit(c.carried(), key, roundLimit(key.getVanillaMaxStackSize()));
-        return amount > 0L && handler != null && handler.getSlots() > 0 && handler.insert(key.copyStackWithCount(amount), true) < amount;
+        // 不看槽位数：空的收纳袋没有槽位，但放得进东西
+        return amount > 0L && handler != null && handler.insert(key.copyStackWithCount(amount), true) < amount;
     }
 
     // 手上的容器里有没有东西
@@ -333,7 +334,7 @@ public final class BuiltinSlotInteractions
     private static long fillRound(SlotClick c, HeldContainer held, IStackKey<?> key, long amount)
     {
         IStackHandlerWrapper<Object> handler = held.wrapper(key.getTypeId());
-        if (handler == null || handler.getSlots() <= 0)
+        if (handler == null)
             return 0L;
         KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
@@ -384,7 +385,7 @@ public final class BuiltinSlotInteractions
         if (taken.isEmpty())
             return true;
         ItemEntity dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
-        if (dropped == null || !dropped.isAddedToLevel())
+        if (dropped == null)
         {
             // 投掷被取消时归还实际取出的物品，不把手上物品当作暂存
             KeyAmount remaining = c.insert(key, taken.amount(), false);
@@ -513,9 +514,9 @@ public final class BuiltinSlotInteractions
     {
         if (stack.isEmpty() || !slot.mayPlace(stack))
             return 0L;
-        try (Transaction tx = Transaction.openRoot())
+        try (Transaction tx = Transaction.openOuter())
         {
-            return VanillaContainerWrapper.of(slot.container).insert(slot.getContainerSlot(), ItemResource.of(stack), stack.getCount(), tx);
+            return ContainerStorage.of(slot.container, null).getSlot(slot.getContainerSlot()).insert(ItemVariant.of(stack), stack.getCount(), tx);
         }
     }
 

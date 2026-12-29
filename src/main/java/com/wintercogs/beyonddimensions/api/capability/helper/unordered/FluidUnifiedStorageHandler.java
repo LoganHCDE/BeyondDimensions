@@ -2,28 +2,28 @@ package com.wintercogs.beyonddimensions.api.capability.helper.unordered;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 
 /**
  * {@link UnifiedStorage} 的流体视图，规则见 {@link ResourceUnifiedStorageHandler}
  */
-public class FluidUnifiedStorageHandler extends ResourceUnifiedStorageHandler<FluidResource>
+public class FluidUnifiedStorageHandler extends ResourceUnifiedStorageHandler<FluidVariant>
 {
     public FluidUnifiedStorageHandler(UnifiedStorage storage)
     {
-        super(storage, FluidStackKey.ID, FluidResource.EMPTY);
+        super(storage, FluidStackKey.ID, FluidVariant.blank(), FluidStack.DROPLETS);
     }
 
     @Override
-    protected FluidStackKey toKey(FluidResource resource)
+    protected FluidStackKey toKey(FluidVariant variant)
     {
-        return new FluidStackKey(resource.toStack(1));
+        return new FluidStackKey(new FluidStack(variant, 1));
     }
 
     @Override
-    protected FluidResource toResource(Object stack)
+    protected FluidVariant toVariant(Object stack)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? FluidResource.of(fluid) : FluidResource.EMPTY;
+        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? fluid.getVariant() : FluidVariant.blank();
     }
 }

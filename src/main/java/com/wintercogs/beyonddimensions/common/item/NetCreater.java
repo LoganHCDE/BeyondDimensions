@@ -1,6 +1,5 @@
 package com.wintercogs.beyonddimensions.common.item;
 
-
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
@@ -39,7 +38,7 @@ public class NetCreater extends Item
         super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
         tooltipAdder.accept(
                 Component.translatable("tooltip.beyonddimensions.network_open_key",
-                                BDShortKeys.OPEN_GUI_KEY.getKey().getDisplayName())
+                                BDShortKeys.OPEN_GUI_KEY.getTranslatedKeyMessage())
                         .withStyle(ChatFormatting.DARK_GRAY)
         );
     }

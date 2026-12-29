@@ -3,10 +3,9 @@ package com.wintercogs.beyonddimensions.common.init;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.ids.BDItemIds;
 import com.wintercogs.beyonddimensions.common.item.*;
+import com.wintercogs.beyonddimensions.platform.DeferredItem;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Function;
@@ -70,7 +69,6 @@ public class BDItems
     // 错误数据：封装读不懂的存储资源，不进创造物品栏
     public static final DeferredItem<@NotNull Item> ERROR_DATA = registerItem(BDItemIds.ERROR_DATA, ErrorDataItem::new);
 
-
     // 测试物品 -----------------------
     // 随机物品生成器
     public static final DeferredItem<@NotNull Item> TEST_ITEM_GENERATE = registerItem(BDItemIds.TEST_ITEM_GENERATE, TestItem_ItemGenerate::new);
@@ -85,8 +83,8 @@ public class BDItems
         return registerItem(name, Item::new);
     }
 
-    public static void register(IEventBus eventBus)
+    public static void register()
     {
-        ITEMS.register(eventBus);
+        ITEMS.register();
     }
 }

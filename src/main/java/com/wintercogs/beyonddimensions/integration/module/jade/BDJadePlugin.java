@@ -46,6 +46,5 @@ public class BDJadePlugin implements IWailaPlugin
         }
         registration.registerBlockComponent(NetedBlockNetworkProvider.Client.INSTANCE, NetedBlock.class);
         registration.registerBlockComponent(DeviceContentsComponent.INSTANCE, NetedBlock.class);
-        registration.registerBlockComponent(TankListRemover.INSTANCE, NetedBlock.class);
     }
 }

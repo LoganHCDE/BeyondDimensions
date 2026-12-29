@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.common.block;
 
 import com.wintercogs.beyonddimensions.common.block.orientation.FacingRule;
 import com.wintercogs.beyonddimensions.common.machine.MachineSides;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -65,7 +65,7 @@ public abstract class SidedMachineBlock extends BaseMachineBlock
     @Override
     protected @NotNull InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult)
     {
-        BlockState turned = stack.is(Tags.Items.TOOLS_WRENCH) ? facingRule().turned(state) : null;
+        BlockState turned = stack.is(ConventionalItemTags.WRENCH_TOOLS) ? facingRule().turned(state) : null;
         if (turned == null)
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
         if (!level.isClientSide())

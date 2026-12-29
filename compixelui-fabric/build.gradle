@@ -1,0 +1,72 @@
+// CompixelUI 0.3.4 的非官方 Fabric 26.4 移植。与加载器无关的类取自官方的 NeoForge 26.4 发布包，这里只编译 dev.compixel.forge
+plugins {
+    id 'java-library'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.10'
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
+}
+group = 'dev.compixel'; version = '0.3.4'; base.archivesName = 'compixel-fabric-26.4'
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+kotlin.jvmToolchain(25)
+repositories {
+    mavenCentral(); google()
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.wintercogs.com/releases' } }
+        filter { includeGroup 'dev.compixel' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.terraformersmc.com/' } }
+        filter { includeGroup 'com.terraformersmc' }
+    }
+}
+loom { accessWidenerPath = file('src/main/resources/compixel.accesswidener') }
+configurations {
+    official { transitive = false }
+    runtimeLibrary { transitive = false }
+    api.extendsFrom runtimeLibrary
+}
+// 去掉官方包里 NeoForge 专用的部分，剩下的与加载器无关
+def sharedJar = tasks.register('sharedJar', Jar) {
+    archiveBaseName = 'compixel-shared'; destinationDirectory = layout.buildDirectory.dir('shared')
+    from({ zipTree(configurations.official.singleFile) }) {
+        exclude 'dev/compixel/forge/**', 'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg', 'compixel.mixins.json', 'compixel-logo.png', 'assets/compixel/lang/**'
+    }
+    includeEmptyDirs = false
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:26.4.1'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1'
+    implementation 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
+    compileOnly 'com.terraformersmc:modmenu:22.0.0-rc.3'
+    official "dev.compixel:compixel-neoforge-26.4:$version"
+    // 运行库里内嵌的库，Fabric 不读取 NeoForge 的内嵌清单，所以逐个列出。jspecify 由 Minecraft 提供
+    [
+            'dev.compixel:compixel-runtime:1.4.0',
+            'androidx.annotation:annotation-jvm:1.9.1',
+            'androidx.arch.core:core-common:2.2.0',
+            'androidx.collection:collection-jvm:1.6.0',
+            'androidx.lifecycle:lifecycle-runtime-compose-desktop:2.11.0',
+            'androidx.lifecycle:lifecycle-viewmodel-compose-desktop:2.11.0',
+            'androidx.navigationevent:navigationevent-compose-desktop:1.1.1',
+            'androidx.navigationevent:navigationevent-desktop:1.1.1',
+            'androidx.savedstate:savedstate-compose-desktop:1.5.0',
+            'androidx.savedstate:savedstate-desktop:1.5.0',
+            'org.jetbrains.kotlinx:atomicfu-jvm:0.28.0',
+            'org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2',
+            'org.jetbrains.runtime:jbr-api:1.9.0',
+    ].each {
+        runtimeLibrary it
+        include it
+    }
+    api files(sharedJar)
+    testImplementation 'org.jetbrains.kotlin:kotlin-test:2.4.10', 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.13.4'
+}
+tasks.named('jar', Jar) {
+    from zipTree(sharedJar.flatMap { it.archiveFile })
+    from('LICENSE') { into 'META-INF/compixel' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('test', Test) { useJUnitPlatform() }

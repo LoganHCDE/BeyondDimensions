@@ -3,12 +3,12 @@ package com.wintercogs.beyonddimensions.common.menu.interaction;
 import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.IStackHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
+import net.fabricmc.fabric.api.lookup.v1.item.ItemApiLookup;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -20,7 +20,7 @@ import java.util.function.Function;
 final class HeldContainer
 {
     private final SimpleContainer slot = new SimpleContainer(1);
-    private final ItemAccess access = ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.of(slot), 0);
+    private final ContainerItemContext access = ContainerItemContext.ofSingleSlot(ContainerStorage.of(slot, null).getSlot(0));
 
     /**
      * 只取其中一个，传入的堆叠不会被修改
@@ -44,11 +44,11 @@ final class HeldContainer
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Nullable IStackHandlerWrapper<Object> wrapper(Identifier typeId)
     {
-        ItemCapability<?, ItemAccess> capability = CapabilityHelper.ItemCapabilityMap.get(typeId);
+        ItemApiLookup<?, ContainerItemContext> lookup = CapabilityHelper.ItemCapabilityMap.get(typeId);
         Function getter = StackHandlerWrapperHelper.stackWrappers.get(typeId);
-        if (capability == null || getter == null || slot.isEmpty())
+        if (lookup == null || getter == null || slot.isEmpty())
             return null;
-        Object handler = stack().getCapability(capability, access);
+        Object handler = access.find(lookup);
         return handler == null ? null : (IStackHandlerWrapper<Object>) getter.apply(handler);
     }
 }

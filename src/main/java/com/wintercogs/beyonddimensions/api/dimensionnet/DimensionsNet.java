@@ -2,8 +2,8 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
-import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.mojang.serialization.DataResult;
+import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.DimensionsNetEvent;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
@@ -12,28 +12,24 @@ import com.wintercogs.beyonddimensions.api.storage.key.ErrorData;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.PlayerNameHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.*;
 import java.util.function.UnaryOperator;
-
 
 /**
  * 此类即模组概念中的“维度网络”，并实际负责存储和持久化数据
@@ -140,20 +136,20 @@ public class DimensionsNet extends SavedData
     /**
      * 每刻为所有已载入的网络运行 {@link NetTickTasks} 注册的任务，由 BD 注册到事件总线
      */
-    public static void tickLoaded(ServerTickEvent.Pre event)
+    public static void tickLoaded()
     {
         // 任务可能载入别的网络，因此遍历副本；新载入的网络从下一刻开始运行
         for (DimensionsNet net : List.copyOf(LOADED))
         {
             if (!net.deleted)
-                net.onServerTick(event);
+                net.onServerTick();
         }
     }
 
     /**
      * 服务器停止时忘掉它的网络，由 BD 注册到事件总线
      */
-    public static void forgetLoaded(ServerStoppedEvent event)
+    public static void forgetLoaded()
     {
         LOADED.clear();
     }
@@ -176,7 +172,7 @@ public class DimensionsNet extends SavedData
 
     private static HolderLookup.Provider currentRegistryAccess()
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
         {
             throw new IllegalStateException("Cannot access registry provider when server is unavailable");
@@ -197,7 +193,7 @@ public class DimensionsNet extends SavedData
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
         if (net != null) return net;
 
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server != null)
         {
             int allocatedNetId = NetRegistryIndex.get(server).allocateNetId(server);
@@ -209,7 +205,7 @@ public class DimensionsNet extends SavedData
             newNet.setDirty();
             newNet.unifiedStorage.setSlotCapacity(defaultSlotCapability);
             newNet.unifiedStorage.setSlotMaxSize(defaultSlotMaxSize);
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.Created(newNet));
+            DimensionsNetEvent.Created.EVENT.invoker().accept(new DimensionsNetEvent.Created(newNet));
 
             return newNet;
         }
@@ -249,7 +245,7 @@ public class DimensionsNet extends SavedData
      */
     public static @Nullable DimensionsNet getNetFromId(int id)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null) return null;
         return getNetFromId(server, id);
     }
@@ -289,7 +285,7 @@ public class DimensionsNet extends SavedData
      */
     public static @Nullable DimensionsNet getPrimaryNetFromPlayer(Player player)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null) return null;
 
         PlayerNetIndex index = PlayerNetIndex.get(server);
@@ -313,7 +309,7 @@ public class DimensionsNet extends SavedData
      */
     public static @NotNull List<DimensionsNet> getAllNetFromPlayer(Player player)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
         {
             return List.of();
@@ -348,7 +344,7 @@ public class DimensionsNet extends SavedData
      */
     public static boolean hasAnyNet(Player player)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         return server != null && PlayerNetIndex.get(server).hasAnyMembership(player.getUUID());
     }
 
@@ -375,7 +371,7 @@ public class DimensionsNet extends SavedData
      */
     public static boolean setPrimaryNetForPlayer(Player player, @Nullable DimensionsNet net)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
         {
             return false;
@@ -397,7 +393,7 @@ public class DimensionsNet extends SavedData
      */
     public static void clearPrimaryNetForPlayer(Player player)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null)
         {
             return;
@@ -748,7 +744,6 @@ public class DimensionsNet extends SavedData
         attachments.put(type, kept == null ? (T) absorbed : type.merge(kept, (T) absorbed));
     }
 
-
     // 功能函数
 
     /**
@@ -840,7 +835,7 @@ public class DimensionsNet extends SavedData
 
         if (dispatchEvent && beforeOwner != null && !beforeOwner.equals(owner))
         {
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.OwnerChanged(this, beforeOwner, owner));
+            DimensionsNetEvent.OwnerChanged.EVENT.invoker().accept(new DimensionsNetEvent.OwnerChanged(this, beforeOwner, owner));
         }
     }
 
@@ -884,7 +879,7 @@ public class DimensionsNet extends SavedData
             DimensionsNetEvent.MemberChangeState changeState = wasMember
                     ? DimensionsNetEvent.MemberChangeState.PROMOTED_TO_MANAGER
                     : DimensionsNetEvent.MemberChangeState.JOINED_AS_MANAGER;
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, managerId, changeState));
+            DimensionsNetEvent.MemberChanged.EVENT.invoker().accept(new DimensionsNetEvent.MemberChanged(this, managerId, changeState));
         }
     }
 
@@ -903,7 +898,7 @@ public class DimensionsNet extends SavedData
         if (managers.remove(managerId))
         {
             setDirty();
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(
+            DimensionsNetEvent.MemberChanged.EVENT.invoker().accept(new DimensionsNetEvent.MemberChanged(
                     this,
                     managerId,
                     DimensionsNetEvent.MemberChangeState.DEMOTED_TO_MEMBER
@@ -940,7 +935,7 @@ public class DimensionsNet extends SavedData
                 DimensionsNetEvent.MemberChangeState changeState = managers.contains(playerId)
                         ? DimensionsNetEvent.MemberChangeState.JOINED_AS_MANAGER
                         : DimensionsNetEvent.MemberChangeState.JOINED_AS_MEMBER;
-                NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
+                DimensionsNetEvent.MemberChanged.EVENT.invoker().accept(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
             }
             return true;
         }
@@ -991,7 +986,7 @@ public class DimensionsNet extends SavedData
                         ? DimensionsNetEvent.MemberChangeState.LEFT_AS_MANAGER
                         : DimensionsNetEvent.MemberChangeState.LEFT_AS_MEMBER;
             }
-            NeoForge.EVENT_BUS.post(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
+            DimensionsNetEvent.MemberChanged.EVENT.invoker().accept(new DimensionsNetEvent.MemberChanged(this, playerId, changeState));
         }
     }
 
@@ -1043,7 +1038,7 @@ public class DimensionsNet extends SavedData
     public void mergeOtherNet(DimensionsNet otherNet)
     {
         // 合并玩家和管理员
-        for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(ServerLifecycleHooks.getCurrentServer()).entrySet())
+        for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(Platform.getCurrentServer()).entrySet())
         {
             if (entry.getValue().level() == NetPermissionlevel.Owner || entry.getValue().level() == NetPermissionlevel.Manager)
                 addManager(entry.getKey());
@@ -1106,15 +1101,14 @@ public class DimensionsNet extends SavedData
         this.quarantinedAttachments.clear();
         this.lastWrittenAttachments.clear();
         this.deleted = true;
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server != null)
         {
             NetRegistryIndex.get(server).unregisterNet(server, previousNetId);
         }
         setDirty();
-        NeoForge.EVENT_BUS.post(destroyedEvent);
+        DimensionsNetEvent.Destroyed.EVENT.invoker().accept(destroyedEvent);
     }
-
 
     /**
      * 获取一份当前网络所有玩家的UUID以及其对应的最高权限等级的映射
@@ -1154,14 +1148,14 @@ public class DimensionsNet extends SavedData
     /**
      * 运行 {@link NetTickTasks} 注册的任务。由 {@link #tickLoaded} 统一调用
      */
-    public void onServerTick(ServerTickEvent.Pre event)
+    public void onServerTick()
     {
         NetTickTasks.run(this);
     }
 
     private void syncPlayerMembership(UUID playerId, boolean switchPrimary)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null || id < 0)
         {
             return;
@@ -1177,7 +1171,7 @@ public class DimensionsNet extends SavedData
 
     private static void syncPlayerRemoval(UUID playerId, int netId)
     {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = Platform.getCurrentServer();
         if (server == null || netId < 0)
         {
             return;

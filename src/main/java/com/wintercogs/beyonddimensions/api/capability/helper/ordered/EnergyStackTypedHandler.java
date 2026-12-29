@@ -4,16 +4,15 @@ import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
-import com.wintercogs.beyonddimensions.util.BDMath;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
+import team.reborn.energy.api.EnergyStorage;
 
 /**
- * 将 {@link StackHandler} 中的能量暴露为 {@link EnergyHandler}，支持事务回滚
+ * 将 {@link StackHandler} 中的能量暴露为 {@link EnergyStorage}，支持事务回滚
  */
-public class EnergyStackTypedHandler implements EnergyHandler
+public class EnergyStackTypedHandler implements EnergyStorage
 {
     private final StackHandler handlerStorage;
 
@@ -23,7 +22,7 @@ public class EnergyStackTypedHandler implements EnergyHandler
     }
 
     @Override
-    public long getAmountAsLong()
+    public long getAmount()
     {
         return handlerStorage.getBucket(EnergyStackKey.ID)
                 .map(bucket -> {
@@ -48,7 +47,7 @@ public class EnergyStackTypedHandler implements EnergyHandler
     }
 
     @Override
-    public long getCapacityAsLong()
+    public long getCapacity()
     {
         long sum = 0L;
         long perSlotByType = EnergyStackKey.INSTANCE.getVanillaMaxStackSize();
@@ -88,17 +87,17 @@ public class EnergyStackTypedHandler implements EnergyHandler
      * 先并入已有的能量，再使用空槽位；只记录实际改变的槽位
      */
     @Override
-    public int insert(int amount, @NotNull TransactionContext transaction)
+    public long insert(long amount, @NotNull TransactionContext transaction)
     {
-        TransferPreconditions.checkNonNegative(amount);
+        StoragePreconditions.notNegative(amount);
 
-        int inserted = insertInto(amount, false, transaction);
+        long inserted = insertInto(amount, false, transaction);
         return inserted + insertInto(amount - inserted, true, transaction);
     }
 
-    private int insertInto(int amount, boolean emptySlots, TransactionContext transaction)
+    private long insertInto(long amount, boolean emptySlots, TransactionContext transaction)
     {
-        int left = amount;
+        long left = amount;
         for (int slot = 0; slot < handlerStorage.getSlots() && left > 0; slot++)
         {
             KeyAmount content = handlerStorage.getStackBySlot(slot);
@@ -106,17 +105,17 @@ public class EnergyStackTypedHandler implements EnergyHandler
             if (handlerStorage.insert(slot, EnergyStackKey.INSTANCE, left, true).amount() >= left) continue;
 
             handlerStorage.recordSlot(slot, transaction);
-            left = BDMath.clampLongToInt(handlerStorage.insert(slot, EnergyStackKey.INSTANCE, left, false).amount());
+            left = handlerStorage.insert(slot, EnergyStackKey.INSTANCE, left, false).amount();
         }
         return amount - left;
     }
 
     @Override
-    public int extract(int amount, @NotNull TransactionContext transaction)
+    public long extract(long amount, @NotNull TransactionContext transaction)
     {
-        TransferPreconditions.checkNonNegative(amount);
+        StoragePreconditions.notNegative(amount);
 
-        int left = amount;
+        long left = amount;
         for (int slot = 0; slot < handlerStorage.getSlots() && left > 0; slot++)
         {
             KeyAmount content = handlerStorage.getStackBySlot(slot);
@@ -124,7 +123,7 @@ public class EnergyStackTypedHandler implements EnergyHandler
             if (handlerStorage.extract(slot, left, true).amount() <= 0L) continue;
 
             handlerStorage.recordSlot(slot, transaction);
-            left -= BDMath.clampLongToInt(handlerStorage.extract(slot, left, false).amount());
+            left -= handlerStorage.extract(slot, left, false).amount();
         }
         return amount - left;
     }

@@ -6,14 +6,13 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import com.wintercogs.beyonddimensions.platform.PayloadContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPacketPayload
@@ -28,12 +27,7 @@ public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPac
                     PickBlockFromNetPacket::new
             );
 
-    private void handleInClient(final IPayloadContext context)
-    {
-
-    }
-
-    private void handleInServer(final IPayloadContext context)
+    private void handleInServer(final PayloadContext context)
     {
         Player player = context.player();
         if (!player.getMainHandItem().isEmpty()) return;
@@ -61,20 +55,9 @@ public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPac
         }
     }
 
-    public static void handle(final PickBlockFromNetPacket packet, final IPayloadContext context)
+    public static void handle(final PickBlockFromNetPacket packet, final PayloadContext context)
     {
-        if (packet != null)
-        {
-            PacketFlow direction = context.flow();
-            if (direction == PacketFlow.CLIENTBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInClient(context));
-            }
-            else if (direction == PacketFlow.SERVERBOUND)
-            {
-                context.enqueueWork(() -> packet.handleInServer(context));
-            }
-        }
+        packet.handleInServer(context);
     }
 
     @Override

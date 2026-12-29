@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "contributors": ["LoganHCDE"],
+  "contact": { "sources": "https://github.com/LoganHCDE/BeyondDimensions" },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.wintercogs.beyonddimensions.BeyondDimensions"],
+    "client": ["com.wintercogs.beyonddimensions.BeyondDimensionsClient"],
+    "jei_mod_plugin": ["com.wintercogs.beyonddimensions.integration.module.jei.BDJEIPlugin"],
+    "jade": ["com.wintercogs.beyonddimensions.integration.module.jade.BDJadePlugin"]
+  },
+  "mixins": ["beyonddimensions.mixins.json"],
+  "accessWidener": "beyonddimensions.accesswidener",
+  "custom": {
+    "beyonddimensions:integrations": [
+      { "mod": "trinkets", "class": "com.wintercogs.beyonddimensions.integration.module.trinkets.TrinketsIntegrationModule" }
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=25",
+    "fabric-api": ">=${fabric_api_version}",
+    "fabric-language-kotlin": ">=${fabric_kotlin_version}",
+    "compixel": "${compixel_version_range}"
+  }
+}

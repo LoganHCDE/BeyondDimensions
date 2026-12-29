@@ -1,17 +1,29 @@
 package com.wintercogs.beyonddimensions.integration;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.ModFileScanData;
-import org.jetbrains.annotations.Nullable;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.CustomValue;
 
-import java.lang.annotation.ElementType;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * 各模组登记的联动模块。附属可以在自己的 fabric.mod.json 里登记：
+ * <pre>{@code
+ * "custom": {
+ *   "beyonddimensions:integrations": [ { "mod": "目标模组", "requires": ["还需要的模组"], "class": "实现 IIntegrationModule 的类" } ],
+ *   "beyonddimensions:client_integrations": [ ... ]
+ * }
+ * }</pre>
+ * 这里只读取类名，目标模组没有安装时不会加载对应的类
+ */
 public final class ModuleRegistry
 {
-    private static volatile List<ModuleSpec> commonModules;
-    private static volatile List<ModuleSpec> clientModules;
+    private static final String COMMON = "beyonddimensions:integrations";
+    private static final String CLIENT = "beyonddimensions:client_integrations";
 
     private ModuleRegistry()
     {
@@ -19,105 +31,44 @@ public final class ModuleRegistry
 
     public static List<ModuleSpec> commonModules()
     {
-        ensureScanned();
-        return commonModules;
+        return read(COMMON);
     }
 
     public static List<ModuleSpec> clientModules()
     {
-        ensureScanned();
-        return clientModules;
+        return read(CLIENT);
     }
 
-    private static void ensureScanned()
+    private static List<ModuleSpec> read(String key)
     {
-        if (commonModules != null && clientModules != null)
+        Map<String, ModuleSpec> modules = new LinkedHashMap<>();
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods())
         {
-            return;
-        }
-
-        synchronized (ModuleRegistry.class)
-        {
-            if (commonModules != null && clientModules != null)
+            CustomValue value = mod.getMetadata().getCustomValue(key);
+            if (value == null)
+                continue;
+            try
             {
-                return;
-            }
-
-            List<ModuleSpec> discoveredCommonModules = new ArrayList<>();
-            List<ModuleSpec> discoveredClientModules = new ArrayList<>();
-
-            for (ModFileScanData scanData : ModList.get().getAllScanData())
-            {
-                scanData.getAnnotatedBy(BDIntegrationModule.class, ElementType.TYPE)
-                        .map(ModuleRegistry::parseModuleSpec)
-                        .filter(Objects::nonNull)
-                        .forEach(discoveredCommonModules::add);
-
-                scanData.getAnnotatedBy(BDIntegrationClientModule.class, ElementType.TYPE)
-                        .map(ModuleRegistry::parseModuleSpec)
-                        .filter(Objects::nonNull)
-                        .forEach(discoveredClientModules::add);
-            }
-
-            commonModules = deduplicateByClassName(discoveredCommonModules);
-            clientModules = deduplicateByClassName(discoveredClientModules);
-
-            BeyondDimensions.LOGGER.info("Discovered {} common integration modules and {} client integration modules",
-                    commonModules.size(), clientModules.size());
-        }
-    }
-
-
-    private static @Nullable ModuleSpec parseModuleSpec(ModFileScanData.AnnotationData annotationData)
-    {
-        Object modIdData = annotationData.annotationData().get("modId");
-        if (!(modIdData instanceof String modId) || modId.isBlank())
-        {
-            BeyondDimensions.LOGGER.warn("Ignoring integration module {} because modId is missing", annotationData.clazz().getClassName());
-            return null;
-        }
-
-        List<String> requires = parseRequires(annotationData.annotationData().get("requires"));
-        return new ModuleSpec(modId, requires, annotationData.clazz().getClassName());
-    }
-
-    private static List<String> parseRequires(@Nullable Object rawRequires)
-    {
-        if (rawRequires == null)
-        {
-            return List.of();
-        }
-        List<String> result = new ArrayList<>();
-        if (rawRequires instanceof List<?> list)
-        {
-            for (Object item : list)
-            {
-                if (item instanceof String s && !s.isBlank())
+                for (CustomValue entry : value.getAsArray())
                 {
-                    result.add(s);
+                    ModuleSpec spec = parse(entry.getAsObject());
+                    modules.putIfAbsent(spec.implClassName(), spec);
                 }
             }
-        }
-        else if (rawRequires instanceof String[] array)
-        {
-            for (String s : array)
+            catch (RuntimeException e)
             {
-                if (s != null && !s.isBlank())
-                {
-                    result.add(s);
-                }
+                BeyondDimensions.LOGGER.warn("Ignoring invalid integration modules in {} of mod {}", key, mod.getMetadata().getId(), e);
             }
         }
-        return List.copyOf(result);
+        BeyondDimensions.LOGGER.info("Discovered {} modules in {}", modules.size(), key);
+        return List.copyOf(modules.values());
     }
 
-    private static List<ModuleSpec> deduplicateByClassName(List<ModuleSpec> modules)
+    private static ModuleSpec parse(CustomValue.CvObject entry)
     {
-        Map<String, ModuleSpec> dedup = new LinkedHashMap<>();
-        for (ModuleSpec module : modules)
-        {
-            dedup.putIfAbsent(module.implClassName(), module);
-        }
-        return List.copyOf(dedup.values());
+        List<String> requires = new ArrayList<>();
+        if (entry.containsKey("requires"))
+            entry.get("requires").getAsArray().forEach(required -> requires.add(required.getAsString()));
+        return new ModuleSpec(entry.get("mod").getAsString(), requires, entry.get("class").getAsString());
     }
 }

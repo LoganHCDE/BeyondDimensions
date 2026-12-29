@@ -1,19 +1,17 @@
 package com.wintercogs.beyonddimensions.common.block.entity;
 
+import com.mojang.logging.LogUtils;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.NetedBlockEvent;
 import com.wintercogs.beyonddimensions.common.block.NetedBlock;
-import com.wintercogs.beyonddimensions.common.block.orientation.FacingRule;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.SaveOrigin;
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -27,8 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -69,7 +65,6 @@ public abstract class NetedBlockEntity extends BlockEntity
         if (level != null)
         {
             refreshNetCache();
-            invalidateCapabilities(); // 相邻方块缓存的能力还指向原来的网络
             setChanged();
             syncToClient();
 
@@ -77,13 +72,13 @@ public abstract class NetedBlockEntity extends BlockEntity
             {
                 if (previousNetId >= 0)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedBlockEvent.Unbound(
+                    NetedBlockEvent.Unbound.EVENT.invoker().accept(new NetedBlockEvent.Unbound(
                             previousNetId, serverLevel, worldPosition, getBlockState(), block, this
                     ));
                 }
                 if (id >= 0)
                 {
-                    NeoForge.EVENT_BUS.post(new NetedBlockEvent.Bound(
+                    NetedBlockEvent.Bound.EVENT.invoker().accept(new NetedBlockEvent.Bound(
                             id, serverLevel, worldPosition, getBlockState(), block, this
                     ));
                 }
@@ -161,17 +156,6 @@ public abstract class NetedBlockEntity extends BlockEntity
         }
     }
 
-    // 朝向变化后各面的能力不同，任何改动方块状态的方式都会经过这里；熔炉点火之类的变化不影响能力
-    @Override
-    @SuppressWarnings("deprecation")
-    public void setBlockState(@NotNull BlockState state)
-    {
-        boolean turned = !FacingRule.orientation(state).equals(FacingRule.orientation(getBlockState()));
-        super.setBlockState(state);
-        if (turned)
-            invalidateCapabilities();
-    }
-
     public void addNetChangeTask(Runnable runnable)
     {
         onNetChangeRunnables.add(runnable);
@@ -195,7 +179,6 @@ public abstract class NetedBlockEntity extends BlockEntity
     {
         super.loadAdditional(input);
         readNetId(input);
-        invalidateCapabilities(); // 命令、结构和带数据的方块物品会直接改动世界里的方块实体
     }
 
     @Override
@@ -205,11 +188,11 @@ public abstract class NetedBlockEntity extends BlockEntity
         output.putInt(NET_ID, this.netId);
     }
 
-    @Override
+    /**
+     * 方块实体进入世界、完成读取后调用
+     */
     public void onLoad()
     {
-        // 完成读取后刷新一次缓存
-        super.onLoad();
         refreshNetCache();
     }
 
@@ -235,21 +218,15 @@ public abstract class NetedBlockEntity extends BlockEntity
     }
 
     /**
-     * 在客户端执行：随区块包收到 {@link #getUpdateTag} 的数据
+     * 客户端只会收到 {@link #saveClientData} 写出的字段，不能当成完整存档读取
      */
     @Override
-    public final void handleUpdateTag(@NotNull ValueInput input)
+    public void loadWithComponents(@NotNull ValueInput input)
     {
-        loadClientData(input);
-    }
-
-    /**
-     * 在客户端执行：收到方块更新包
-     */
-    @Override
-    public final void onDataPacket(@NotNull Connection connection, @NotNull ValueInput input)
-    {
-        loadClientData(input);
+        if (level != null && level.isClientSide())
+            loadClientData(input);
+        else
+            super.loadWithComponents(input);
     }
 
     /**
@@ -263,7 +240,7 @@ public abstract class NetedBlockEntity extends BlockEntity
     /**
      * 在客户端读入 {@link #saveClientData} 写出的字段。收到的不是完整存档，字段可能缺失；子类追加时先调用 super
      */
-    protected void loadClientData(ValueInput input)
+    public void loadClientData(ValueInput input)
     {
         readNetId(input);
     }
@@ -300,9 +277,9 @@ public abstract class NetedBlockEntity extends BlockEntity
             return this.level.registryAccess();
         }
 
-        if (ServerLifecycleHooks.getCurrentServer() != null)
+        if (Platform.getCurrentServer() != null)
         {
-            return ServerLifecycleHooks.getCurrentServer().registryAccess();
+            return Platform.getCurrentServer().registryAccess();
         }
 
         throw new IllegalStateException("No registry lookup provider available for block entity serialization");

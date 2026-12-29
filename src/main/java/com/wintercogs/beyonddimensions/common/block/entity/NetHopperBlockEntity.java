@@ -11,8 +11,9 @@ import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.init.BDMachineTypes;
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
 import com.wintercogs.beyonddimensions.common.menu.NetHopperMenu;
-import com.wintercogs.beyonddimensions.util.ItemStackHelper;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
+import com.wintercogs.beyonddimensions.util.ItemStackHelper;
 import com.wintercogs.beyonddimensions.util.WorldPickup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -32,8 +33,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.fluids.FluidInstance;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -112,7 +111,6 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
 
     private List<ItemEntity> itemEntities = new ArrayList<>();
     private List<ExperienceOrb> xpEntities = new ArrayList<>();
-
 
     public NetHopperBlockEntity(BlockPos pos, BlockState blockState)
     {
@@ -271,7 +269,6 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
             return;
         }
 
-
         int minX = Mth.floor(searchArea.minX);
         int minY = Mth.floor(searchArea.minY);
         int minZ = Mth.floor(searchArea.minZ);
@@ -294,7 +291,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
 
                     // 计算提取量（mB）
                     int amount = fluidState.isSource()
-                            ? FluidInstance.BUCKET_VOLUME
+                            ? FluidStack.BUCKET_VOLUME
                             : 0;
 
                     FluidStack extracted = new FluidStack(fluidState.getType(), amount);

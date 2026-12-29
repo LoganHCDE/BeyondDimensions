@@ -1,8 +1,6 @@
 package com.wintercogs.beyonddimensions.util;
 
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.SlotProvider;
 import net.minecraft.world.item.ItemStack;
@@ -18,7 +16,6 @@ import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFlo
 import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.loot.NeoForgeLootContextParams;
 
 import java.util.Optional;
 
@@ -27,7 +24,7 @@ public class ItemStackHelper
     /**
      * 在指定机器和容器上下文中查询物品燃料的燃烧时长。
      * 使用与原版 AbstractFurnaceBlockEntity.getBurnDuration 相同的组件解析入口，
-     * 支持数据包定义的条件燃料和 NeoForge 的 QUERIED_STACK 参数。
+     * 支持数据包定义的条件燃料。
      *
      * @param stack       燃料堆叠，应保留实际数量及组件
      * @param blockEntity 提供方块状态、位置和服务端世界的机器
@@ -73,7 +70,6 @@ public class ItemStackHelper
                         .withParameter(LootContextParams.BLOCK_ENTITY, blockEntity)
                         .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockEntity.getBlockPos()))
                         .withParameter(LootContextParams.CONTAINER, container)
-                        .withOptionalParameter(NeoForgeLootContextParams.QUERIED_STACK, stack)
                         .create(LootContextParamSets.CONTAINER_PROCESS))
                 .create(Optional.empty());
     }
@@ -83,12 +79,6 @@ public class ItemStackHelper
      */
     public static boolean hasExtraComponents(ItemStack stack)
     {
-        DataComponentMap comps = stack.getComponents();
-
-        if (comps instanceof PatchedDataComponentMap patched)
-        {
-            return !patched.isPatchEmpty();
-        }
-        return false;
+        return !stack.getComponentsPatch().isEmpty();
     }
 }

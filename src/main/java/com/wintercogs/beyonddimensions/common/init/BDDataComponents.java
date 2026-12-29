@@ -1,7 +1,7 @@
 package com.wintercogs.beyonddimensions.common.init;
 
 import com.mojang.serialization.Codec;
-import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.machine.MachineSettings;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.component.ItemStackContents;
@@ -9,15 +9,12 @@ import com.wintercogs.beyonddimensions.common.component.MachineConfigCardContent
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import com.wintercogs.beyonddimensions.util.SaveOrigin;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,38 +23,36 @@ import java.util.function.UnaryOperator;
 public class BDDataComponents
 {
 
-    public static DeferredRegister<DataComponentType<?>> DATA_COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, BDConstants.MODID);
-
-    // 存储维度id
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<Integer>> NET_ID_DATA = register(
+        // 存储维度id
+    public static final DataComponentType<Integer> NET_ID_DATA = register(
             "net_id", builder -> builder.persistent(SaveOrigin.BOUND_NET_ID).networkSynchronized(ByteBufCodecs.INT)
     );
 
     // 存储不稳定时空碎片的倒计时
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<Long>> LONG_DATA = register(
+    public static final DataComponentType<Long> LONG_DATA = register(
             "long_data", builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG)
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<Long>> TIME_LINE = register(
+    public static final DataComponentType<Long> TIME_LINE = register(
             "time_line", builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG)
     );
 
     // 物品机器的设置，见 MachineItem；旧版本每项设置是下方的一个独立组件，读档时迁移
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<MachineSettings>> MACHINE_SETTINGS = register(
+    public static final DataComponentType<MachineSettings> MACHINE_SETTINGS = register(
             "machine_settings", builder -> builder.persistent(MachineSettings.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(MachineSettings.CODEC, NbtAccounter::defaultQuota))
     );
 
     // 机器配置卡记下的机器类型与配置
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<MachineConfigCardContents>> MACHINE_CONFIG_CARD = register(
+    public static final DataComponentType<MachineConfigCardContents> MACHINE_CONFIG_CARD = register(
             "machine_config_card", builder -> builder.persistent(MachineConfigCardContents.CODEC).networkSynchronized(MachineConfigCardContents.STREAM_CODEC)
     );
 
     // 错误数据封装的原始存档内容：{raw: 原样的 NBT}
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<CompoundTag>> ERROR_DATA = register(
+    public static final DataComponentType<CompoundTag> ERROR_DATA = register(
             "error_data", builder -> builder.persistent(CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG)
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<ItemStackContents>> CRAFT_SLOTS = register(
+    public static final DataComponentType<ItemStackContents> CRAFT_SLOTS = register(
             "craft_slots", builder -> builder.persistent(
                     ItemStackContents.CODEC
             ).networkSynchronized(
@@ -65,7 +60,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<List<KeyAmount>>> ISTACK_SLOTS = register(
+    public static final DataComponentType<List<KeyAmount>> ISTACK_SLOTS = register(
             "istack_slots", builder -> builder.persistent(
                     LegacyItemData.SLOTS
             ).networkSynchronized(
@@ -76,7 +71,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<RedStoneControlMode>> CONTROL_MODE = register(
+    public static final DataComponentType<RedStoneControlMode> CONTROL_MODE = register(
             "control_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             RedStoneControlMode::valueOf,
@@ -90,7 +85,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<FilterMode>> FILTER_MODE = register(
+    public static final DataComponentType<FilterMode> FILTER_MODE = register(
             "filter_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             FilterMode::valueOf,
@@ -104,7 +99,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<FuzzyMode>> FUZZY_MODE = register(
+    public static final DataComponentType<FuzzyMode> FUZZY_MODE = register(
             "fuzzy_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             FuzzyMode::valueOf,
@@ -118,7 +113,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<ReceiveMode>> RECEIVE_MODE = register(
+    public static final DataComponentType<ReceiveMode> RECEIVE_MODE = register(
             "receive_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             ReceiveMode::valueOf,
@@ -132,7 +127,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<HopperNBTMode>> HOPPER_NBT_MODE = register(
+    public static final DataComponentType<HopperNBTMode> HOPPER_NBT_MODE = register(
             "hopper_nbt_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             HopperNBTMode::valueOf,
@@ -146,7 +141,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<HopperFluidMode>> HOPPER_FLUID_MODE = register(
+    public static final DataComponentType<HopperFluidMode> HOPPER_FLUID_MODE = register(
             "hopper_fluid_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             HopperFluidMode::valueOf,
@@ -160,7 +155,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<HopperRangeMode>> HOPPER_RANGE_MODE = register(
+    public static final DataComponentType<HopperRangeMode> HOPPER_RANGE_MODE = register(
             "hopper_range_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             HopperRangeMode::valueOf,
@@ -174,7 +169,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<FeederMode>> FEEDER_MODE = register(
+    public static final DataComponentType<FeederMode> FEEDER_MODE = register(
             "feeder_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             FeederMode::valueOf,
@@ -188,7 +183,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<HopperItemMode>> HOPPER_ITEM_MODE = register(
+    public static final DataComponentType<HopperItemMode> HOPPER_ITEM_MODE = register(
             "hopper_item_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             HopperItemMode::valueOf,
@@ -202,7 +197,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<HopperXpMode>> HOPPER_XP_MODE = register(
+    public static final DataComponentType<HopperXpMode> HOPPER_XP_MODE = register(
             "hopper_xp_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             HopperXpMode::valueOf,
@@ -216,7 +211,7 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<XpTransferSpeedMode>> XP_TRANSFER_SPEED_MODE = register(
+    public static final DataComponentType<XpTransferSpeedMode> XP_TRANSFER_SPEED_MODE = register(
             "xp_transfer_speed_mode", builder -> builder.persistent(
                     Codec.STRING.xmap(
                             XpTransferSpeedMode::valueOf,
@@ -230,26 +225,28 @@ public class BDDataComponents
             )
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<Integer>> XP_TARGET_LEVEL = register(
+    public static final DataComponentType<Integer> XP_TARGET_LEVEL = register(
             "xp_target_level", builder -> builder
                     .persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
     );
 
-    public static final DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<Boolean>> XP_NET_KEEP_MODE = register(
+    public static final DataComponentType<Boolean> XP_NET_KEEP_MODE = register(
             "xp_net_keep_mode", builder -> builder
                     .persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL)
     );
 
-    private static <T> DeferredHolder<DataComponentType<?>, @NotNull DataComponentType<T>> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder)
+    private static <T> DataComponentType<T> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder)
     {
-        return DATA_COMPONENTS.register(name, () -> builder.apply(DataComponentType.builder()).build());
+        return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, BeyondDimensions.makeId(name),
+                builder.apply(DataComponentType.builder()).build());
     }
 
-
-    public static void register(IEventBus eventBus)
+    /**
+     * 载入这个类即完成注册
+     */
+    public static void register()
     {
-        DATA_COMPONENTS.register(eventBus);
     }
 }

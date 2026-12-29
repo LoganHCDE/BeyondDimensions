@@ -2,40 +2,34 @@ package com.wintercogs.beyonddimensions.api.capability.helper.ordered;
 
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 
 /**
  * {@link StackHandler} 的流体视图，规则见 {@link ResourceStackTypedHandler}
  */
-public class FluidStackTypedHandler extends ResourceStackTypedHandler<FluidResource>
+public class FluidStackTypedHandler extends ResourceStackTypedHandler<FluidVariant>
 {
     public FluidStackTypedHandler(StackHandler handlerStorage)
     {
-        super(handlerStorage, FluidStackKey.ID, FluidResource.EMPTY, 64000L);
+        super(handlerStorage, FluidStackKey.ID, FluidVariant.blank(), 64000L, FluidStack.DROPLETS);
     }
 
     @Override
-    protected FluidStackKey toKey(FluidResource resource)
+    protected FluidStackKey toKey(FluidVariant variant)
     {
-        return new FluidStackKey(resource.toStack(1));
+        return new FluidStackKey(new FluidStack(variant, 1));
     }
 
     @Override
-    protected FluidResource toResource(Object stack)
+    protected FluidVariant toVariant(Object stack)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? FluidResource.of(fluid) : FluidResource.EMPTY;
+        return stack instanceof FluidStack fluid && !fluid.isEmpty() ? fluid.getVariant() : FluidVariant.blank();
     }
 
     @Override
-    protected boolean matches(Object stack, FluidResource resource)
+    protected long maxStackSize(FluidVariant variant)
     {
-        return stack instanceof FluidStack fluid && !fluid.isEmpty() && resource.matches(fluid);
-    }
-
-    @Override
-    protected long maxStackSize(FluidResource resource)
-    {
-        return toKey(resource).getVanillaMaxStackSize();
+        return toKey(variant).getVanillaMaxStackSize();
     }
 }

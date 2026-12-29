@@ -8,9 +8,9 @@ import com.wintercogs.beyonddimensions.util.TooltipHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.CreativeModeTabRegistry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -136,7 +136,6 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         }
         return count;
     }
-
 
     // 第一次排序前的占位值
     private SortProperties lastSortProperties = new SortProperties(StorageSort.NAME, null, false);
@@ -443,7 +442,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
 
     private List<CreativeModeTab> getCreativeTabsInOrder()
     {
-        List<CreativeModeTab> orderedTabs = CreativeModeTabRegistry.getSortedCreativeModeTabs();
+        List<CreativeModeTab> orderedTabs = CreativeModeTabs.allTabs();
         if (!orderedTabs.isEmpty())
         {
             return orderedTabs;

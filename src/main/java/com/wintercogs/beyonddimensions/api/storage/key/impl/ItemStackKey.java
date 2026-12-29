@@ -8,6 +8,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackRender;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.render.ItemStackKeyRender;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.DataComponentPatchHelper;
 import com.wintercogs.beyonddimensions.util.RegistryAccessResolver;
@@ -27,8 +28,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -367,7 +366,6 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         }
     }
 
-
     @Override
     public @NotNull IStackRender getRender()
     {
@@ -460,7 +458,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
             byte[] out = DataComponentPatchHelper.toCanonicalBytes(this.patch, use);
 
             // 2) 客户端兜底：若失败（返回长度==0），再强制用 Connection 的 Provider 重试一次
-            if (out.length == 0 && FMLEnvironment.getDist() == Dist.CLIENT)
+            if (out.length == 0 && Platform.isClient())
             {
                 var mc = Minecraft.getInstance();
                 var conn = mc.getConnection();

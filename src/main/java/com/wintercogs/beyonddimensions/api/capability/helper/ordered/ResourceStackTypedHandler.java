@@ -3,158 +3,195 @@ package com.wintercogs.beyonddimensions.api.capability.helper.ordered;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
-import com.wintercogs.beyonddimensions.util.BDMath;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.resource.Resource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+
 /**
- * 将 {@link StackHandler} 中的一类资源暴露为 {@link ResourceHandler}，支持事务回滚。
- * 下标就是存储的槽位号，数量与顺序不随内容变化，调用方可以在一次遍历中边取边走，也可以缓存 {@link #size()}；
- * 存着其他类型资源的槽位读作空，放不进去；容量与 {@link #isValid} 只看槽位的固定限制，不看当前内容。
- * 越界的下标不抛错：读取返回空，插入与提取返回 0
+ * 将 {@link StackHandler} 中的一类资源暴露为 {@link SlottedStorage}，支持事务回滚。
+ * 下标就是存储的槽位号，数量与顺序不随内容变化，调用方可以在一次遍历中边取边走；
+ * 存着其他类型资源的槽位读作空，放不进去；容量只看槽位的固定限制，不看当前内容
  */
-public abstract class ResourceStackTypedHandler<R extends Resource> implements ResourceHandler<@NotNull R>
+public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> implements SlottedStorage<V>
 {
     private final StackHandler handlerStorage;
     private final Identifier typeId;
-    private final R emptyResource;
+    private final V blank;
     private final long emptySlotCapacity;
+    // 内部的一个单位合多少对外的单位：物品为 1，流体的 1 mB 合 81 droplet
+    private final long unit;
+    private final List<SingleSlotStorage<V>> slots;
 
-    protected ResourceStackTypedHandler(StackHandler handlerStorage, Identifier typeId, R emptyResource, long emptySlotCapacity)
+    protected ResourceStackTypedHandler(StackHandler handlerStorage, Identifier typeId, V blank, long emptySlotCapacity, long unit)
     {
         this.handlerStorage = handlerStorage;
         this.typeId = typeId;
-        this.emptyResource = emptyResource;
+        this.blank = blank;
         this.emptySlotCapacity = emptySlotCapacity;
+        this.unit = unit;
+        List<SingleSlotStorage<V>> views = new ArrayList<>(handlerStorage.getSlots());
+        for (int index = 0; index < handlerStorage.getSlots(); index++)
+            views.add(new Slot(index));
+        this.slots = Collections.unmodifiableList(views);
     }
 
-    protected abstract IStackKey<?> toKey(R resource);
+    protected abstract IStackKey<?> toKey(V variant);
 
     /**
      * stack 对应的资源；不是这一类的堆叠时返回空资源
      */
-    protected abstract R toResource(Object stack);
+    protected abstract V toVariant(Object stack);
 
-    protected abstract boolean matches(Object stack, R resource);
+    protected abstract long maxStackSize(V variant);
 
-    protected abstract long maxStackSize(R resource);
-
-    private boolean inRange(int index)
+    @Override
+    public int getSlotCount()
     {
-        return index >= 0 && index < handlerStorage.getSlots();
-    }
-
-    /**
-     * 槽位里这一类资源的内容；越界、为空或是其他类型时返回 null
-     */
-    private KeyAmount contentAt(int index)
-    {
-        if (!inRange(index)) return null;
-        KeyAmount content = handlerStorage.getStackBySlot(index);
-        return content.isEmpty() || !content.key().getTypeId().equals(typeId) ? null : content;
-    }
-
-    /**
-     * 优先使用缓存的堆叠，避免每次读取都复制
-     */
-    private Object stackOf(KeyAmount content)
-    {
-        Object cached = handlerStorage.getOutStackByKey(content.key());
-        return cached != null ? cached : content.key().copyStack();
+        return slots.size();
     }
 
     @Override
-    public int size()
+    public SingleSlotStorage<V> getSlot(int slot)
     {
-        return handlerStorage.getSlots();
+        return slots.get(slot);
     }
 
     @Override
-    public R getResource(int index)
+    public List<SingleSlotStorage<V>> getSlots()
     {
-        KeyAmount content = contentAt(index);
-        return content == null ? emptyResource : toResource(stackOf(content));
+        return slots;
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     @Override
-    public long getAmountAsLong(int index)
+    public @NotNull Iterator<StorageView<V>> iterator()
     {
-        KeyAmount content = contentAt(index);
-        return content == null ? 0L : Math.max(0L, content.amount());
-    }
-
-    @Override
-    public long getCapacityAsLong(int index, R resource)
-    {
-        if (!inRange(index)) return 0L;
-        if (!resource.isEmpty() && !isValid(index, resource)) return 0L;
-
-        long byType = resource.isEmpty() ? emptySlotCapacity : maxStackSize(resource);
-        return Math.max(0L, Math.min(byType, handlerStorage.getSlotCapacity(index)));
-    }
-
-    @Override
-    public boolean isValid(int index, R resource)
-    {
-        TransferPreconditions.checkNonEmpty(resource);
-        return inRange(index) && handlerStorage.isStackValid(index, toKey(resource));
-    }
-
-    @Override
-    public int insert(int index, R resource, int amount, @NotNull TransactionContext transaction)
-    {
-        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        if (amount == 0 || !inRange(index)) return 0;
-
-        IStackKey<?> key = toKey(resource);
-        if (handlerStorage.insert(index, key, amount, true).amount() >= amount) return 0;
-
-        handlerStorage.recordSlot(index, transaction);
-        KeyAmount left = handlerStorage.insert(index, key, amount, false);
-        return BDMath.clampLongToInt(Math.max(0L, amount - left.amount()));
+        return (Iterator) slots.iterator();
     }
 
     /**
      * 先并入已有的同种资源，再使用空槽位
      */
     @Override
-    public int insert(R resource, int amount, @NotNull TransactionContext transaction)
+    public long insert(V resource, long maxAmount, @NotNull TransactionContext transaction)
     {
-        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-
-        int inserted = 0;
-        int firstEmpty = size();
-        for (int index = 0; index < size() && inserted < amount; index++)
+        StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+        long inserted = 0L;
+        for (int pass = 0; pass < 2; pass++)
         {
-            if (!handlerStorage.getStackBySlot(index).isEmpty())
-                inserted += insert(index, resource, amount - inserted, transaction);
-            else if (firstEmpty == size())
-                firstEmpty = index;
-        }
-        for (int index = firstEmpty; index < size() && inserted < amount; index++)
-        {
-            if (handlerStorage.getStackBySlot(index).isEmpty())
-                inserted += insert(index, resource, amount - inserted, transaction);
+            for (int index = 0; index < slots.size() && maxAmount - inserted >= unit; index++)
+            {
+                if (handlerStorage.getStackBySlot(index).isEmpty() == (pass == 1))
+                    inserted += slots.get(index).insert(resource, maxAmount - inserted, transaction);
+            }
         }
         return inserted;
     }
 
     @Override
-    public int extract(int index, R resource, int amount, @NotNull TransactionContext transaction)
+    public long extract(V resource, long maxAmount, @NotNull TransactionContext transaction)
     {
-        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        if (amount == 0) return 0;
+        StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+        long extracted = 0L;
+        for (int index = 0; index < slots.size() && maxAmount - extracted >= unit; index++)
+            extracted += slots.get(index).extract(resource, maxAmount - extracted, transaction);
+        return extracted;
+    }
 
-        KeyAmount content = contentAt(index);
-        if (content == null || !matches(stackOf(content), resource)) return 0;
-        if (handlerStorage.extract(index, amount, true).amount() <= 0L) return 0;
+    private long toExternal(long amount)
+    {
+        return Math.min(Math.max(0L, amount), Long.MAX_VALUE / unit) * unit;
+    }
 
-        handlerStorage.recordSlot(index, transaction);
-        KeyAmount taken = handlerStorage.extract(index, amount, false);
-        return BDMath.clampLongToInt(Math.max(0L, taken.amount()));
+    private final class Slot implements SingleSlotStorage<V>
+    {
+        private final int index;
+
+        private Slot(int index)
+        {
+            this.index = index;
+        }
+
+        /**
+         * 槽位里这一类资源的内容；为空或是其他类型时返回 null
+         */
+        private KeyAmount content()
+        {
+            KeyAmount content = handlerStorage.getStackBySlot(index);
+            return content.isEmpty() || !content.key().getTypeId().equals(typeId) ? null : content;
+        }
+
+        /**
+         * 优先使用缓存的堆叠，避免每次读取都复制
+         */
+        private V variantOf(KeyAmount content)
+        {
+            Object cached = handlerStorage.getOutStackByKey(content.key());
+            return toVariant(cached != null ? cached : content.key().copyStack());
+        }
+
+        @Override
+        public boolean isResourceBlank()
+        {
+            return content() == null;
+        }
+
+        @Override
+        public V getResource()
+        {
+            KeyAmount content = content();
+            return content == null ? blank : variantOf(content);
+        }
+
+        @Override
+        public long getAmount()
+        {
+            KeyAmount content = content();
+            return content == null ? 0L : toExternal(content.amount());
+        }
+
+        @Override
+        public long getCapacity()
+        {
+            KeyAmount content = content();
+            long byType = content == null ? emptySlotCapacity : maxStackSize(variantOf(content));
+            return toExternal(Math.min(byType, handlerStorage.getSlotCapacity(index)));
+        }
+
+        @Override
+        public long insert(V resource, long maxAmount, @NotNull TransactionContext transaction)
+        {
+            StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+            long amount = maxAmount / unit;
+            if (amount == 0L) return 0L;
+            IStackKey<?> key = toKey(resource);
+            if (handlerStorage.insert(index, key, amount, true).amount() >= amount) return 0L;
+            handlerStorage.recordSlot(index, transaction);
+            KeyAmount left = handlerStorage.insert(index, key, amount, false);
+            return Math.max(0L, amount - left.amount()) * unit;
+        }
+
+        @Override
+        public long extract(V resource, long maxAmount, @NotNull TransactionContext transaction)
+        {
+            StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+            long amount = maxAmount / unit;
+            if (amount == 0L) return 0L;
+            KeyAmount content = content();
+            if (content == null || !variantOf(content).equals(resource)) return 0L;
+            if (handlerStorage.extract(index, amount, true).amount() <= 0L) return 0L;
+            handlerStorage.recordSlot(index, transaction);
+            return Math.max(0L, handlerStorage.extract(index, amount, false).amount()) * unit;
+        }
     }
 }

@@ -7,11 +7,9 @@ import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.common.machine.MachineSides;
 import com.wintercogs.beyonddimensions.common.machine.RelativeSide;
 import com.wintercogs.beyonddimensions.common.machine.setting.*;
+import com.wintercogs.beyonddimensions.platform.DeferredHolder;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
 import net.minecraft.nbt.ByteTag;
-import net.minecraft.nbt.Tag;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -48,7 +46,7 @@ public final class BDMachineSettings
             () -> MachineSetting.enumeration(RedStoneControlMode.class, RedStoneControlMode.IGNORE)
                     .label(MACHINE + "working")
                     .editor(SettingEditor.toggle(RedStoneControlMode.IGNORE, RedStoneControlMode.NOT_WORKING))
-                    .legacyComponent(BDDataComponents.CONTROL_MODE)
+                    .legacyComponent(() -> BDDataComponents.CONTROL_MODE)
                     .build());
 
     /**
@@ -75,7 +73,7 @@ public final class BDMachineSettings
                     .hint(MACHINE + "fuzzy.hint")
                     .editor(SettingEditor.toggle(FuzzyMode.ENABLE, FuzzyMode.DISABLE))
                     .legacyKey("fuzzy_mode")
-                    .legacyComponent(BDDataComponents.FUZZY_MODE)
+                    .legacyComponent(() -> BDDataComponents.FUZZY_MODE)
                     .build());
 
     /**
@@ -96,7 +94,7 @@ public final class BDMachineSettings
                     .label(MACHINE + "filter")
                     .editor(SettingEditor.buttons(List.of(FilterMode.values()), mode -> MACHINE + "filter." + lowercase(mode)))
                     .legacyKey("filter_type")
-                    .legacyComponent(BDDataComponents.FILTER_MODE)
+                    .legacyComponent(() -> BDDataComponents.FILTER_MODE)
                     .build());
 
     /**
@@ -108,7 +106,7 @@ public final class BDMachineSettings
                     .hint("ui.beyonddimensions.furnace.receive.hint")
                     .editor(SettingEditor.toggle(ReceiveMode.OPEN, ReceiveMode.STOP))
                     .legacyKey("receive_mode")
-                    .legacyComponent(BDDataComponents.RECEIVE_MODE)
+                    .legacyComponent(() -> BDDataComponents.RECEIVE_MODE)
                     .build());
 
     /**
@@ -127,7 +125,7 @@ public final class BDMachineSettings
                     .label(MACHINE + "collect.items")
                     .editor(SettingEditor.chip(HopperItemMode.ALLOW, HopperItemMode.DENY, MACHINE + "collect.items.short"))
                     .legacyKey("hopper_item_model")
-                    .legacyComponent(BDDataComponents.HOPPER_ITEM_MODE)
+                    .legacyComponent(() -> BDDataComponents.HOPPER_ITEM_MODE)
                     .build());
 
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperXpMode>> COLLECT_EXPERIENCE = SETTINGS.register("collect_experience",
@@ -135,7 +133,7 @@ public final class BDMachineSettings
                     .label(MACHINE + "collect.experience")
                     .editor(SettingEditor.chip(HopperXpMode.ALLOW, HopperXpMode.DENY, MACHINE + "collect.experience.short"))
                     .legacyKey("hopper_xp_mode")
-                    .legacyComponent(BDDataComponents.HOPPER_XP_MODE)
+                    .legacyComponent(() -> BDDataComponents.HOPPER_XP_MODE)
                     .build());
 
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperFluidMode>> COLLECT_FLUIDS = SETTINGS.register("collect_fluids",
@@ -143,7 +141,7 @@ public final class BDMachineSettings
                     .label(MACHINE + "collect.fluids")
                     .editor(SettingEditor.chip(HopperFluidMode.ALLOW, HopperFluidMode.DENY, MACHINE + "collect.fluids.short"))
                     .legacyKey("hopper_fluid_mode")
-                    .legacyComponent(BDDataComponents.HOPPER_FLUID_MODE)
+                    .legacyComponent(() -> BDDataComponents.HOPPER_FLUID_MODE)
                     .build());
 
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperNBTMode>> COLLECT_COMPONENTS = SETTINGS.register("collect_components",
@@ -152,7 +150,7 @@ public final class BDMachineSettings
                     .hint(MACHINE + "collect.components.hint")
                     .editor(SettingEditor.toggle(HopperNBTMode.ALLOW, HopperNBTMode.DENY))
                     .legacyKey("hopper_nbt_mode")
-                    .legacyComponent(BDDataComponents.HOPPER_NBT_MODE)
+                    .legacyComponent(() -> BDDataComponents.HOPPER_NBT_MODE)
                     .build());
 
     /**
@@ -163,7 +161,7 @@ public final class BDMachineSettings
                     .label(MACHINE + "range")
                     .editor(SettingEditor.cycle(List.of(HopperRangeMode.values()), mode -> MACHINE + "range." + rangeName(mode)))
                     .legacyKey("hopper_range_mode")
-                    .legacyComponent(BDDataComponents.HOPPER_RANGE_MODE)
+                    .legacyComponent(() -> BDDataComponents.HOPPER_RANGE_MODE)
                     .build());
 
     /**
@@ -174,7 +172,7 @@ public final class BDMachineSettings
                     .label("ui.beyonddimensions.feeder.mode")
                     .editor(SettingEditor.cycle(List.of(FeederMode.values()), mode -> "ui.beyonddimensions.feeder.mode." + lowercase(mode))
                             .withHints(mode -> "ui.beyonddimensions.feeder.mode." + lowercase(mode) + ".hint"))
-                    .legacyComponent(BDDataComponents.FEEDER_MODE)
+                    .legacyComponent(() -> BDDataComponents.FEEDER_MODE)
                     .build());
 
     /**
@@ -235,8 +233,8 @@ public final class BDMachineSettings
         return RANGE_NAMES.get(mode.ordinal());
     }
 
-    public static void register(IEventBus modBus)
+    public static void register()
     {
-        SETTINGS.register(modBus);
+        SETTINGS.register();
     }
 }

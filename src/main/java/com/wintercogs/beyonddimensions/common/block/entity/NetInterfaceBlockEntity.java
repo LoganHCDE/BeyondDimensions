@@ -23,7 +23,8 @@ import com.wintercogs.beyonddimensions.common.menu.NetInterfaceAccess;
 import com.wintercogs.beyonddimensions.common.menu.NetInterfaceBaseMenu;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
-import com.wintercogs.beyonddimensions.util.NeighborCapabilityListener;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -40,9 +41,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -91,9 +89,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
     // 存储相邻方块的能力，按面分开
     // 每个面按照 typedId -> 堆叠处理器 的结构存储，使用Multimap，因为一个typedId可以对应多个处理器
     private final Map<Direction, Multimap<Identifier, Object>> handlerCache = new EnumMap<>(Direction.class);
-    private boolean needsCapabilityUpdate = true;
     // 世界只弱引用它，由方块实体持有
-    private @Nullable NeighborCapabilityListener neighborListener;
 
     public StackHandler getStackHandler()
     {
@@ -167,18 +163,15 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
             // 尝试输出物品到周围
             if (getPopMode() == PopMode.OPEN)
             {
-                // 在使用缓存前确保它是最新的
-                updateCapabilityCache();
+                findNeighborStorages();
                 popStack();
             }
         }
     }
 
-    // 更新能力缓存
-    public void updateCapabilityCache()
+    // 查找相邻方块的存储
+    private void findNeighborStorages()
     {
-        if (level == null || !needsCapabilityUpdate) return;
-
         handlerCache.clear();
 
         for (Direction dir : directions)
@@ -190,7 +183,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                 Multimap<Identifier, Object> handlers = ArrayListMultimap.create();
                 CapabilityHelper.BlockCapabilityMap.forEach(
                         (resourceLocation, cap) -> {
-                            Object handler = level.getCapability(cap, targetPos, dir.getOpposite());
+                            Object handler = cap.find(level, targetPos, null, neighbor, dir.getOpposite());
                             if (handler != null)
                             {
                                 handlers.put(resourceLocation, handler);
@@ -200,28 +193,6 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                 handlerCache.put(dir, handlers);
             }
         }
-
-        needsCapabilityUpdate = false;
-    }
-
-    public void setNeedsCapabilityUpdate()
-    {
-        needsCapabilityUpdate = true;
-    }
-
-    @Override
-    public void invalidateCapabilities()
-    {
-        super.invalidateCapabilities();
-        setNeedsCapabilityUpdate();
-    }
-
-    @Override
-    protected void onSettingsChanged()
-    {
-        super.onSettingsChanged();
-        // 面配置可能变了，相邻方块要重新取能力
-        invalidateCapabilities();
     }
 
     // 按面限制：只许放入的面取不出，只许取出的面放不进，禁用的面没有能力
@@ -236,32 +207,17 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         };
     }
 
-    //--- 能力注册 (通过事件) ---
-    public static void registerCapability(RegisterCapabilitiesEvent event)
+    @SuppressWarnings("unchecked")
+    public static <A> void registerStorage(Identifier typeId, BlockApiLookup<A, Direction> lookup)
     {
-
-        CapabilityHelper.BlockCapabilityMap.forEach(
-                (resourceLocation, directionBlockCapability) -> {
-                    CommonHandler handler = CapabilityHelper.CommonHandlerMap.get(resourceLocation);
-                    event.registerBlockEntity(
-                            (BlockCapability<? super Object, ? extends Direction>) directionBlockCapability,
-                            BDBlockEntities.NET_INTERFACE_BLOCK_ENTITY.get(),
-                            (be, side) -> {
-                                StackHandler storage = be.storageFor(side);
-                                if (handler != null && storage != null)
-                                {
-                                    if (handler.isContextual())
-                                        return handler.apply(storage, new CapCtx(be.level, be.getBlockPos(), be));
-                                    else
-                                        return handler.apply(storage, null);
-                                }
-                                return null; // 没有对应的处理器，或者这一面被禁用
-                            }
-                    );
-                }
-        );
+        CommonHandler handler = CapabilityHelper.CommonHandlerMap.get(typeId);
+        lookup.registerForBlockEntity((be, side) -> {
+            StackHandler storage = be.storageFor(side);
+            if (handler == null || storage == null)
+                return null; // 没有对应的处理器，或者这一面被禁用
+            return (A) handler.apply(storage, handler.isContextual() ? new CapCtx(be.level, be.getBlockPos(), be) : null);
+        }, BDBlockEntities.NET_INTERFACE_BLOCK_ENTITY.get());
     }
-
 
     public void transferToNet()
     {
@@ -313,7 +269,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                                 continue;
                             // 先取出再送出，没送出的放回原槽位：对方在收下时能从接口取走资源，但取不到正在送出的这一份。
                             // 对方中途出错或放不回原槽位时两边都不变
-                            try (Transaction transaction = Transaction.openRoot())
+                            try (Transaction transaction = Transaction.openOuter())
                             {
                                 stackHandler.recordSlot(i, transaction);
                                 KeyAmount taken = stackHandler.extract(i, fits, false);
@@ -375,16 +331,6 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         super.loadAdditional(input);
         this.stackHandler.deserializeNBT(input.lookup(), BDSaveData.storage(input, "inventory"));
         this.fakeStackHandler.deserializeNBT(input.lookup(), BDSaveData.storage(input, "flags"));
-    }
-
-    @Override
-    public void onLoad()
-    {
-        super.onLoad();
-        // 加载后需要更新缓存
-        setNeedsCapabilityUpdate();
-        if (level instanceof ServerLevel serverLevel)
-            neighborListener = NeighborCapabilityListener.register(serverLevel, this, this::setNeedsCapabilityUpdate);
     }
 
     @Override

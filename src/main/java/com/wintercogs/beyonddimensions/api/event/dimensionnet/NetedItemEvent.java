@@ -1,12 +1,14 @@
 package com.wintercogs.beyonddimensions.api.event.dimensionnet;
 
 import com.wintercogs.beyonddimensions.common.item.NetedItem;
+import com.wintercogs.beyonddimensions.platform.Events;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.Event;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * {@link NetedItem} 及其子类与维度网络之间的绑定关系变更事件。
@@ -15,7 +17,7 @@ import java.util.Objects;
  * {@link NetedItem#setNet(ItemStack, net.minecraft.world.entity.player.Player)} 进行的主动绑定和主动解绑。
  * 物品被销毁、清除、合并或以其他方式消失时不会派发解绑事件。
  */
-public abstract class NetedItemEvent extends Event
+public abstract class NetedItemEvent
 {
     private final int netId;
     private final @NotNull ServerPlayer player;
@@ -64,6 +66,8 @@ public abstract class NetedItemEvent extends Event
      */
     public static final class Bound extends NetedItemEvent
     {
+        public static final Event<Consumer<Bound>> EVENT = Events.create();
+
         public Bound(int netId, @NotNull ServerPlayer player,
                      @NotNull ItemStack stack, @NotNull NetedItem item)
         {
@@ -76,6 +80,8 @@ public abstract class NetedItemEvent extends Event
      */
     public static final class Unbound extends NetedItemEvent
     {
+        public static final Event<Consumer<Unbound>> EVENT = Events.create();
+
         public Unbound(int netId, @NotNull ServerPlayer player,
                        @NotNull ItemStack stack, @NotNull NetedItem item)
         {

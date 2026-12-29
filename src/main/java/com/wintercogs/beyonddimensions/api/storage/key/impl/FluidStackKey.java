@@ -8,6 +8,8 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackRender;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.render.FluidStackKeyRender;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.DataComponentPatchHelper;
 import com.wintercogs.beyonddimensions.util.RegistryAccessResolver;
@@ -24,9 +26,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -434,7 +433,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             byte[] out = DataComponentPatchHelper.toCanonicalBytes(this.patch, use);
 
             // 客户端兜底：若失败再尝试连接提供者
-            if (out.length == 0 && FMLEnvironment.getDist() == Dist.CLIENT)
+            if (out.length == 0 && Platform.isClient())
             {
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 var conn = mc.getConnection();

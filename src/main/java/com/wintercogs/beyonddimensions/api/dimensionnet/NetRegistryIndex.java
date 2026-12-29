@@ -14,11 +14,6 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,8 +22,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@EventBusSubscriber(modid = BDConstants.MODID)
-final class NetRegistryIndex extends SavedData
+public final class NetRegistryIndex extends SavedData
 {
     /**
      * 固定的网络注册表存档名。
@@ -297,13 +291,9 @@ final class NetRegistryIndex extends SavedData
 
     /**
      * 读取区块与玩家之前确定世界的来历。
-     *
-     * @param event 服务端即将启动事件
      */
-    @SubscribeEvent
-    private static void onServerAboutToStart(ServerAboutToStartEvent event)
+    public static void onServerStarting(MinecraftServer server)
     {
-        MinecraftServer server = event.getServer();
         NetRegistryIndex index = NetRegistryIndex.get(server);
         if (index.origin == SaveOrigin.CURRENT && LegacyNetImport.hasOldData(server))
         {
@@ -358,11 +348,8 @@ final class NetRegistryIndex extends SavedData
 
     /**
      * 关服后忘掉这个世界的来历，同一进程里随后加入的服务器与它无关。
-     *
-     * @param event 服务端停止事件
      */
-    @SubscribeEvent
-    private static void onServerStopped(ServerStoppedEvent event)
+    public static void onServerStopped()
     {
         SaveOrigin.setWorld(SaveOrigin.CURRENT);
     }
@@ -371,13 +358,10 @@ final class NetRegistryIndex extends SavedData
      * 服务端启动后初始化网络注册表。
      * <p>
      * 旧存档会在这里完成一次网络注册表迁移，以便后续逻辑不再依赖范围扫描。
-     *
-     * @param event 服务端启动事件
      */
-    @SubscribeEvent
-    private static void onServerStarted(ServerStartedEvent event)
+    public static void onServerStarted(MinecraftServer server)
     {
-        NetRegistryIndex.get(event.getServer()).ensureInitialized(event.getServer());
+        NetRegistryIndex.get(server).ensureInitialized(server);
     }
 
     /**

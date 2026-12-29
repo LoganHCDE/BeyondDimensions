@@ -2,7 +2,13 @@ package com.wintercogs.beyonddimensions.common.init;
 
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.common.fluid.XpFluid;
+import com.wintercogs.beyonddimensions.platform.DeferredHolder;
+import com.wintercogs.beyonddimensions.platform.DeferredRegister;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributeHandler;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BucketItem;
@@ -12,11 +18,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,21 +51,23 @@ public class BDFluids
             String name,
             int lightLevel,
             int argbTint,
-            BiFunction<Fluid.Properties, Supplier<LiquidBlock>, ? extends BaseFlowingFluid> constructor
+            BiFunction<Fluid.Properties, Supplier<LiquidBlock>, ? extends FlowingFluid> constructor
     )
     {
         // 1) 方块与流体互相引用，方块在流体之后才能取到，流体里只存它的提供者
         AtomicReference<Supplier<LiquidBlock>> blockRef = new AtomicReference<>();
 
         // 2) 流体
-        DeferredHolder<Fluid, BaseFlowingFluid> source = FLUIDS.register(name, () -> constructor.apply(
+        DeferredHolder<Fluid, FlowingFluid> source = FLUIDS.register(name, () -> constructor.apply(
                 Fluid.Properties.of()
-                        .descriptionId("fluid_type." + BDConstants.MODID + "." + name)
                         .bucketItem(ResourceKey.create(Registries.ITEM, id(name + "_bucket")))
-                        .lightEmission(lightLevel)
                         // 26.4 的默认值会免除全部摔落伤害、不减速飞行生物、不允许寻路，这里按 1.21.1 的流体设置
                         .fallDistanceMultiplier(0.5F)
                         .drag(0.8F)
+                        .canDrownIn()
+                        .allowSprintingIn()
+                        .allowMovingDown()
+                        .itemEntityMovementMultiplier(0.99D)
                         .pathfindable(),
                 () -> blockRef.get().get()));
 
@@ -93,14 +98,25 @@ public class BDFluids
         return Identifier.fromNamespaceAndPath(BDConstants.MODID, path);
     }
 
-    public static void register(IEventBus modBus)
+    public static void register()
     {
-        FLUIDS.register(modBus);
+        FLUIDS.register();
+        for (FluidEntry fluid : ALL)
+        {
+            FluidVariantAttributes.register(fluid.source().get(), new FluidVariantAttributeHandler()
+            {
+                @Override
+                public Component getName(FluidVariant variant)
+                {
+                    return Component.translatable("fluid_type." + BDConstants.MODID + "." + fluid.name());
+                }
+            });
+        }
     }
 
     public record FluidEntry(
             String name,
-            DeferredHolder<Fluid, BaseFlowingFluid> source,
+            DeferredHolder<Fluid, FlowingFluid> source,
             DeferredHolder<Block, LiquidBlock> block,
             DeferredHolder<Item, Item> bucket,
             int argbTint

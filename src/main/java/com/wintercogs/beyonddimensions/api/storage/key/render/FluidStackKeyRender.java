@@ -3,8 +3,10 @@ package com.wintercogs.beyonddimensions.api.storage.key.render;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackRender;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
+import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.IngredientRenderer;
 import com.wintercogs.beyonddimensions.util.StringFormat;
+import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,11 +18,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.ClientTooltipFlag;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,8 +48,7 @@ public class FluidStackKeyRender implements IStackRender
 
                 if (sprite.atlasLocation() != MissingTextureAtlasSprite.getLocation())
                 {
-                    int tintColor = fluidModel.fluidTintSource() == null ?
-                            0xFFFFFFFF : fluidModel.fluidTintSource().colorAsStack(stack);
+                    int tintColor = FluidVariantRendering.getColor(stack.getVariant());
                     IngredientRenderer.drawTiledSprite(gui, 16, 16, tintColor, 16, sprite, x, y);
                 }
             }
@@ -101,13 +98,12 @@ public class FluidStackKeyRender implements IStackRender
     {
         var mc = Minecraft.getInstance();
         var ctx = mc.level != null ? Item.TooltipContext.of(mc.level) : Item.TooltipContext.EMPTY;
-        var tooltips = getTooltipLines(key, amount, ctx, mc.player, ClientTooltipFlag.of(mc.options.advancedItemTooltips
-                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+        var tooltips = getTooltipLines(key, amount, ctx, mc.player, mc.options.advancedItemTooltips
+                ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
         var visualTooltipComponent = getTooltipImage(key);
 
         List<ClientTooltipComponent> clientTooltips =
-                ClientHooks.gatherTooltipComponents(
-                        ItemStack.EMPTY, tooltips, visualTooltipComponent, mouseX, gui.guiWidth(), gui.guiHeight(), font);
+                TooltipLayout.components(tooltips, visualTooltipComponent, mouseX, gui.guiWidth(), mc.font);
 
         gui.tooltip(
                 mc.font,

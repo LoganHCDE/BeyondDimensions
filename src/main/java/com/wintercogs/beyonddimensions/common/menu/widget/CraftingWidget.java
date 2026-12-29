@@ -40,7 +40,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -401,7 +400,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         ByteBuf bytes = Unpooled.buffer(256, MAX_MATTER_BALL_BYTES);
         try
         {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(new RegistryFriendlyByteBuf(bytes, player.registryAccess(), ConnectionType.NEOFORGE), preview);
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(new RegistryFriendlyByteBuf(bytes, player.registryAccess()), preview);
             return true;
         }
         catch (RuntimeException tooLarge)
