@@ -22,7 +22,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 物品机器：设置按机器类型保存在物品上（{@link MachineItem}），过滤槽等格子存在 ISTACK_SLOTS 组件里
+ * Item machines: settings are stored on the item by machine type ({@link MachineItem}); filter slots and other slots are in ISTACK_SLOTS
  */
 public abstract class BaseMachineItem extends NetedItem implements BaseMachine, MachineItem
 {
@@ -42,7 +42,7 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
 
         if (level.isClientSide()) return;
 
-        // 同时确保getTicksPerWork为0时可以每tick触发
+        // Also allow triggering every tick when getTicksPerWork is 0.
         if (getTicksPerWork(stack, level, entity, slot) <= 0)
             working(stack, level, entity, slot);
         else if (level.getGameTime() % getTicksPerWork(stack, level, entity, slot) == 0)
@@ -50,14 +50,14 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
     }
 
     /**
-     * 补上缺少的组件；设置不需要补，没有存过的设置取默认值
+     * Add missing components; settings need not be added because unsaved settings use defaults
      */
     public void checkComponents(ItemStack stack)
     {
     }
 
     /**
-     * 格子数为 capacity 的空 ISTACK_SLOTS
+     * Empty ISTACK_SLOTS with capacity slots
      */
     protected static void ensureSlots(ItemStack stack, int capacity)
     {
@@ -66,7 +66,7 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
     }
 
     /**
-     * 配置卡连同格子（过滤槽、模板）一起复制
+     * The configuration card also copies slots (filters and templates)
      */
     @Override
     public void exportConfig(ItemStack stack, CompoundTag config, HolderLookup.Provider registries)

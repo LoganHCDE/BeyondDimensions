@@ -15,16 +15,16 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 一次槽位点击的只读上下文，由服务端在收到点击后创建。
- * 被点击的资源以服务端存储为准；客户端发来的内容在 {@link #sent()} 里，只用于核对
+ * Read-only context for a slot click, created by the server after receiving it.
+ * The clicked resource comes from server storage; {@link #sent()} contains client data used only for verification.
  */
 public final class SlotClick
 {
-    // 菜单只为左右键定义了常量，中键沿用原版 slotClicked 传来的编号
+    // The menu defines constants only for left and right buttons; the middle button uses the vanilla slotClicked number
     private static final int MIDDLE_BUTTON = 2;
 
     /**
-     * 槽位种类：存储网格（按资源键存取）、有序资源槽（按槽位存取）、标记槽与原版槽位
+     * Slot kinds: storage grid (access by resource key), ordered resource slot (access by slot), flag slot and vanilla slot
      */
     public enum Kind
     {
@@ -32,35 +32,35 @@ public final class SlotClick
     }
 
     /**
-     * 修饰键 Shift，即快速转移
+     * Shift modifier, for quick transfer
      */
     public static final int SHIFT = 1;
     /**
-     * Ctrl，macOS 上为 Command
+     * Ctrl, or Command on macOS
      */
     public static final int CTRL = 1 << 1;
     public static final int ALT = 1 << 2;
     public static final int SPACE = 1 << 3;
     /**
-     * 双击的第二下，判定标准与原版容器界面相同
+     * Second click of a double-click, determined as in the vanilla container screen
      */
     public static final int DOUBLE = 1 << 4;
     /**
-     * 丢弃键操作（默认 Q），不对应鼠标按键；同时按住 {@link #CTRL} 表示整组丢弃
+     * Drop key action (Q by default), not a mouse button; holding {@link #CTRL} drops the whole stack
      */
     public static final int DROP = 1 << 5;
     /**
-     * 非鼠标按键操作（如 {@link #DROP}）使用的按钮值
+     * Button value used for non-mouse actions such as {@link #DROP}
      */
     public static final int NO_BUTTON = -1;
     /**
-     * 全部修饰键与点击标志；服务端拒绝带有其他位的点击
+     * All modifier and click flags; the server rejects clicks with other bits set
      */
     public static final int MODIFIERS = SHIFT | CTRL | ALT | SPACE | DOUBLE | DROP;
 
     /**
-     * 校验按键与修饰标志组合是否合法：丢弃操作不带鼠标按键且只允许 {@link #DROP} 与 {@link #CTRL}，
-     * 其余点击使用左/右/中键（0..2）
+     * Validate the button and modifier combination: drop has no mouse button and permits only {@link #DROP} and {@link #CTRL};
+     * other clicks use the left, right or middle button (0..2).
      */
     public static boolean isValidInput(int button, int modifiers)
     {
@@ -109,8 +109,8 @@ public final class SlotClick
     }
 
     /**
-     * @param modifiers 按住的修饰键，见 {@link #SHIFT} 等
-     * @param requested 指定取出的数量（右键菜单的"取出 x 个"），没有时为 -1
+     * @param modifiers held modifier keys, see {@link #SHIFT} and others
+     * @param requested amount to extract ("extract x" in the context menu), or -1 if unspecified
      */
     public static SlotClick of(BDBaseMenu menu, Player player, Slot slot, KeyAmount sent, int button, int modifiers, long requested)
     {
@@ -173,7 +173,7 @@ public final class SlotClick
     }
 
     /**
-     * 点击时按住的修饰键与点击标志的按位组合
+     * Bitwise combination of modifier keys held during the click and click flags
      */
     public int modifiers()
     {
@@ -181,7 +181,7 @@ public final class SlotClick
     }
 
     /**
-     * 是否按住 Shift，即快速转移
+     * Whether Shift is held, for quick transfer
      */
     public boolean shift()
     {
@@ -189,7 +189,7 @@ public final class SlotClick
     }
 
     /**
-     * 是否按住 Ctrl（macOS 上为 Command）
+     * Whether Ctrl is held (Command on macOS)
      */
     public boolean ctrl()
     {
@@ -207,7 +207,7 @@ public final class SlotClick
     }
 
     /**
-     * 是否为双击的第二下，见 {@link #DOUBLE}
+     * Whether this is the second click of a double-click, see {@link #DOUBLE}
      */
     public boolean doubleClick()
     {
@@ -215,7 +215,7 @@ public final class SlotClick
     }
 
     /**
-     * 是否为丢弃键操作，见 {@link #DROP}
+     * Whether this is a drop key action, see {@link #DROP}
      */
     public boolean drop()
     {
@@ -223,7 +223,7 @@ public final class SlotClick
     }
 
     /**
-     * 指定取出的数量，没有指定时为 -1
+     * Requested extraction amount, or -1 if unspecified
      */
     public long requested()
     {
@@ -231,7 +231,7 @@ public final class SlotClick
     }
 
     /**
-     * 客户端发来的资源与数量，未经核对
+     * Unverified resource and amount sent by the client
      */
     public KeyAmount sent()
     {
@@ -239,7 +239,7 @@ public final class SlotClick
     }
 
     /**
-     * 被点击的资源与服务端的真实数量；为空表示点到空位
+     * Clicked resource and its actual server-side amount; empty means an empty slot was clicked
      */
     public KeyAmount clicked()
     {
@@ -247,7 +247,7 @@ public final class SlotClick
     }
 
     /**
-     * 点击时手上物品的副本；修改它不会影响菜单，改变手上物品用 {@link #setCarried}
+     * Copy of the carried item at click time; changes do not affect the menu. Use {@link #setCarried} to change it.
      */
     public ItemStack carried()
     {
@@ -260,7 +260,7 @@ public final class SlotClick
     }
 
     /**
-     * 被点击的 BD 槽位（存储网格、有序槽与标记槽）；原版槽位为 null
+     * Clicked BD slot (storage grid, ordered slot or flag slot); null for vanilla slots
      */
     public @Nullable AbstractStackTypedSlot typedSlot()
     {
@@ -268,7 +268,7 @@ public final class SlotClick
     }
 
     /**
-     * BD 槽位所属的存储；原版槽位为 null
+     * Storage containing the BD slot; null for vanilla slots
      */
     public @Nullable IStackHandler storage()
     {
@@ -276,7 +276,7 @@ public final class SlotClick
     }
 
     /**
-     * 有序槽在存储里的槽位，其他种类为 -1
+     * Slot index in storage for an ordered slot, or -1 for other kinds
      */
     public int storageSlot()
     {
@@ -284,7 +284,7 @@ public final class SlotClick
     }
 
     /**
-     * 存入资源，返回没能存入的部分。存储网格存进整个网络，有序槽只存进这一格
+     * Insert a resource and return the remainder. A storage grid inserts into the entire network; an ordered slot inserts into that slot only.
      */
     public KeyAmount insert(IStackKey<?> key, long amount, boolean simulate)
     {
@@ -297,7 +297,7 @@ public final class SlotClick
     }
 
     /**
-     * 取出资源，返回实际取出的部分。有序槽只从这一格取
+     * Extract a resource and return the amount extracted. An ordered slot extracts only from that slot.
      */
     public KeyAmount extract(IStackKey<?> key, long amount, boolean simulate)
     {

@@ -11,19 +11,19 @@ public interface USHandler
 {
     Object apply(UnifiedStorage us, @Nullable CapCtx ctx);
 
-    // 是否是带上下文的版本
+    // Whether this is the context-aware version
     default boolean isContextual()
     {
         return true;
     }
 
-    // 构造带上下文版本
+    // Construct the context-aware version
     static USHandler contextual(BiFunction<UnifiedStorage, CapCtx, ?> f)
     {
         return (us, ctx) -> f.apply(us, ctx);
     }
 
-    // 不带上下文版本
+    // Version without context
     static USHandler contextless(Function<UnifiedStorage, ?> f)
     {
         return new USHandler()

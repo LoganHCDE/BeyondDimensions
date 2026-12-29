@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 把提示框的文字与图像排成原版能画的组件，过宽的行折到指针较宽的一侧
+ * Arrange tooltip text and images into components vanilla can draw, wrapping wide lines on the side of the cursor with more room.
  */
 final class TooltipLayout
 {
@@ -20,7 +20,7 @@ final class TooltipLayout
 
     static List<ClientTooltipComponent> components(List<Component> lines, Optional<TooltipComponent> image, int mouseX, int screenWidth, Font font)
     {
-        // 提示框离指针 12，离屏幕边缘至少 4
+        // Tooltip is 12 from the cursor and at least 4 from the screen edge.
         int width = Math.max(40, Math.max(screenWidth - mouseX - 16, mouseX - 16));
         List<ClientTooltipComponent> components = new ArrayList<>();
         for (int index = 0; index < lines.size(); index++)

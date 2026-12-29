@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 存储界面工作区里的工作台，下拉框按注册顺序列出。BD 自带的合成台、铁砧、锻造台与切石机也在这里注册，排在最前。
- * 客户端与服务端都要注册，在通用初始化中完成：
+ * Workstations in the storage screen work area, listed in registration order in the dropdown. BD registers its crafting table, anvil, smithing table and stonecutter first.
+ * Register on both client and server during common initialization:
  * <pre>{@code
  * StorageWorkbenchTypes.register(Identifier.fromNamespaceAndPath("example", "loom"), new StorageWorkbenchType()
  * {
@@ -39,7 +39,7 @@ public final class StorageWorkbenchTypes
     }
 
     /**
-     * 注册一个工作台，排在已注册的之后
+     * Register a workstation after those already registered
      */
     public static synchronized void register(Identifier id, StorageWorkbenchType type)
     {
@@ -51,7 +51,7 @@ public final class StorageWorkbenchTypes
     }
 
     /**
-     * 已注册的工作台，按下拉框的顺序
+     * Registered workstations in dropdown order
      */
     public static List<Identifier> ids()
     {
@@ -69,7 +69,7 @@ public final class StorageWorkbenchTypes
     }
 
     /**
-     * 这个玩家能用的工作台，按注册顺序；打开存储界面时在服务端调用一次
+     * Workstations available to this player in registration order; called once on the server when the storage screen opens
      */
     @ApiStatus.Internal
     public static List<Identifier> availableFor(ServerPlayer player)

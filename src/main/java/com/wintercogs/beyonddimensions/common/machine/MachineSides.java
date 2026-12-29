@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 机器的面配置：相对正面的六个面各一项 {@link SideMode} 设置，加上主动弹出（{@link BDMachineSettings#POP}）。
- * 机器类型列出了全部六个面才算有面配置，设置页把六个面合成一个展开图。各面按方块的朝向换算，见 {@link FacingRule}
+ * Machine side configuration: one {@link SideMode} setting for each of six sides relative to the front, plus active ejection ({@link BDMachineSettings#POP}).
+ * A machine has side configuration only if its type lists all six sides. The settings page shows a diagram; sides follow block orientation, see {@link FacingRule}.
  */
 public final class MachineSides
 {
@@ -45,7 +45,7 @@ public final class MachineSides
     }
 
     /**
-     * 这项设置是否属于面配置：有面配置的机器的六个面与主动弹出
+     * Whether this setting belongs to side configuration: six sides and active ejection for machines with side configuration
      */
     public static boolean isSideSetting(MachineType type, MachineSetting<?> setting)
     {
@@ -53,7 +53,7 @@ public final class MachineSides
     }
 
     /**
-     * 朝 side 的那一面的输入输出；不分面的访问（side 为 null）不受限制
+     * Input and output for the side facing side; access without a side (side is null) is unrestricted
      */
     public static <T extends BlockEntity & Machine> SideMode mode(T machine, @Nullable Direction side)
     {
@@ -63,7 +63,7 @@ public final class MachineSides
     }
 
     /**
-     * 机器镜像后的设置：左右两面互换，仍连着原来的相邻方块
+     * Settings after mirroring a machine: left and right swap and remain connected to the original neighboring blocks
      */
     public static MachineSettings mirrored(Machine machine)
     {

@@ -19,7 +19,7 @@ import java.util.Optional;
 import static com.wintercogs.beyonddimensions.api.machine.MachineSetting.lowercase;
 
 /**
- * BD 机器的设置；附属的机器也可以直接使用它们
+ * BD machine settings; addon machines can also use them directly
  */
 public final class BDMachineSettings
 {
@@ -30,7 +30,7 @@ public final class BDMachineSettings
     private static final List<String> RANGE_NAMES = List.of("lowest", "low", "mid", "high", "highest", "chunk");
 
     /**
-     * 方块机器的红石控制
+     * Redstone control for block machines
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<RedStoneControlMode>> REDSTONE = SETTINGS.register("redstone",
             () -> MachineSetting.enumeration(RedStoneControlMode.class, RedStoneControlMode.IGNORE)
@@ -40,7 +40,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 物品机器的总开关：物品感知不到红石，只有工作与停止
+     * Master switch for item machines: items cannot sense redstone, so they only work or stop
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<RedStoneControlMode>> WORKING = SETTINGS.register("working",
             () -> MachineSetting.enumeration(RedStoneControlMode.class, RedStoneControlMode.IGNORE)
@@ -50,7 +50,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 是否把内容推送给相邻的容器
+     * Whether to push contents to adjacent containers
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<PopMode>> POP = SETTINGS.register("pop",
             () -> MachineSetting.enumeration(PopMode.class, PopMode.STOP)
@@ -58,14 +58,14 @@ public final class BDMachineSettings
                     .editor(SettingEditor.toggle(PopMode.OPEN, PopMode.STOP))
                     .legacyKey("pop_mode")
                     .legacyKey("popMode")
-                    // 更早的版本以布尔值保存
+                    // Earlier versions saved this as a boolean.
                     .legacy(tag -> tag.get("popMode") instanceof ByteTag
                             ? Optional.of(tag.getBooleanOr("popMode", false) ? PopMode.OPEN : PopMode.STOP)
                             : Optional.empty())
                     .build());
 
     /**
-     * 按物品种类匹配，不比较组件
+     * Match by item type without comparing components
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<FuzzyMode>> FUZZY = SETTINGS.register("fuzzy",
             () -> MachineSetting.enumeration(FuzzyMode.class, FuzzyMode.DISABLE)
@@ -77,7 +77,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 过滤槽是否按种类匹配、不比较组件；默认开启，过滤槽一直是这样匹配的
+     * Whether filter slots match by type without comparing components; enabled by default because filter slots have always matched this way
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<FuzzyMode>> FILTER_FUZZY = SETTINGS.register("filter_fuzzy",
             () -> MachineSetting.enumeration(FuzzyMode.class, FuzzyMode.ENABLE)
@@ -87,7 +87,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 过滤槽的用法：忽略、白名单或黑名单
+     * Filter slot mode: ignore, allowlist, or denylist
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<FilterMode>> FILTER = SETTINGS.register("filter",
             () -> MachineSetting.enumeration(FilterMode.class, FilterMode.BLACK)
@@ -98,7 +98,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 是否把产物（补货器：与模板不符的物品）收入维度网络
+     * Whether to store products in the dimensional network (items that do not match templates for the restocker)
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<ReceiveMode>> RECEIVE = SETTINGS.register("receive",
             () -> MachineSetting.enumeration(ReceiveMode.class, ReceiveMode.STOP)
@@ -110,7 +110,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 是否均匀分配各列的原料
+     * Whether to distribute ingredients evenly across columns
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<AutoSortMode>> SORT = SETTINGS.register("sort",
             () -> MachineSetting.enumeration(AutoSortMode.class, AutoSortMode.STOP)
@@ -154,7 +154,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 收集范围；各机器的实际范围不同，选项说明由机器类型给出
+     * Collection range; actual ranges differ by machine and the machine type supplies option descriptions
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<HopperRangeMode>> RANGE = SETTINGS.register("range",
             () -> MachineSetting.enumeration(HopperRangeMode.class, HopperRangeMode.RADIUS_MID)
@@ -165,7 +165,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 喂食器何时喂食
+     * When the feeder feeds
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<FeederMode>> FEEDING = SETTINGS.register("feeding",
             () -> MachineSetting.enumeration(FeederMode.class, FeederMode.NORMAL)
@@ -176,7 +176,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 磁铁吸取的物品送到哪里；默认只送网络，旧磁铁的去向不变
+     * Destination for items collected by the magnet; defaults to network only, preserving the destination of old magnets
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<PickupTarget>> PICKUP_TARGET = SETTINGS.register("pickup_target",
             () -> MachineSetting.enumeration(PickupTarget.class, PickupTarget.NETWORK_ONLY)
@@ -186,7 +186,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 存量发信器的发信条件
+     * Stock Emitter signal condition
      */
     public static final DeferredHolder<MachineSetting<?>, MachineSetting<EmitMode>> EMIT = SETTINGS.register("emit",
             () -> MachineSetting.enumeration(EmitMode.class, EmitMode.AT_LEAST)
@@ -195,7 +195,7 @@ public final class BDMachineSettings
                     .build());
 
     /**
-     * 相对正面的六个面各自的输入输出，见 {@link MachineSides}
+     * Input and output for each of the six sides relative to the front; see {@link MachineSides}
      */
     private static final Map<RelativeSide, DeferredHolder<MachineSetting<?>, MachineSetting<SideMode>>> SIDES = new EnumMap<>(RelativeSide.class);
 
@@ -210,7 +210,7 @@ public final class BDMachineSettings
     }
 
     /**
-     * 相对正面的 side 那一面的输入输出。机器类型列出全部六个面时，设置页把它们合成一张面配置图，每一面是一个循环切换的格子
+     * Input and output of side relative to the front. When a machine type lists all six sides, the settings page combines them into a diagram with a cycling cell for each side.
      */
     public static DeferredHolder<MachineSetting<?>, MachineSetting<SideMode>> side(RelativeSide side)
     {
@@ -226,7 +226,7 @@ public final class BDMachineSettings
     }
 
     /**
-     * 收集范围在语言键里的写法
+     * Collection range format in language keys
      */
     public static String rangeName(HopperRangeMode mode)
     {

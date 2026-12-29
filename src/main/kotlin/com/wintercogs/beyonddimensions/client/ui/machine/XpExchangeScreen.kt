@@ -38,7 +38,7 @@ import net.minecraft.world.item.ItemStack
 
 private val TARGET_RANGE = 0..XpExchangeSettings.MAX_TARGET_LEVEL
 
-/** 经验棒：目标等级与维持等级开关、提示卡片与玩家背包（单页无多余导航条） */
+/** XP rod: target level and maintain-level switch, information card, and player inventory (single page without an extra navigation rail) */
 class XpExchangeScreen(menu: XpExchangeMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<XpExchangeMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDItems.XP_EXCHANGE_ITEM.get()))

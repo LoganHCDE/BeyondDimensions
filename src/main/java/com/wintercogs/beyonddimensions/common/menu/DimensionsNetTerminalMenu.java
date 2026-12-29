@@ -20,7 +20,7 @@ import java.util.List;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Dimensions_Net_Terminal_Menu;
 
 /**
- * 存储终端（方块或物品）打开的存储菜单，工作台里的物品是玩家自己的 {@link PlayerWorkbenches}
+ * Storage menu opened by a storage terminal (block or item); workstation items belong to the player's {@link PlayerWorkbenches}
  */
 public class DimensionsNetTerminalMenu extends DimensionsNetMenu
 {
@@ -49,7 +49,7 @@ public class DimensionsNetTerminalMenu extends DimensionsNetMenu
     }
 
     /**
-     * 旧版本的终端把合成格的物品存在自己身上，打开这样的终端时把物品还给玩家
+     * Older terminals stored crafting grid items on themselves; return those items to the player when opening one
      */
     public static void returnLegacyCraftItems(Player player, IStackHandler storage, Iterable<ItemStack> items)
     {
@@ -61,7 +61,7 @@ public class DimensionsNetTerminalMenu extends DimensionsNetMenu
     }
 
     /**
-     * 终端谁拿到谁能用，不看玩家是不是网络成员；网络被删除、终端被拆除或物品不在时失效
+     * Anyone holding a terminal can use it regardless of network membership; deletion of the network, removal of the terminal, or absence of the item invalidates it
      */
     @Override
     public boolean stillValid(@NotNull Player player)

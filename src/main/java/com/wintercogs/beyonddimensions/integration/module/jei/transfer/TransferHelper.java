@@ -18,8 +18,8 @@ import java.util.ArrayList;
 public final class TransferHelper
 {
     /**
-     * 把 JEI 的配方填进工作台 {@code workbench}：原料按工作台的输入槽依次放，{@code compressOverflow} 时多出格数的原料打包进物质压缩球；
-     * {@code recipe} 是配方的 ID，例如切石机据此选中配方
+     * Fill a JEI recipe into workstation {@code workbench}: place ingredients in input slots in order; with {@code compressOverflow}, pack excess ingredients into a compressed matter orb.
+     * {@code recipe} is the recipe ID, used for example by the stonecutter to select the recipe.
      */
     public static @Nullable IRecipeTransferError transferRecipe(DimensionsNetMenu menu, Identifier workbench, IRecipeSlotsView recipeSlots,
                                                                 boolean maxTransfer, boolean doTransfer, boolean compressOverflow,
@@ -53,7 +53,7 @@ public final class TransferHelper
         {
             if (!menu.commands().recipe(workbench, fill.keys(), fill.amounts(), compressOverflow, recipe))
                 return unavailable();
-            // 工作区收起或显示着别的工作台时换过来，让玩家看到填好的输入
+            // Open this workstation if the work area is collapsed or showing another one, so the player sees the filled inputs
             StorageWorkbenchChoice.reveal(workbench);
         }
         if (!fill.complete()) return new MissStackError(fill.missing().stream().map(slots::get).toList());

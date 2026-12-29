@@ -45,7 +45,7 @@ import java.util.List;
 public class NetMagnetItem extends BaseMachineItem
 {
     public static final int FILTER_SLOTS = 36;
-    // 例外：标记的物品不按物品去向，改送另一处
+    // Exception: send flagged items to the other destination instead of the configured item destination.
     public static final int EXCEPTION_SLOTS = 9;
     public static final int capacity = FILTER_SLOTS + EXCEPTION_SLOTS;
 
@@ -80,7 +80,7 @@ public class NetMagnetItem extends BaseMachineItem
         super.checkComponents(stack);
         ensureSlots(stack, capacity);
         List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS);
-        // 0.7.30 的磁铁保留原来的 36 个过滤标记，只补上例外槽；例外槽只放物品
+        // Keep the original 36 filter flags on 0.7.30 magnets and add only exception slots; exception slots accept only items.
         boolean invalidException = slots.stream().skip(FILTER_SLOTS).limit(EXCEPTION_SLOTS)
                 .anyMatch(entry -> !entry.key().isEmpty() && !(entry.key() instanceof ItemStackKey));
         if (slots.size() != capacity || invalidException)
@@ -114,7 +114,7 @@ public class NetMagnetItem extends BaseMachineItem
         super.workContent(stack, level, entity, slot);
 
         FilterMode filterMode = settings(stack).get(BDMachineSettings.FILTER.get());
-        // 过滤槽与例外槽共用这一项
+        // Filter and exception slots share this setting.
         boolean fuzzy = settings(stack).get(BDMachineSettings.FILTER_FUZZY.get()) == FuzzyMode.ENABLE;
         HopperItemMode hopperItemMode = settings(stack).get(BDMachineSettings.COLLECT_ITEMS.get());
         HopperXpMode hopperXpMode = settings(stack).get(BDMachineSettings.COLLECT_EXPERIENCE.get());
@@ -132,7 +132,7 @@ public class NetMagnetItem extends BaseMachineItem
 
         UnifiedStorage storage = NetedItem.getNet(stack).getUnifiedStorage();
 
-        // 开始收集物品
+        // Start collecting items.
         if (hopperItemMode == HopperItemMode.ALLOW)
         {
             PickupTarget target = settings(stack).get(BDMachineSettings.PICKUP_TARGET.get());
@@ -144,19 +144,19 @@ public class NetMagnetItem extends BaseMachineItem
                 ItemStackKey itemKey = new ItemStackKey(itemEntity.getItem());
                 if (filterMode.passes(filterSlots, itemKey, fuzzy))
                 {
-                    // 例外的物品网络与背包互换，“仅”与“优先”不变
+                    // Swap network and inventory for exception items, retaining the only or first preference.
                     boolean exception = FilterMode.WHITE.passes(exceptionSlots, itemKey, fuzzy);
                     pickUp(itemEntity, storage, player, exception ? target.opposite() : target);
                 }
             }
         }
-        // 开始收集经验球
+        // Start collecting experience orbs.
         if (hopperXpMode == HopperXpMode.ALLOW)
         {
             for (ExperienceOrb orb : xpEntities)
                 WorldPickup.storeOrb(storage, orb);
         }
-        // 开始抽取流体
+        // Start extracting fluid.
         if (hopperFluidMode == HopperFluidMode.ALLOW)
         {
             fluidCollect(filterMode, filterSlots, fuzzy, storage, level, searchArea);
@@ -164,14 +164,14 @@ public class NetMagnetItem extends BaseMachineItem
     }
 
     /**
-     * 按去向收起掉落物：只送一处，或者先送一处、放不下的再送另一处，哪里都放不下的留在地上。
-     * 只有玩家拿着时才能送进背包
+     * Collect drops according to the destination: send to one place only, or send leftovers from the first to the second; leave any excess on the ground.
+     * Items can enter the inventory only when held by a player.
      */
     private static void pickUp(ItemEntity itemEntity, UnifiedStorage storage, @Nullable Player player, PickupTarget target)
     {
         ItemStack original = itemEntity.getItem();
         ItemStack left = original.copy();
-        // 背包只收过了拾取冷却的掉落物，刚扔出的东西不会马上飞回背包
+        // The inventory accepts drops only after their pickup cooldown, so newly dropped items do not immediately return.
         boolean inventoryOpen = player != null && !itemEntity.hasPickUpDelay();
         switch (target)
         {
@@ -184,7 +184,7 @@ public class NetMagnetItem extends BaseMachineItem
             }
             case INVENTORY_FIRST ->
             {
-                // 刚扔出的东西等拾取冷却过了再收，不然会被送进网络，扔不出去
+                // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
                 if (player != null && !inventoryOpen)
                     return;
                 if (inventoryOpen)
@@ -209,13 +209,13 @@ public class NetMagnetItem extends BaseMachineItem
             itemEntity.setItem(left);
         if (player != null)
         {
-            // 与原版捡起物品相同的统计与进度
+            // Same statistics and advancements as vanilla item pickup.
             player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
             player.onItemPickup(itemEntity);
         }
     }
 
-    // 放进玩家背包，返回放不下的部分
+    // Insert into the player's inventory and return any excess.
     private static ItemStack intoInventory(Player player, ItemStack stack)
     {
         if (stack.isEmpty())
@@ -228,7 +228,7 @@ public class NetMagnetItem extends BaseMachineItem
         }
     }
 
-    // 送入网络，返回送不进的部分
+    // Send to the network and return any excess.
     private static ItemStack intoNetwork(UnifiedStorage storage, ItemStack stack)
     {
         if (stack.isEmpty())
@@ -272,7 +272,7 @@ public class NetMagnetItem extends BaseMachineItem
     {
         if (hopperRangeMode != HopperRangeMode.CHUNK_MODE)
         {
-            //更正半径
+            // Correct the radius.
             int radius = switch (hopperRangeMode)
             {
                 case RADIUS_LOWEST -> 2;
@@ -282,7 +282,7 @@ public class NetMagnetItem extends BaseMachineItem
                 case RADIUS_HIGHEST -> 10;
                 default -> 1;
             };
-            // 计算搜索范围（AABB轴对齐边界框）
+            // Calculate the search area (AABB, axis-aligned bounding box).
             return new AABB(
                     pos.getX() - radius,
                     pos.getY() - radius,
@@ -293,33 +293,33 @@ public class NetMagnetItem extends BaseMachineItem
             );
 
         }
-        else //全区块收集
+        else // Collect across the whole chunk.
         {
-            // 获取当前区块坐标
+            // Get the current chunk coordinates.
             int chunkX = SectionPos.blockToSectionCoord(pos.getX());
             int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
-            // 获取整个区块区域（16x16）
-            int minX = chunkX << 4;       // 区块最小X = 区块坐标 * 16
-            int maxX = minX + 15;         // 区块最大X = 最小X + 15
-            int minZ = chunkZ << 4;       // 区块最小Z
-            int maxZ = minZ + 15;         // 区块最大Z
-            // 获取整个世界的Y轴范围
+            // Get the entire chunk area (16x16).
+            int minX = chunkX << 4;       // Chunk minimum X = chunk coordinate * 16
+            int maxX = minX + 15;         // Chunk maximum X = minimum X + 15
+            int minZ = chunkZ << 4;       // Chunk minimum Z
+            int maxZ = minZ + 15;         // Chunk maximum Z
+            // Get the world's entire Y range.
             int minY = level.getMinY();
             int maxY = level.getMaxY() + 1;
-            // 创建区块边界框
+            // Create the chunk bounding box.
             return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
         }
     }
 
-    // 接收一个搜索范围，更新物品掉落物表单
-    // 刷新后itemEntities即为完成了是否接收NBT过滤的物品实体
+    // Update the dropped item list for the given search area.
+    // After refresh, itemEntities contains item entities filtered according to whether NBT is accepted.
     private List<ItemEntity> refreshItemEntityCache(HopperNBTMode hopperNBTMode, Level level, AABB searchArea)
     {
         return level.getEntitiesOfClass(
                 ItemEntity.class,
                 searchArea,
                 itemEntity -> {
-                    // NBT过滤
+                    // NBT filtering
                     if (hopperNBTMode == HopperNBTMode.DENY)
                     {
                         return !ItemStackHelper.hasExtraComponents(itemEntity.getItem());
@@ -337,11 +337,11 @@ public class NetMagnetItem extends BaseMachineItem
         return level.getEntitiesOfClass(
                 ExperienceOrb.class,
                 searchArea,
-                orb -> true // 不做过滤，拿到区域内所有经验球
+                orb -> true // No filtering; get all experience orbs in the area.
         );
     }
 
-    // 收集区域流体
+    // Collect fluid in the area.
     private void fluidCollect(FilterMode filterMode, List<KeyAmount> filterSlots, boolean fuzzy, UnifiedStorage storage, Level level, AABB searchArea)
     {
 
@@ -362,19 +362,19 @@ public class NetMagnetItem extends BaseMachineItem
                 {
                     pos.set(x, y, z);
 
-                    // 使用原始数据计算提取量
+                    // Calculate extraction amount from the original data.
                     FluidState fluidState = level.getFluidState(pos);
                     if (fluidState.isEmpty()) continue;
 
-                    // 计算提取量（mB）
+                    // Calculate the extraction amount (mB).
                     int amount = fluidState.isSource()
                             ? FluidStack.BUCKET_VOLUME
                             : 0;
 
-                    // 进行实际交互前，将流体统一归为1mb副本
+                    // Normalize fluid to a 1mb copy before the actual interaction.
                     FluidStack extracted = new FluidStack(fluidState.getType(), 1);
 
-                    // 进行存储交互
+                    // Interact with storage.
                     FluidStackKey fluidKey = new FluidStackKey(extracted);
                     if (filterMode.passes(filterSlots, fluidKey, fuzzy))
                     {

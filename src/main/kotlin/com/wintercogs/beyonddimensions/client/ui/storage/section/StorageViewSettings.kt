@@ -22,7 +22,7 @@ import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
-/** 存储设置页：行列、缩放、右键菜单、搜索行为与工作台保留偏好 */
+/** Storage settings page: rows and columns, scale, context menu, search behavior, and workstation retention preference */
 @Composable
 internal fun StorageViewOptions(
     controller: StorageController,

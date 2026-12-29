@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@link StackHandler} 的物品视图，规则见 {@link ResourceStackTypedHandler}
+ * Item view of a {@link StackHandler}; see {@link ResourceStackTypedHandler} for the rules
  */
 public class ItemStackTypedHandler extends ResourceStackTypedHandler<ItemVariant>
 {

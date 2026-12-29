@@ -49,8 +49,8 @@ import dev.compixel.ui.ore.theme.OreTheme
 private const val MENU_CATEGORY_ROWS = 8
 
 /**
- * 存储槽位区与滚动条：将 `firstRow`、`totalRows`、`slotMenu` 的 `gameState` 读取收敛在本组件叶节点，
- * 避免滚轮翻页或资源数量变化触发整个存储界面重组。
+ * Storage slot area and scrollbar: read `firstRow`, `totalRows`, and `slotMenu` through `gameState` at this leaf component,
+ * avoiding recomposition of the entire storage screen when scrolling or resource counts change.
  */
 @Composable
 internal fun StorageSlotBay(
@@ -81,7 +81,7 @@ internal fun StorageSlotBay(
                 val delta = event.changes.firstOrNull()?.scrollDelta ?: Offset.Zero
                 if (delta == Offset.Zero) return@onPointerEvent
                 if (delta.y != 0f) act { scrollBy(if (delta.y > 0) 1 else -1) }
-                // 到边界或只有一页也由网格接管，避免滚轮搬运模组收到未消费的 Post。
+                // The grid consumes the wheel even at a boundary or with one page, preventing wheel transfer mods from receiving an unconsumed Post.
                 event.changes.forEach { it.consume() }
             },
         verticalAlignment = Alignment.Top,
@@ -129,7 +129,7 @@ private fun StorageScrollTrack(
 }
 
 /**
- * 存储格子：通过 lambda [firstRow] 延迟到布局摆放阶段读取行偏移，滚轮翻页或总行数变化时零重组、零槽位重建。
+ * Storage slots: defer reading row offset through [firstRow] lambda until layout placement, avoiding recomposition and slot rebuilding on scroll or total row changes.
  */
 @Composable
 private fun StorageSlotGrid(
@@ -157,7 +157,7 @@ private fun StorageSlotGrid(
     }
 }
 
-/** 锚定在点击槽位的存储格右键气泡浮层：取出一个、取出指定数量，以及加入分类 */
+/** Storage slot context popup anchored to the clicked slot: take one, take a specified amount, or add to a category. */
 @Composable
 private fun SlotMenuPopup(
     menu: SlotMenu,

@@ -8,11 +8,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
-// 物品机器的重写是可选的
-// 方块机器相关的必须重写
+// Overrides for item machines are optional.
+// Overrides for block machines are required.
 public interface BaseMachine extends IMachine
 {
-    // working应当每tick调用一次
+    // working should be called once per tick.
     @Override
     default void working()
     {
@@ -35,17 +35,17 @@ public interface BaseMachine extends IMachine
         }
     }
 
-    // 子类继承必须与父类用 与 运算，除非你完全确定不需要父类效果
+    // Subclasses must combine their result with the parent's using AND unless the parent behavior is definitely unnecessary.
     @Override
     default boolean shouldWork()
     {
-        // 检测前增加步进时间，确保检测值为当前tick
-        setStepTick(getStepTick() + 1); // 步进时间+1
+        // Increment step time before checking so the value represents the current tick.
+        setStepTick(getStepTick() + 1); // Increment step time by 1.
 
-        // 同时确保getTicksPerWork为0时可以每tick触发
+        // Also allow triggering every tick when getTicksPerWork is 0.
         if (getStepTick() >= getTicksPerWork())
         {
-            setStepTick(0); // 重置步进时间
+            setStepTick(0); // Reset step time.
             RedStoneControlMode controlMode = getControlMode();
             if (controlMode == null)
                 return true;
@@ -73,12 +73,12 @@ public interface BaseMachine extends IMachine
         return false;
     }
 
-    // 物品的shouldWork需要自行处理步进时间
+    // Item shouldWork must handle step time itself.
     @Override
     default boolean shouldWork(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
         RedStoneControlMode controlMode = getControlMode(stack);
-        if (controlMode == null) // 防止初始状态出错
+        if (controlMode == null) // Prevent errors in the initial state.
             return true;
         switch (controlMode)
         {
@@ -137,7 +137,7 @@ public interface BaseMachine extends IMachine
     {
     }
 
-    // workStart应该始终检查
+    // Always check workStart.
     default void workStart(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
     }

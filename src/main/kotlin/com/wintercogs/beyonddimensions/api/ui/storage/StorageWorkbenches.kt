@@ -4,18 +4,18 @@ import com.wintercogs.beyonddimensions.api.menu.workbench.StorageWorkbenchTypes
 import net.minecraft.resources.Identifier
 
 /**
- * 存储界面工作区里工作台的界面，以菜单一侧注册的 ID 对应
- * [StorageWorkbenchTypes]：那边决定玩家能否使用、菜单里有哪些槽位，这里决定怎么画。
- * 下拉框按菜单一侧的注册顺序列出可用的工作台。在客户端的模组构造函数或初始化事件里注册：
+ * Workstation UIs in the storage screen work area, matched by the IDs registered on the menu side in
+ * [StorageWorkbenchTypes]. The menu side decides availability and slots; this side decides how to draw them.
+ * The dropdown lists available workstations in menu registration order. Register in the client mod constructor or initialization event:
  * ```
  * StorageWorkbenches.register(Identifier.fromNamespaceAndPath("example", "loom"), LoomWorkbench)
  * ```
  */
 object StorageWorkbenches {
-    /** 工作台内容的最大宽度，与 9 列存储格的内容区一样宽 */
+    /** Maximum workstation content width, equal to the content area of 9 columns of storage slots */
     const val MAX_WIDTH = 173
 
-    /** 工作台内容的最大高度，比 4 行槽位稍高 */
+    /** Maximum workstation content height, slightly taller than 4 rows of slots */
     const val MAX_HEIGHT = 76
 
     @JvmField
@@ -33,7 +33,7 @@ object StorageWorkbenches {
     @Volatile
     private var entries = emptyMap<Identifier, StorageWorkbench>()
 
-    /** 注册工作台 [id] 的界面 */
+    /** Register the UI for workstation [id]. */
     @JvmStatic
     @Synchronized
     fun register(id: Identifier, workbench: StorageWorkbench) {
@@ -41,7 +41,7 @@ object StorageWorkbenches {
         entries = entries + (id to workbench)
     }
 
-    /** 工作台 [id] 的界面，没有注册时为 null */
+    /** UI for workstation [id], or null if unregistered */
     @JvmStatic
     fun get(id: Identifier): StorageWorkbench? = entries[id]
 }

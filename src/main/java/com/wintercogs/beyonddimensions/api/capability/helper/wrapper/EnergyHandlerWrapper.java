@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import team.reborn.energy.api.EnergyStorage;
 
 /**
- * 其他模组的能量存储的包装，只有一个槽位；1 E 当作 1 FE
+ * Wrapper for another mod's energy storage with one slot; 1 E is treated as 1 FE
  */
 public class EnergyHandlerWrapper implements IStackHandlerWrapper<EnergyType>
 {

@@ -23,12 +23,12 @@ import java.util.function.UnaryOperator;
 public class BDDataComponents
 {
 
-        // 存储维度id
+        // Store dimension ID.
     public static final DataComponentType<Integer> NET_ID_DATA = register(
             "net_id", builder -> builder.persistent(SaveOrigin.BOUND_NET_ID).networkSynchronized(ByteBufCodecs.INT)
     );
 
-    // 存储不稳定时空碎片的倒计时
+    // Store the Unstable Space-Time Fragment countdown.
     public static final DataComponentType<Long> LONG_DATA = register(
             "long_data", builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG)
     );
@@ -37,17 +37,17 @@ public class BDDataComponents
             "time_line", builder -> builder.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG)
     );
 
-    // 物品机器的设置，见 MachineItem；旧版本每项设置是下方的一个独立组件，读档时迁移
+    // Item machine settings, see MachineItem. Older versions saved each setting as a separate component below; migrate on load.
     public static final DataComponentType<MachineSettings> MACHINE_SETTINGS = register(
             "machine_settings", builder -> builder.persistent(MachineSettings.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(MachineSettings.CODEC, NbtAccounter::defaultQuota))
     );
 
-    // 机器配置卡记下的机器类型与配置
+    // Machine type and configuration recorded by the machine configuration card.
     public static final DataComponentType<MachineConfigCardContents> MACHINE_CONFIG_CARD = register(
             "machine_config_card", builder -> builder.persistent(MachineConfigCardContents.CODEC).networkSynchronized(MachineConfigCardContents.STREAM_CODEC)
     );
 
-    // 错误数据封装的原始存档内容：{raw: 原样的 NBT}
+    // Original save content wrapped by Error Data: {raw: unchanged NBT}
     public static final DataComponentType<CompoundTag> ERROR_DATA = register(
             "error_data", builder -> builder.persistent(CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG)
     );
@@ -244,7 +244,7 @@ public class BDDataComponents
     }
 
     /**
-     * 载入这个类即完成注册
+     * Loading this class completes registration.
      */
     public static void register()
     {

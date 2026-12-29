@@ -29,21 +29,21 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /**
- * 机器配置卡：从一台机器复制它导出的配置，粘贴到同一类机器上。
+ * Machine configuration card: copy exported settings from one machine and paste them onto a machine of the same type.
  * <p>
- * 方块机器：手持卡右键复制，Shift 右键粘贴，Ctrl 右键粘贴到与它相连的全部同类机器。
- * 物品机器：卡在副手、机器在主手，右键复制，Shift 右键粘贴
+ * Block machines: right-click with the card to copy, Shift right-click to paste, Ctrl right-click to paste to all connected machines of the same type.
+ * Item machines: hold the card in the offhand and the machine in the main hand; right-click to copy and Shift right-click to paste.
  */
 public class MachineConfigCardItem extends Item
 {
     /**
-     * 一次粘贴到相连机器时最多处理的台数
+     * Maximum number of connected machines handled in one paste
      */
     public static final int CONNECTED_LIMIT = 256;
 
     /**
-     * 卡上配置的大小上限，按 NBT 的内存估算计。超过上限时整张不复制：
-     * 过大的卡在网络上读不出来，持卡玩家与周围的玩家都会断线
+     * Maximum size of the card's configuration, estimated by NBT memory usage. If exceeded, copy nothing:
+     * an oversized card cannot be read over the network and disconnects its holder and nearby players.
      */
     public static final int MAX_CONFIG_BYTES = 256 * 1024;
 
@@ -58,7 +58,7 @@ public class MachineConfigCardItem extends Item
     }
 
     /**
-     * 卡上的配置能否粘贴到这一类机器
+     * Whether the card's configuration can be pasted onto this machine type
      */
     public static boolean fits(ItemStack card, MachineType type)
     {
@@ -84,7 +84,7 @@ public class MachineConfigCardItem extends Item
     }
 
     /**
-     * 把卡上的配置粘贴到 machines；卡是空的或属于另一类机器时提示玩家，返回 false
+     * Paste the card configuration to machines; notify the player and return false if the card is empty or belongs to another machine type
      */
     public static boolean paste(Player player, List<? extends Machine> machines, ItemStack card)
     {
@@ -112,7 +112,7 @@ public class MachineConfigCardItem extends Item
     }
 
     /**
-     * 从 start 出发，经六个面相邻、与它同属一类的方块机器，包括 start 自己，最多 {@link #CONNECTED_LIMIT} 台
+     * Block machines connected from start through six adjacent sides and of the same type, including start, up to {@link #CONNECTED_LIMIT}
      */
     public static List<BlockPos> connected(Level level, BlockPos start)
     {

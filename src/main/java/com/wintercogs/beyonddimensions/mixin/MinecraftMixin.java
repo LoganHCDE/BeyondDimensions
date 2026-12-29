@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 按下使用键、原版处理两只手之前，先看是不是在用机器配置卡
+ * When the use key is pressed, check for a machine configuration card before vanilla handles either hand.
  */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin

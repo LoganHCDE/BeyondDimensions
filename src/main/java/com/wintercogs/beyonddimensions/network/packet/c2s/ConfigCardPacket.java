@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 请求使用配置卡：pos 为空时作用于主手的物品机器（卡在副手），否则作用于该位置的方块机器（卡在主手）
+ * Request to use a configuration card: if pos is null, act on the main-hand item machine (card in offhand); otherwise act on the block machine at pos (card in main hand)
  */
 public record ConfigCardPacket(Operation operation, Optional<BlockPos> pos) implements CustomPacketPayload
 {
@@ -29,7 +29,7 @@ public record ConfigCardPacket(Operation operation, Optional<BlockPos> pos) impl
         COPY,
         PASTE,
         /**
-         * 粘贴到这台方块机器以及与它相连的全部同类机器
+         * Paste to this block machine and all connected machines of the same type
          */
         PASTE_CONNECTED
     }

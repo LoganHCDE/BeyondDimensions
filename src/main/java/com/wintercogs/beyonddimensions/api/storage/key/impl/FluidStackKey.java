@@ -39,7 +39,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     public static final Identifier ID = BeyondDimensions.makeId("stack_type/fluid");
     public static final FluidStackKey EMPTY = new FluidStackKey();
 
-    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // 自定义堆叠大小
+    private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // Custom stack size
 
     private static final MapCodec<FluidStackKey> TYPE_CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
@@ -52,19 +52,19 @@ public final class FluidStackKey implements IStackKey<FluidStack>
 
     public static final Codec<FluidStackKey> CODEC = TYPE_CODEC.codec();
 
-    // 实际不可变要素
+    // Actual immutable fields
     private final Fluid fluid;
     private final DataComponentPatch patch;
 
-    // equals/hash 的规范化快照
+    // Normalized snapshot for equals/hash
     private volatile byte[] patchByte = new byte[0];
     private transient volatile WeakReference<HolderLookup.Provider> equalsByteProviderRef = null;
     private transient volatile DataComponentPatch detachedPatchCache = null;
     private transient volatile WeakReference<HolderLookup.Provider> detachedPatchProviderRef = null;
 
-    // 渲染/便捷复制用的客户端缓存（amount 仅用于渲染，不参与 key 语义）
-    private FluidStack serverCache; // （懒加载）
-    private FluidStack clientCache; // （懒加载）
+    // Client cache for rendering and convenient copying (amount is only for rendering, not key semantics)
+    private FluidStack serverCache; // Lazily loaded
+    private FluidStack clientCache; // Lazily loaded
     private int hashCodeCache = 0;
 
     private FluidStackKey()
@@ -83,7 +83,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         this.patch = (patch == null) ? DataComponentPatch.EMPTY : patch;
     }
 
-    // ===== IStackKey 的实现 =====
+    // ---- IStackKey implementation ----
 
     @Override
     public Identifier getTypeId()
@@ -140,7 +140,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             return this.serverCache;
         }
 
-        // 非 EMPTY：返回前保证 amount >= 1（部分版本对 EMPTY.setAmount 会抛错）
+        // Non-EMPTY: make sure amount >= 1 before returning (EMPTY.setAmount throws on some versions)
         cache.setAmount(1);
         return cache;
     }
@@ -209,7 +209,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
     @Override
     public long getVanillaMaxStackSize()
     {
-        // 64桶一格
+        // 64 buckets per slot
         return Math.min(64_000L, getCustomMaxStackSize());
     }
 
@@ -254,7 +254,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         {
             if (this.fluid != o.fluid) return false;
 
-            // 规范化组件字节对比（Provider 稳定时避免重复计算）
+            // Compare normalized component bytes (avoid recomputation while Provider is stable)
             this.ensureByte();
             o.ensureByte();
 
@@ -263,13 +263,13 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             {
                 return Arrays.equals(this.patchByte, o.patchByte);
             }
-            // 兜底：Provider 未就绪/异常，退回值语义
+            // Fallback: use value semantics if Provider is not ready or fails
             return Objects.equals(this.patch, o.patch);
         }
         return false;
     }
 
-    // ===== 网络序列化（新形态：类型ID + hasFluid + fluid RL + components）=====
+    // ---- Network serialization (new format: type ID + hasFluid + fluid RL + components) ----
 
     @Override
     public void serialize(RegistryFriendlyByteBuf buf)
@@ -296,7 +296,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         return new FluidStackKey(f, p);
     }
 
-    // ===== NBT 序列化：仅写新格式（fluid / components），无额外兜底 =====
+    // ---- NBT serialization: write only the new format (fluid / components), with no extra fallback ----
     @Override
     public @NotNull CompoundTag serializeNBT(HolderLookup.Provider levelRegistryAccess)
     {
@@ -307,13 +307,13 @@ public final class FluidStackKey implements IStackKey<FluidStack>
                     .resultOrPartial(err -> BeyondDimensions.LOGGER.warn(
                             "FluidStackKey codec serialization error: {}", err))
                     .map(nbt -> {
-                        if (nbt instanceof CompoundTag ct) return ct; // 期望产物
+                        if (nbt instanceof CompoundTag ct) return ct; // Expected result
                         BeyondDimensions.LOGGER.error(
                                 "FluidStackKey serialized to an NBT that is not a CompoundTag, result discarded: {}",
                                 nbt.getClass().getName());
                         return new CompoundTag();
                     })
-                    .orElseGet(CompoundTag::new); // 编码失败 -> 空 Compound
+                    .orElseGet(CompoundTag::new); // Encoding failure -> empty Compound
         }
         catch (Throwable t)
         {
@@ -322,7 +322,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         }
     }
 
-    // ===== NBT 反序列化：直接交给 CODEC（TYPE_CODEC 内部已做新旧兼容）=====
+    // ---- NBT deserialization: delegate directly to CODEC (TYPE_CODEC handles old and new formats) ----
     @Override
     public @NotNull FluidStackKey deserializeNBT(CompoundTag nbt, HolderLookup.Provider levelRegistryAccess)
     {
@@ -342,12 +342,12 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         }
     }
 
-    // ===== 渲染支持：交给外部渲染器；仅提供一个稳定的最小量副本 =====
+    // ---- Rendering support: use an external renderer; provide only a stable minimum-amount copy ----
 
     @Override
     public @NotNull IStackRender getRender()
     {
-        // 与 ItemStackKey 一致，采用单独的渲染器
+        // Use a separate renderer, as with ItemStackKey
         return FluidStackKeyRender.INSTANCE;
     }
 
@@ -375,12 +375,12 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             return this.clientCache;
         }
 
-        // 非 EMPTY：返回前保证 amount >= 1（部分版本对 EMPTY.setAmount 会抛错）
+        // Non-EMPTY: make sure amount >= 1 before returning (EMPTY.setAmount throws on some versions)
         cache.setAmount(1);
         return cache;
     }
 
-    // ===== equals/hashCode：以 fluid + 规范化 components 为准（不含数量）=====
+    // ---- equals/hashCode: based on fluid + normalized components (excluding amount) ----
 
     @Override
     public boolean equals(Object other)
@@ -408,7 +408,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         return hashCodeCache;
     }
 
-    // ===== 规范化快照计算 =====
+    // ---- Normalized snapshot calculation ----
 
     private void ensureByte()
     {
@@ -432,7 +432,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
             HolderLookup.Provider use = (current != null) ? current : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
             byte[] out = DataComponentPatchHelper.toCanonicalBytes(this.patch, use);
 
-            // 客户端兜底：若失败再尝试连接提供者
+            // Client fallback: if it fails, try the connection provider
             if (out.length == 0 && Platform.isClient())
             {
                 var mc = net.minecraft.client.Minecraft.getInstance();
@@ -504,7 +504,7 @@ public final class FluidStackKey implements IStackKey<FluidStack>
         }
     }
 
-    // 日志与错误数据里用来说明是哪种资源
+    // Identifies the resource in logs and error data
     @Override
     public String toString()
     {

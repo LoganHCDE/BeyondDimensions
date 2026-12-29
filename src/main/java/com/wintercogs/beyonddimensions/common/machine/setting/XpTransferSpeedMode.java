@@ -2,11 +2,11 @@ package com.wintercogs.beyonddimensions.common.machine.setting;
 
 public enum XpTransferSpeedMode
 {
-    SLOW, // 1级
-    MID,  // 10级
-    HIGH, // 30级
-    HIGHEST, // 100级
-    OVER_HIGHEST; // 150级
+    SLOW, // Level 1
+    MID,  // Level 10
+    HIGH, // Level 30
+    HIGHEST, // Level 100
+    OVER_HIGHEST; // Level 150
 
     public XpTransferSpeedMode next()
     {

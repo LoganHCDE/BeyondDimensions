@@ -21,7 +21,7 @@ public class BDScreens
 {
     public static void register()
     {
-        // 三种存储菜单共用同一个界面
+        // All three storage menus share one screen
         register(BDMenus.Dimensions_Net_Menu, StorageScreen::new);
         register(BDMenus.Dimensions_Net_Terminal_Menu, StorageScreen::new);
         register(BDMenus.Net_Interface_Menu, InterfaceScreen::new);

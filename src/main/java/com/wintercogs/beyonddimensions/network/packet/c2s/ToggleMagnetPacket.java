@@ -65,7 +65,7 @@ public record ToggleMagnetPacket(MagnetToggleType toggleType) implements CustomP
         }
     }
 
-    // 在 on 与 off 之间切换一项设置，并告诉玩家切换后的状态
+    // Toggle a setting between on and off and tell the player its new state
     private static <T> void toggle(Player player, Machine machine, MachineSetting<T> setting, T on, T off, String openedKey, String closedKey)
     {
         boolean opening = !on.equals(machine.setting(setting));

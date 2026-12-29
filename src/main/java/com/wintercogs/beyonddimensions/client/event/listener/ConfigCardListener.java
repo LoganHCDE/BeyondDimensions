@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 配置卡的按键与提示：按住 Ctrl 指着方块机器时框出粘贴会作用到的全部机器
+ * Configuration card keys and hints: hold Ctrl while pointing at a machine block to outline all machines affected by pasting
  */
 public class ConfigCardListener
 {
@@ -70,11 +70,11 @@ public class ConfigCardListener
             return;
 
         List<BlockPos> machines = connected(player.level(), target);
-        // 卡上的配置能粘贴到这类机器时为绿色，否则为红色
+        // Green if the card configuration can be pasted to this machine type, red otherwise
         boolean fits = MachineConfigCardItem.fits(card, machine.machineType());
         int color = fits ? 0xFF59FF59 : 0xFFFF5959;
 
-        // 每刻提交一次，直到下一刻之前每帧都会画出来
+        // Submit once per tick; it is drawn every frame until the next tick.
         for (BlockPos pos : machines)
             Gizmos.cuboid(new AABB(pos).inflate(0.004), GizmoStyle.stroke(color));
     }
@@ -86,7 +86,7 @@ public class ConfigCardListener
         return minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof Machine ? hit.getBlockPos() : null;
     }
 
-    // 相连的机器每刻最多找一次
+    // Find connected machines at most once per tick
     private static List<BlockPos> connected(Level level, BlockPos from)
     {
         long tick = level.getGameTime();

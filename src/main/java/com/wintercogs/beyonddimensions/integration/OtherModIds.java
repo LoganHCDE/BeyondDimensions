@@ -11,7 +11,7 @@ public final class OtherModIds
     public static final String JE_CHARACTERS = "jecharacters";
 
     /**
-     * 26.4 上可用的内置联动模块的 modid 列表，用于生成启动配置中的独立开关；其余模组有 26.4 版本后再加回来。
+     * modid list of built-in integration modules available on 26.4, used to generate individual startup switches; add other mods back when they have 26.4 versions.
      */
     public static final List<String> ALL_MODULES = List.of(
             TRINKETS,

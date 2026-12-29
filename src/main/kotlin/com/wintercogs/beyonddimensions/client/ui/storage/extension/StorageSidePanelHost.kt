@@ -17,7 +17,7 @@ import dev.compixel.host.GameThread
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
 
-/** 当前展开的侧边面板快照：供 Compose 在状态变化与收起动画期间读取 */
+/** Snapshot of the open side panel for Compose to read during state changes and the closing animation */
 @Immutable
 internal data class ActiveSidePanel(
     val id: Identifier,
@@ -27,8 +27,8 @@ internal data class ActiveSidePanel(
 )
 
 /**
- * 存储界面上挂载的右侧可展开侧边面板宿主。
- * 同一时间最多展开一个面板，展开/收起或切换时回调 [onPanelChanged] 触发网格列数重排。
+ * Host for expandable side panels mounted on the right of the storage screen.
+ * At most one panel is open at a time. Opening, closing, or switching calls [onPanelChanged] to rearrange grid columns.
  */
 internal class StorageSidePanelHost(
     menu: DimensionsNetMenu,
@@ -72,7 +72,7 @@ internal class StorageSidePanelHost(
         val target = mounted[id] ?: return false
         val previous = active
         if (previous === target) {
-            // 已经展开时再次请求，刷新 serial 以确保若当前在设置页也会切回主页面
+            // When already open, refresh serial on another request so the settings page also switches back to the main page.
             openSerial++
             return true
         }
@@ -91,7 +91,7 @@ internal class StorageSidePanelHost(
         onPanelChanged()
     }
 
-    /** 存储界面关闭时通知当前展开的面板收尾，不再重算视口 */
+    /** Notify the open panel to clean up when the storage screen closes, without recalculating the viewport. */
     fun closeOnScreenClosed() {
         val previous = active ?: return
         active = null

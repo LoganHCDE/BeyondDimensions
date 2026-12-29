@@ -56,11 +56,11 @@ import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** 分类标签栏高度 */
+/** Category tab bar height */
 internal const val CATEGORY_BAR_HEIGHT = 15
 
 /**
- * 分类标签栏：滚轮横向滚动、拖动排序、右键打开 OreMenu、末尾附带新建按钮与全部标签下拉按钮。
+ * Category tab bar: wheel scrolls horizontally, drag reorders, right-click opens OreMenu, with new category and all tabs dropdown buttons at the end.
  */
 @Composable
 internal fun StorageCategoryBar(

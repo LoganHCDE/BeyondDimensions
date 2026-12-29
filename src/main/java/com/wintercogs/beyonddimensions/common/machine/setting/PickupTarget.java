@@ -1,7 +1,7 @@
 package com.wintercogs.beyonddimensions.common.machine.setting;
 
 /**
- * 吸取的物品送到哪里：只送一处，或者先送一处、放不下的再送另一处
+ * Destination of collected items: one place only, or a second place for what does not fit in the first
  */
 public enum PickupTarget
 {
@@ -11,7 +11,7 @@ public enum PickupTarget
     INVENTORY_ONLY;
 
     /**
-     * 是否先送网络
+     * Whether to send to the network first
      */
     public boolean prefersNetwork()
     {
@@ -19,7 +19,7 @@ public enum PickupTarget
     }
 
     /**
-     * 网络与背包互换后的去向，“仅”与“优先”不变；磁铁的例外物品按它送
+     * Destination after swapping network and inventory while retaining only or first; the magnet sends exception items here
      */
     public PickupTarget opposite()
     {

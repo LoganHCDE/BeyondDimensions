@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 锻造台：模板、基础物品与材料三个输入槽和产物槽
+ * Smithing table: three input slots for template, base item and material, plus a result slot
  */
 public class SmithingWidget extends WorkstationWidget<SmithingWidget.Smithing>
 {
@@ -20,7 +20,7 @@ public class SmithingWidget extends WorkstationWidget<SmithingWidget.Smithing>
     }
 
     /**
-     * 原版锻造台，输入变了就通知部件
+     * Vanilla smithing table that notifies the widget when inputs change
      */
     public static final class Smithing extends SmithingMenu implements Inputs
     {

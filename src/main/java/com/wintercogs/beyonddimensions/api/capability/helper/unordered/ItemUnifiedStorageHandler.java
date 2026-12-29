@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@link UnifiedStorage} 的物品视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * Item view of {@link UnifiedStorage}; see {@link ResourceUnifiedStorageHandler} for the rules
  */
 public class ItemUnifiedStorageHandler extends ResourceUnifiedStorageHandler<ItemVariant>
 {

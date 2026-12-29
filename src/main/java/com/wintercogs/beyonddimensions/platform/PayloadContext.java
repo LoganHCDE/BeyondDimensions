@@ -3,7 +3,7 @@ package com.wintercogs.beyonddimensions.platform;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 收到数据包时的上下文；处理器总在接收方的主线程运行
+ * Context for a received packet; handlers always run on the receiver's main thread.
  */
 public record PayloadContext(Player player)
 {

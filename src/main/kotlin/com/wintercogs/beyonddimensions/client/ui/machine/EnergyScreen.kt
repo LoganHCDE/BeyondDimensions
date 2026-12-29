@@ -36,7 +36,7 @@ import kotlin.math.abs
 private const val CHART_COLUMNS = 9 * SLOT_PITCH - 4
 private const val FLOW_BARS = (CHART_COLUMNS + 1) / ENERGY_BAR_PITCH
 
-/** 维度网络能量通道：存量与收支读数、容量进度、近半分钟趋势与收支柱状图及玩家背包 */
+/** Dimensional network energy pathway: stored amount and flow readings, capacity progress, nearly half a minute of trends and flow bars, and player inventory */
 class EnergyScreen(menu: NetEnergyMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetEnergyMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_ENERGY_PATHWAY.get()))
@@ -151,7 +151,7 @@ private fun EnergyReadout(stored: Long, capacity: Long, rate: Double, charts: Ch
     val peakIn = charts.flow.maxOrNull()?.coerceAtLeast(0f) ?: 0f
     val peakOut = -(charts.flow.minOrNull()?.coerceAtMost(0f) ?: 0f)
 
-    // 顶部并排双 KPI 卡片：左卡总存量 + 容量，右卡实时净速率 + 峰值
+    // Two KPI cards side by side at the top: total stored + capacity on the left, live net rate + peak on the right.
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -276,13 +276,13 @@ private fun EnergyReadout(stored: Long, capacity: Long, rate: Double, charts: Ch
         }
     }
     Spacer(Modifier.height(5.dp))
-    // 单张高挑示波器：左侧切换「储量 / 充放」，右侧展示区间或最大充/放电速率
+    // One tall oscilloscope: switch between "stored / charge and discharge" on the left; show the range or maximum charge/discharge rate on the right.
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // 默认的左右内边距会让多数语言的标签显示不全
+        // Default horizontal padding truncates labels in most languages.
         OreTheme(metrics = OreTheme.metrics.copy(buttonHorizontalPadding = 2.dp)) {
             OreSegmentedButton(
                 options = tabOptions,

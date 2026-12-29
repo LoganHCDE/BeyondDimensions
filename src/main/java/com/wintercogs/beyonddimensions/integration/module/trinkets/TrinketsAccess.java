@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * 读取玩家佩戴的饰品。调用前先用 ModPresence 确认 Trinkets 已安装，没有安装时不能加载这个类
+ * Read trinkets equipped by the player. Check ModPresence for Trinkets before calling; this class cannot load if it is absent.
  */
 public final class TrinketsAccess
 {

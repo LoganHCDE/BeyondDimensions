@@ -6,12 +6,12 @@ import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import java.util.function.ToLongFunction;
 
 /**
- * 从一处取出资源放进另一处，不需要先取后放回：先模拟来源能给出什么、对方能收下多少，再只取出收得下的数量
+ * Transfer resources from one place to another without extracting and returning them: simulate what the source can give and the destination can accept, then extract only that amount
  */
 public final class ResourceTransfer
 {
     /**
-     * 按资源与数量取出或存入，simulate 为真时只计算
+     * Extract or insert by resource and amount; only calculate when simulate is true
      */
     @FunctionalInterface
     public interface Operation
@@ -20,7 +20,7 @@ public final class ResourceTransfer
     }
 
     /**
-     * 把取出后没送出去的资源退回来源，退不回去的部分由它自己处理，不能丢掉
+     * Return extracted resources that were not delivered to the source; the source handles anything it cannot accept, which must not be lost
      */
     @FunctionalInterface
     public interface Restore
@@ -33,13 +33,13 @@ public final class ResourceTransfer
     }
 
     /**
-     * 来源第一次模拟定下交出的具体资源（例如模糊匹配选中的变体），之后按这种资源精确取出
+     * The source's first simulation selects the specific resource to give (such as a fuzzy-matched variant); subsequent extraction uses that exact resource
      *
-     * @param extract 从来源取出
-     * @param restore 退回来源，只在对方实际收下的比模拟少时使用
-     * @param accepts 对方能收下多少，只模拟，不改动对方
-     * @param place   把取出的资源放进对方，返回没放下的数量，超出取出的数量不算
-     * @return 放进对方的资源
+     * @param extract extract from the source
+     * @param restore return to the source, used only if the destination accepts less than simulated
+     * @param accepts how much the destination can accept, simulated without modifying it
+     * @param place   place extracted resources in the destination and return the unplaced amount, excluding any amount beyond the extraction
+     * @return resources placed in the destination
      */
     public static KeyAmount move(IStackKey<?> key, long amount, Operation extract, Restore restore,
                                  ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
@@ -54,7 +54,7 @@ public final class ResourceTransfer
         if (taken.isEmpty())
             return taken;
         long left = Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
-        // 对方的模拟与实际不一致时才会放不下，这部分存回来源
+        // Only a mismatch between simulated and actual acceptance leaves a remainder; return it to the source
         if (left > 0L)
             restore.apply(taken.key(), left);
         return new KeyAmount(taken.key(), taken.amount() - left);

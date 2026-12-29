@@ -7,7 +7,7 @@ import com.wintercogs.beyonddimensions.common.block.entity.NetInterfaceBlockEnti
 import com.wintercogs.beyonddimensions.common.block.entity.NetPathwayBlockEntity;
 
 /**
- * 把机器的存储暴露给其他模组。其他模组每次访问都重新查询，绑定或面配置改变后无需通知它们
+ * Expose machine storage to other mods. They query on each access, so no notification is needed when binding or side configuration changes.
  */
 public final class BDCapabilities
 {
@@ -16,7 +16,7 @@ public final class BDCapabilities
     }
 
     /**
-     * 在 {@link CapabilityHelper} 登记完所有存储类型之后调用
+     * Call after {@link CapabilityHelper} registers all storage types.
      */
     public static void register()
     {

@@ -4,7 +4,7 @@ import com.wintercogs.beyonddimensions.Config
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime
 import net.minecraft.resources.Identifier
 
-/** 玩家选的工作台与工作区是否展开：所有存储界面共用，写进客户端配置 */
+/** Player-selected workstation and work area visibility, shared across storage screens and written to client config */
 object StorageWorkbenchChoice {
     @JvmStatic
     fun select(id: String) {
@@ -22,7 +22,7 @@ object StorageWorkbenchChoice {
         Config.INSTANCE.clientConfig.STORAGE_WORKBENCH_SHOWN.save()
     }
 
-    /** 配方查看器把配方填进某个工作台后调用：换到它并展开工作区，让玩家看到填好的输入 */
+    /** Called after a recipe viewer fills a recipe into a workstation: select it and open the work area so the player can see the inputs. */
     @JvmStatic
     fun reveal(workbench: Identifier) {
         select(workbench.toString())

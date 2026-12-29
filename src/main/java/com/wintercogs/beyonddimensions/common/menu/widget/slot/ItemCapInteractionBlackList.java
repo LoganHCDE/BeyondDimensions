@@ -5,7 +5,7 @@ import net.minecraft.world.item.Item;
 import java.util.HashSet;
 import java.util.Set;
 
-// 手持对应物品交互，即使有相关能力也不触发操作
+// Interacting while holding the corresponding item does not trigger the operation, even with the relevant capability
 public class ItemCapInteractionBlackList
 {
     private static Set<Item> blacklist = new HashSet<Item>();

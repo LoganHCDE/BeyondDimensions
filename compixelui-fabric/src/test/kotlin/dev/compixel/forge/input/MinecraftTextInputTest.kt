@@ -12,7 +12,7 @@ class MinecraftTextInputTest {
     fun `preedit events become composing text`() {
         assertNull((null as PreeditEvent?).toComposingText())
         assertNull(PreeditEvent("", 0, listOf(""), 0).toComposingText())
-        assertEquals(ComposingText("拼音", 1), PreeditEvent("拼音", 1, listOf("拼", "音"), 1).toComposingText())
+        assertEquals(ComposingText("ab", 1), PreeditEvent("ab", 1, listOf("a", "b"), 1).toComposingText())
         // The caret is a UTF-16 index, so it lands after a whole surrogate pair.
         assertEquals(ComposingText("𝄞a", 2), PreeditEvent("𝄞a", 2, listOf("𝄞a"), 0).toComposingText())
     }

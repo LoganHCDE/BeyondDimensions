@@ -19,8 +19,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 有面配置的机器方块：放置时正面朝向玩家，面配置按正面区分前后左右，见 {@link MachineSides}。
- * 能绕正面转的朝向用扳手（c:tools/wrench）右键转，见 {@link FacingRule#turned}
+ * A machine block with side configuration: its front faces the player on placement, and side configuration uses it to distinguish front, back, left and right; see {@link MachineSides}.
+ * Right-click with a wrench (c:tools/wrench) to rotate orientations that can turn around the front; see {@link FacingRule#turned}.
  */
 public abstract class SidedMachineBlock extends BaseMachineBlock
 {
@@ -31,7 +31,7 @@ public abstract class SidedMachineBlock extends BaseMachineBlock
     }
 
     /**
-     * 正面能朝哪些方向，见 {@link FacingRule}。方块构造时就会调用，只能返回常量
+     * Allowed front directions, see {@link FacingRule}. Called during block construction, so return only a constant.
      */
     protected FacingRule facingRule()
     {

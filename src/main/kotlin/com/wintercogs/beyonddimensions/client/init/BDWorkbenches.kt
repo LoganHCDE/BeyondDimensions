@@ -7,8 +7,8 @@ import com.wintercogs.beyonddimensions.client.ui.storage.extension.SmithingWorkb
 import com.wintercogs.beyonddimensions.client.ui.storage.extension.StonecutterWorkbench
 
 /**
- * BD 自带工作台在存储界面工作区里的界面，按下拉框的顺序注册：合成台、铁砧、锻造台、切石机。
- * 它们在菜单里的部件在通用的 BDWorkbenchWidgets 里注册
+ * BD built-in workstation UIs in the storage screen work area, registered in dropdown order: crafting table, anvil, smithing table, stonecutter.
+ * Their menu widgets are registered in the common BDWorkbenchWidgets.
  */
 object BDWorkbenches {
     @JvmStatic

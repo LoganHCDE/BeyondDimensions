@@ -15,111 +15,111 @@ import org.jetbrains.annotations.Nullable;
 import java.util.stream.Stream;
 
 /**
- * 资源Key，对一种资源的唯一标识，其实现必须是不可变对象
+ * Resource Key, a unique identifier for one resource; implementations must be immutable
  */
 public interface IStackKey<T>
 {
     /**
-     * 严格的CODEC，根据StackKeyRegistry分发到对应子类；类型未注册或数据有误时解析失败（可能抛出异常）
+     * Strict CODEC dispatched to subclasses through StackKeyRegistry; parsing fails for unregistered types or invalid data (and may throw)
      */
     public static final Codec<IStackKey<?>> STRICT_CODEC = Identifier.CODEC
             .dispatch(
                     "type",
-                    IStackKey::getTypeId,  // 分发到具体实现的编解码器
+                    IStackKey::getTypeId,  // Dispatch to the concrete implementation codec
                     id -> {
                         IStackKey<?> type = StackKeyRegistry.getType(id);
-                        return type.codec(); // 该类型的 MapCodec
+                        return type.codec(); // MapCodec for this type
                     }
             );
 
     /**
-     * 存档用的CODEC：解析不了的资源原样封装成错误数据而不是失败，解析到错误数据时尝试还原，见 {@link ErrorData}
+     * CODEC for saves: wraps unparseable resources as error data instead of failing and tries to restore error data, see {@link ErrorData}
      */
     public static final Codec<IStackKey<?>> CODEC = ErrorData.lenient(STRICT_CODEC);
 
     /*
-     * 流编码器定义，根据StackKeyRegistry分发到对应子类
+     * Stream codec definition, dispatched to subclasses through StackKeyRegistry
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, IStackKey<?>> STREAM_CODEC = new StreamCodec<>()
     {
         @Override
         public void encode(RegistryFriendlyByteBuf buf, IStackKey<?> key)
         {
-            // 先写类型 id
+            // Write type id first
             buf.writeIdentifier(key.getTypeId());
-            // 再写负载（各子类自己实现，注意不再写 typeId）
+            // Then write payload (implemented by each subclass; do not write typeId again)
             key.serialize(buf);
         }
 
         @Override
         public @NotNull IStackKey<?> decode(RegistryFriendlyByteBuf buf)
         {
-            // 先读类型 id
+            // Read type id first
             Identifier typeId = buf.readIdentifier();
-            // 通过注册表找到对应的“类型原型/工厂”
+            // Find the corresponding type prototype/factory through the registry
             IStackKey<?> typePrototype = StackKeyRegistry.getType(typeId);
-            // 让对应类型去读取负载并返回具体实例
+            // Let the corresponding type read the payload and return a concrete instance
             return typePrototype.deserialize(buf);
         }
     };
 
     /**
-     * 获取类型的唯一标识符 如(beyonddimension:stack_type/item) beyonddimension为本modID，提供对原版Item的支持，Item为要支持的Stack类型
+     * Get the unique type identifier, e.g. (beyonddimension:stack_type/item), where beyonddimension is this mod ID and item is the supported Stack type for vanilla Item
      */
     Identifier getTypeId();
 
     /*
-     * 用于向IStackKey的Codec提供具体编解码器
+     * Supply the concrete codec to the IStackKey Codec
      */
     MapCodec<? extends IStackKey<T>> codec();
 
     /**
-     * 从具体堆叠转出一个KeyAmount，如：ItemStack->KeyAmount(ItemStackKey,Long)
+     * Convert a concrete stack to KeyAmount, e.g. ItemStack->KeyAmount(ItemStackKey,Long)
      * <p>
-     * 如当前实例的解释无法完成转换，应当返回null
+     * Return null if the current instance cannot perform the conversion
      */
     @Nullable KeyAmount fromStackObject(Object stack);
 
     /**
-     * 从未知源Object构建实例，如果Object不合法，则返回null
+     * Build an instance from an unknown Object; return null if it is invalid
      *
-     * @param key                类似Item
-     * @param dataComponentPatch 数据组件
-     * @return 类似ItemStack
+     * @param key                like Item
+     * @param dataComponentPatch data components
+     * @return something like ItemStack
      */
     @Nullable IStackKey<T> fromSourceObject(Object key, DataComponentPatch dataComponentPatch);
 
     /**
-     * 如ItemStackKey，返回ItemStack，应当返回一个缓存对象以提高性能
+     * For example, ItemStackKey returns ItemStack; return a cached object for performance
      * <p>
-     * 由此输出的对象应当总是将数量设定为1，外界需要数量则应当自己再重新设置
+     * The returned object should always have count 1; callers must set any other count themselves
      * <p>
-     * 对于有组件的堆叠，不要修改它的组件！
+     * Do not modify components of a stack that has them!
      */
     T getReadOnlyStack();
 
     /**
-     * 获取堆叠的类型，如ItemStackKey，返回ItemStack.class
+     * Get the stack type, e.g. ItemStackKey returns ItemStack.class
      */
     Class<T> getStackClass();
 
     /**
-     * 获取根，如：ItemStackType，返回其存储的Item
+     * Get the root, e.g. ItemStackType returns its stored Item
      */
     @NotNull Object getSource();
 
     /**
-     * 获取根类型，如：ItemStackType 返回Item.class
+     * Get the root type, e.g. ItemStackType returns Item.class
      */
     Class<?> getSourceClass();
 
     /**
-     * 获取资源所属的模组id
+     * Get the mod id owning the resource
      */
     String getModId();
 
     /**
-     * 获取资源自身的 id，如物品 id、流体 id；能量这类没有注册表的资源默认返回 {@link #getTypeId()}
+     * Get the resource's own id, such as an item or fluid id; resources without a registry, such as energy, default to {@link #getTypeId()}
      */
     default Identifier getSourceId()
     {
@@ -127,57 +127,57 @@ public interface IStackKey<T>
     }
 
     /**
-     * 判断堆叠是否为空堆叠
+     * Whether the stack is empty
      */
     boolean isEmpty();
 
     /**
-     * 获取当前类型的空堆叠，如：ItemStackKey.getEmpty会返回 ItemStackKey.EMPTY
+     * Get the empty stack key for this type, e.g. ItemStackKey.getEmpty returns ItemStackKey.EMPTY
      */
     IStackKey<T> getEmpty();
 
     /**
-     * 获得当前存储类型的空实例，如ItemStackKey返回ItemStack.EMPTY
+     * Get the empty instance of the stored type, e.g. ItemStackKey returns ItemStack.EMPTY
      */
     T getEmptyStack();
 
     /**
-     * 复制存储的堆叠，数量固定为1
+     * Copy the stored stack with count 1
      */
     T copyStack();
 
     /**
-     * 按数量复制存储的堆叠
+     * Copy the stored stack with the specified count
      */
     T copyStackWithCount(long count);
 
     /**
-     * 当前存储的堆叠，其在原版游戏的普通容器（如箱子）中，单个堆叠的最大容量应为多少？
+     * What is the maximum stack size for the stored stack in a vanilla container such as a chest?
      */
     long getVanillaMaxStackSize();
 
     /**
-     * 你期望当前存储的堆叠最大容量为多少
+     * Desired maximum stack size for the stored stack
      */
     long getCustomMaxStackSize();
 
     /**
-     * 当前堆叠是否有此标签？
+     * Does this stack have this tag?
      */
     boolean hasTag(TagKey<?> tagKey);
 
     /**
-     * 当前堆叠标签
+     * Tags of this stack
      */
     Stream<? extends TagKey<?>> getTags();
 
     /**
-     * 检查2个实例是否能模糊匹配，即：2个物品，是否为同一种物品，不管NBT等数据
+     * Check whether two instances fuzzy-match, e.g. whether two items are the same item regardless of NBT and other data
      */
     boolean isSame(IStackKey<?> other);
 
     /**
-     * 模糊匹配的分组：{@link #isSame} 为真的两个键，类型 id 与分组必须都相等。默认为 {@link #getSource()}
+     * Fuzzy matching group: two keys for which {@link #isSame} is true must have equal type ids and groups. Defaults to {@link #getSource()}.
      */
     default Object fuzzyGroup()
     {
@@ -185,49 +185,49 @@ public interface IStackKey<T>
     }
 
     /**
-     * 检查2个实例是否能精确匹配，即：2个物品，种类、NBT等数据是否一致
+     * Check whether two instances match exactly, e.g. whether two items have the same type, NBT and other data
      */
     boolean isSameTypeSameComponents(IStackKey<?> other);
 
     /**
-     * 网络序列化，只写入自己的实际负载
+     * Network serialization: write only this type's payload
      */
     void serialize(RegistryFriendlyByteBuf buf);
 
     /**
-     * 网络反序列化，只处理自己的负载
+     * Network deserialization: handle only this type's payload
      */
     @NotNull IStackKey<T> deserialize(RegistryFriendlyByteBuf buf);
 
     /**
-     * NBT序列化
+     * NBT serialization
      */
     @NotNull CompoundTag serializeNBT(HolderLookup.Provider levelRegistryAccess);
 
     /**
-     * NBT反序列化
+     * NBT deserialization
      */
     @NotNull IStackKey<T> deserializeNBT(CompoundTag nbt, HolderLookup.Provider levelRegistryAccess);
 
     /**
-     * 获取对应渲染器，仅在客户端调用
+     * Get the corresponding renderer; call only on the client
      */
     @NotNull IStackRender getRender();
 
     /**
-     * 获取仅用于渲染显示的堆叠，尽可能返回缓存以提高性能
+     * Get a stack for rendering only, returning a cached one where possible for performance
      * <p>
-     * 其行为与GetReadOnly可以相同，但是可以返回不同的缓存备份以区分用途
+     * May behave like GetReadOnly, but can return a separate cached copy to distinguish uses
      */
     @NotNull T getRenderStack();
 
     /**
-     * 强制要求重写哈希码
+     * Require a hash code override
      */
     int hashCode();
 
     /**
-     * 强制要求重写equals
+     * Require an equals override
      */
     boolean equals(Object other);
 

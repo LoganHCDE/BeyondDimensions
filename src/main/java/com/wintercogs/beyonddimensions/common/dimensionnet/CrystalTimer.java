@@ -10,7 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 网络生成破碎时空结晶的计时：主世界的游戏时间每到配置间隔的整数倍就生成一个，不需要记录任何数据
+ * Timer for network generation of Shattered Space-Time Crystals: generate one on each configured multiple of overworld game time, without storing data
  */
 public final class CrystalTimer
 {
@@ -19,13 +19,13 @@ public final class CrystalTimer
     }
 
     /**
-     * 按配置的间隔为网络生成破碎的时空结晶，间隔为 0 时不生成；由 {@link BDNetTasks} 注册为每刻任务
+     * Generate Shattered Space-Time Crystals for the network at the configured interval, or none if it is 0; registered as a per-tick task by {@link BDNetTasks}
      */
     public static void generateCrystal(DimensionsNet net)
     {
         int interval = ServerConfigRuntime.crystalGenerateTime;
         MinecraftServer server = Platform.getCurrentServer();
-        // 冻结（/tick freeze）时游戏时间停住，停在整数倍上会每刻都生成
+        // Game time stops when frozen (/tick freeze), so stopping at a multiple would generate one every tick.
         if (interval <= 0 || server == null || !server.tickRateManager().runsNormally())
             return;
         if (server.overworld().getGameTime() % (interval * 20L) != 0)

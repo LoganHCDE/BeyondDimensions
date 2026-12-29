@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 
 /**
- * 向持有者所在的网络中添加100个不重复的随机物品
+ * Add 100 distinct random items to the holder's network
  */
 public class TestItem_ItemGenerate extends Item
 {
@@ -38,24 +38,24 @@ public class TestItem_ItemGenerate extends Item
             if (net != null)
             {
                 UnifiedStorage storage = net.getUnifiedStorage();
-                // 从注册表获取所有非空气物品
+                // Get all non-air items from the registry.
                 List<Item> allItems = BuiltInRegistries.ITEM.stream()
                         .filter(item -> item != Items.AIR)
                         .collect(Collectors.toList());
 
-                // 创建随机数生成器
+                // Create a random number generator.
                 Random random = new Random();
 
-                // 打乱物品列表保证随机性
+                // Shuffle the item list for randomness.
                 Collections.shuffle(allItems, random);
 
-                // 生成100种随机物品
+                // Generate 100 random item types.
                 int count = Math.min(100, allItems.size());
 
                 for (int i = 0; i < count; i++)
                 {
                     Item item = allItems.get(i);
-                    int amount = 100 + random.nextInt(201); // 生成100-300之间的随机数量
+                    int amount = 100 + random.nextInt(201); // Generate a random amount between 100 and 300.
 
                     ItemStackKey stack = new ItemStackKey(new ItemStack(item, 1));
 

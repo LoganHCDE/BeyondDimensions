@@ -11,11 +11,11 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * {@link NetedItem} 及其子类与维度网络之间的绑定关系变更事件。
+ * Event for changes to the binding between a {@link NetedItem} or subclass and a dimensional network.
  * <p>
- * 调用者需要注意：物品没有可靠且统一的生命周期结束信号，本事件只覆盖通过
- * {@link NetedItem#setNet(ItemStack, net.minecraft.world.entity.player.Player)} 进行的主动绑定和主动解绑。
- * 物品被销毁、清除、合并或以其他方式消失时不会派发解绑事件。
+ * Items have no reliable, uniform end-of-life signal. This event covers only active binding and unbinding
+ * through {@link NetedItem#setNet(ItemStack, net.minecraft.world.entity.player.Player)}.
+ * No unbinding event is dispatched when an item is destroyed, cleared, merged or otherwise disappears.
  */
 public abstract class NetedItemEvent
 {
@@ -39,7 +39,7 @@ public abstract class NetedItemEvent
     }
 
     /**
-     * 获取发起此次主动绑定或解绑的服务端玩家。
+     * Get the server player who initiated this active binding or unbinding.
      */
     public @NotNull ServerPlayer getPlayer()
     {
@@ -47,9 +47,9 @@ public abstract class NetedItemEvent
     }
 
     /**
-     * 获取发生变更的实时物品堆实例。
+     * Get the live item stack instance that changed.
      * <p>
-     * 该堆叠已经处于事件所描述的绑定状态；监听器不应修改它。
+     * The stack is already in the binding state described by the event; listeners should not modify it.
      */
     public @NotNull ItemStack getStack()
     {
@@ -62,7 +62,7 @@ public abstract class NetedItemEvent
     }
 
     /**
-     * 物品完成主动绑定后派发。
+     * Dispatched after an item is actively bound.
      */
     public static final class Bound extends NetedItemEvent
     {
@@ -76,7 +76,7 @@ public abstract class NetedItemEvent
     }
 
     /**
-     * 物品完成主动解绑后派发。
+     * Dispatched after an item is actively unbound.
      */
     public static final class Unbound extends NetedItemEvent
     {

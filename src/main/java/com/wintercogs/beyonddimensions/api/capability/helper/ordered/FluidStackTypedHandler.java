@@ -6,7 +6,7 @@ import com.wintercogs.beyonddimensions.platform.FluidStack;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 
 /**
- * {@link StackHandler} 的流体视图，规则见 {@link ResourceStackTypedHandler}
+ * Fluid view of a {@link StackHandler}; see {@link ResourceStackTypedHandler} for the rules
  */
 public class FluidStackTypedHandler extends ResourceStackTypedHandler<FluidVariant>
 {

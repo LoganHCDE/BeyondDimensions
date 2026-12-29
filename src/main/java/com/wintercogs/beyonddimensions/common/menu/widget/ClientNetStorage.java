@@ -17,17 +17,17 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /**
- * 维度网络UI特化的IStackKey客户端存储。为其指定一个源存储、其负责从源存储处同步数据、应用搜索、排序功能
+ * IStackKey client storage for the dimensional network UI. It synchronizes from a specified source and applies search and sorting.
  * <p>
- * 其可以被理解为一个客户端专用的存储视图，其与真存储区分开的原因是需要在一定时间内提供给客户端一个稳定不变的视图
- * 避免因真存储在服务端与客户端之间的变动导致存储视图频繁闪烁
+ * This client-only storage view is separate from the real storage to provide a stable view for a time
+ * and avoid frequent flickering as real storage changes between the server and client.
  */
 public class ClientNetStorage extends AbstractUnorderedStackHandler implements AutoCloseable
 {
     private static final int CREATIVE_SORT_LAST = Integer.MAX_VALUE;
 
     /**
-     * 原有的，对客户端而言绝对真实的存储
+     * The original storage, which is authoritative for the client
      */
     private final AbstractUnorderedStackHandler sourceStorage;
 
@@ -45,17 +45,17 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
 
     private @Nullable List<Integer> cacheIndexes = null;
 
-    // 提示框缓存的世代与高级提示框开关，任一变化都会使名称、提示框等派生缓存失效
+    // Tooltip cache generation and advanced tooltips setting; a change to either invalidates derived caches such as names and tooltips
     private long cacheEpoch = -1;
     private boolean advancedTooltips;
 
-    // 当前打开的分类标签
+    // Currently open category tab
     private CategoryFilter category = CategoryFilter.ALL;
 
     /**
-     * 语言、资源包或高级提示框变化后，丢弃派生缓存并完整重建视图
+     * Discard derived caches and rebuild the view after a language, resource pack or advanced tooltips change
      *
-     * @return 缓存是否被重置
+     * @return whether the cache was reset
      */
     public boolean refreshContext()
     {
@@ -74,11 +74,11 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 源存储中的这些资源发生了变化
+     * These resources changed in the source storage
      */
     public void sourceChanged(List<IStackKey<?>> keys)
     {
-        // 按时间排序时，任何变化都可能改变顺序
+        // When sorting by time, any change can change the order
         if (isTimeSort(lastSortProperties.primarySortPolicy()) || isTimeSort(lastSortProperties.secondarySortPolicy()))
             cacheIndexes = null;
         for (IStackKey<?> key : keys)
@@ -96,7 +96,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 分类标签的过滤条件：符合搜索式或在特定补充里的资源。两者都没有的分类显示全部
+     * The filter of a category tab: resources that match the search rule or are among its extra resources. A category with neither shows everything
      */
     public record CategoryFilter(ClientNetStorageSearchHelper.Query query, Set<IStackKey<?>> keys)
     {
@@ -111,7 +111,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 切换分类标签；与当前分类相同时什么也不做
+     * Switch category tabs; do nothing if the category is unchanged
      */
     public void setCategory(CategoryFilter filter)
     {
@@ -123,7 +123,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 存储中符合分类的资源种数，不受搜索框影响
+     * Number of resource types in storage matching the category, regardless of the search box
      */
     public int count(CategoryFilter filter)
     {
@@ -137,12 +137,12 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         return count;
     }
 
-    // 第一次排序前的占位值
+    // Placeholder before the first sort
     private SortProperties lastSortProperties = new SortProperties(StorageSort.NAME, null, false);
 
     public ClientNetStorage(@NotNull AbstractUnorderedStackHandler sourceStorage)
     {
-        // 这里初始化为KEEP_ZERO，但是后续调用时，应当在必要时手动设置
+        // Initialize to KEEP_ZERO here, but set it manually when needed in later calls
         super(ZeroPolicy.KEEP_ZERO, UiTimestampPolicy.NONE);
 
         this.sourceStorage = sourceStorage;
@@ -203,13 +203,13 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
                 long oldAmount = this.getStackByKey(key).amount();
                 if (this.hasStack(key))
                 {
-                    // 视图内已经有这个键，则说明其符合过滤器，直接设置数量
+                    // A key already in the view matches the filter, so set its amount directly
                     amountsChanged |= oldAmount != newAmount;
                     this.setAmountByKey(key, newAmount);
                 }
                 else if (!onlyAmountUpdate && matchFilter(key))
                 {
-                    // 否则，我们要求符合过滤器，且不处于仅数量更新的情况下，才允许向视图内增加新键
+                    // Otherwise, add a new key only if it matches the filter and this is not an amount-only update
                     amountsChanged |= oldAmount != newAmount;
                     this.setAmountByKey(key, newAmount);
                 }
@@ -219,7 +219,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
             }
         }
 
-        // 仅数量变化时，只有按数量排序才需要重排
+        // If only amounts changed, sorting is needed only when sorting by quantity
         boolean quantitySort = lastSortProperties.primarySortPolicy() == StorageSort.QUANTITY
                 || lastSortProperties.secondarySortPolicy() == StorageSort.QUANTITY;
         if (membershipChanged || amountsChanged && quantitySort)
@@ -229,21 +229,21 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 从真实存储处更新视图状态
+     * Update the view state from the real storage
      */
     private void updateViewFromStorage(boolean onlyAmountUpdate)
     {
-        // 只更新视图内已有Key的数量，不同步新增key
+        // Update amounts for existing keys in the view only; do not synchronize new keys
         if (onlyAmountUpdate)
         {
             for (IStackKey<?> key : this.storage.keySet())
             {
-                // 如果存储没有对应key，内部返回0，这里符合我们的意图
+                // Storage returns 0 internally for a missing key, which is what we want
                 long amount = sourceStorage.getStackByKey(key).amount();
                 this.setAmountByKey(key, amount);
             }
         }
-        // 完全更新状态
+        // Update the entire state
         else
         {
             this.clearStorage();
@@ -257,7 +257,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 根据当前存储的状态，以及对应的排序策略，返回一个下标数组，其下标数组将能够对应到Storage
+     * Return an index array for Storage based on the current storage state and sorting policies
      */
     public List<Integer> buildSortedIndex(@NotNull StorageSort primarySortPolicy, @Nullable StorageSort secondarySortPolicy, boolean reverse)
     {
@@ -356,7 +356,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 分类过滤与搜索过滤
+     * Category and search filtering
      */
     private boolean matchFilter(IStackKey<?> key)
     {
@@ -364,7 +364,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 比较 Row 中已准备好的字段
+     * Compare the prepared fields in Row
      */
     private Comparator<Row> buildRowComparator(@NotNull StorageSort sort)
     {
@@ -383,15 +383,15 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * @param idx               指向视觉存储的下标
-     * @param name              显示名（仅在需要时非 null）
-     * @param modIdSort         模组ID（排序用原字符串；仅在需要时非 null）
-     * @param amount            数量（仅在需要时有意义）
-     * @param maxStack          最大堆叠数（仅在需要时有意义）
-     * @param ctime             插入时间（仅在需要时有意义）
-     * @param mtime             修改时间（仅在需要时有意义）
-     * @param creativeTabOrder  创造模式标签页顺序（仅在需要时有意义）
-     * @param creativeItemOrder 创造模式页内顺序（仅在需要时有意义）
+     * @param idx               index into the visual storage
+     * @param name              display name (non-null only when needed)
+     * @param modIdSort         mod ID (original string for sorting; non-null only when needed)
+     * @param amount            amount (meaningful only when needed)
+     * @param maxStack          maximum stack size (meaningful only when needed)
+     * @param ctime             insertion time (meaningful only when needed)
+     * @param mtime             modification time (meaningful only when needed)
+     * @param creativeTabOrder  creative mode tab order (meaningful only when needed)
+     * @param creativeItemOrder order within the creative mode tab (meaningful only when needed)
      */
     private record Row(int idx, @Nullable String name, @Nullable String modIdSort, long amount, long maxStack,
                        long ctime, long mtime, int creativeTabOrder, int creativeItemOrder)
@@ -463,7 +463,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     }
 
     /**
-     * 取消对源存储的订阅并清空视图
+     * Unsubscribe from the source storage and clear the view
      */
     @Override
     public void close()
@@ -485,7 +485,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
         }
         catch (Exception ignored)
         {
-            // 订阅只持有弱引用，关闭失败不影响视图本身
+            // The subscription holds only a weak reference, so failure to close does not affect the view
         }
     }
 }

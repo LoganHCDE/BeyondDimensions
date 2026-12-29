@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * 稍后注册的内容；注册之前取值会报错
+ * Content registered later; accessing it before registration throws an error.
  */
 public class DeferredHolder<R, T extends R> implements Supplier<T>
 {
@@ -35,7 +35,7 @@ public class DeferredHolder<R, T extends R> implements Supplier<T>
     }
 
     /**
-     * 注册表里的持有者
+     * Holder in the registry
      */
     public final Holder<R> holder()
     {

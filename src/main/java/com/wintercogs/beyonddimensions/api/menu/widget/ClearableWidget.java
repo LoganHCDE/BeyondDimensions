@@ -1,13 +1,13 @@
 package com.wintercogs.beyonddimensions.api.menu.widget;
 
 /**
- * 放着玩家物品的部件，例如合成格与工作台的输入槽，界面可以请服务器把里面的物品清回存储或背包。
- * 工作台的界面用 {@code StorageWorkbenchContext.clearItems} 发出请求
+ * A widget holding player items, such as a crafting grid or workstation input slots. The screen can ask the server to return them to storage or inventory.
+ * The workstation screen sends the request using {@code StorageWorkbenchContext.clearItems}.
  */
 public interface ClearableWidget
 {
     /**
-     * 在服务端把物品还给玩家：{@code toStorageFirst} 时先退回存储，否则先退回背包
+     * Return items to the player on the server: {@code toStorageFirst} returns to storage first, otherwise to inventory first
      */
     void clearItems(boolean toStorageFirst);
 }

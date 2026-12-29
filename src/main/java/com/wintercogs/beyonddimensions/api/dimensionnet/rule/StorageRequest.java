@@ -4,27 +4,27 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 
 /**
- * 交给规则的一步请求
+ * One step request passed to a rule
  */
 public interface StorageRequest
 {
     /**
-     * 这一步处理的资源
+     * Resource processed in this step
      */
     IStackKey<?> key();
 
     /**
-     * 这一步请求的数量
+     * Quantity requested in this step
      */
     long amount();
 
     /**
-     * 所在的维度网络
+     * Dimensional network
      */
     DimensionsNet net();
 
     /**
-     * 网络里现有的数量，包含本次操作中尚未提交的变化
+     * Current amount in the network, including uncommitted changes in this operation
      */
     long stored(IStackKey<?> key);
 }

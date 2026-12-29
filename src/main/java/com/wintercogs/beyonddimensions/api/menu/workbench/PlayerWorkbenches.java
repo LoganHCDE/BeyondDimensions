@@ -23,9 +23,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 玩家留在工作台里的物品与工作台的偏好：所有存储界面共用这一份，保存在服务器的玩家数据里，死亡后保留。
- * 物品只在这里，不在客户端，也不在方块或终端物品上。
- * 有槽位的工作台把要保留的物品放在 {@link #items} 里；关闭界面时 {@link #keep()} 为 false 就按 {@link #returnToStorage()} 退回
+ * Items left in workstations and workstation preferences, shared by all storage screens and saved in server player data across death.
+ * Items live here only, not on the client, block or terminal item.
+ * Workstations with slots keep items in {@link #items}; on closing, if {@link #keep()} is false, return them according to {@link #returnToStorage()}.
  */
 public final class PlayerWorkbenches
 {
@@ -33,7 +33,7 @@ public final class PlayerWorkbenches
     private static final String DATA_VERSION = "data_version";
 
     /**
-     * 随玩家数据保存，内容是 {@link #serialize} 写出的 NBT
+     * Saved with player data as the NBT written by {@link #serialize}
      */
     public static final Codec<PlayerWorkbenches> CODEC = CompoundTag.CODEC.xmap(PlayerWorkbenches::load, PlayerWorkbenches::save);
 
@@ -47,7 +47,7 @@ public final class PlayerWorkbenches
     }
 
     /**
-     * 工作台 {@code workbench} 保留的物品，共 {@code size} 格；菜单打开期间可以直接当作它的容器内容
+     * Items retained by workstation {@code workbench}, in {@code size} slots; usable directly as its container contents while the menu is open
      */
     public NonNullList<ItemStack> items(Identifier workbench, int size)
     {
@@ -60,14 +60,14 @@ public final class PlayerWorkbenches
             items.put(workbench, resized);
             return resized;
         }
-        // 工作台比存档里的小时只交出前面的格子，多出的物品仍留在存档里
+        // If the workstation is smaller than the save, expose only the first slots; extra items remain in the save
         return list.size() == size ? list : new NonNullList<>(list.subList(0, size), ItemStack.EMPTY)
         {
         };
     }
 
     /**
-     * 关闭界面时保留工作台里的物品
+     * Keep workstation items when the screen closes
      */
     public boolean keep()
     {
@@ -75,7 +75,7 @@ public final class PlayerWorkbenches
     }
 
     /**
-     * 工作台被清空时（关闭且不保留、换入配方）物品优先退回存储，否则优先退回背包
+     * When a workstation is cleared (closing without keeping items or filling a recipe), return items to storage first, otherwise inventory first
      */
     public boolean returnToStorage()
     {
@@ -114,7 +114,7 @@ public final class PlayerWorkbenches
             if (id != null)
                 items.put(id, load(workbenches, key, version));
         }
-        // 0.8.2 之前只有合成格，物品直接存在 items 里
+        // Before 0.8.2 there was only a crafting grid, with items stored directly in items
         if (!items.containsKey(StorageWorkbenchTypes.CRAFTING))
         {
             NonNullList<ItemStack> grid = load(input, "items", version);

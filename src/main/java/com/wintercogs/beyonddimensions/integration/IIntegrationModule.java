@@ -3,15 +3,15 @@ package com.wintercogs.beyonddimensions.integration;
 import net.minecraft.world.item.CreativeModeTab;
 
 /**
- * 一个可选联动，目标模组已安装且没有被启动配置关闭时才会加载。
- * 在 fabric.mod.json 的 custom 里登记，见 {@link ModuleRegistry}
+ * An optional integration, loaded only when the target mod is installed and not disabled by startup config.
+ * Register in custom in fabric.mod.json; see {@link ModuleRegistry}.
  */
 public interface IIntegrationModule
 {
     String modId();
 
     /**
-     * 本模组的内容注册完之后调用
+     * Called after this mod's content is registered.
      */
     void onInitialize();
 

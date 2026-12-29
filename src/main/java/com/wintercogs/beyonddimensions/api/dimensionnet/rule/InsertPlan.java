@@ -3,12 +3,12 @@ package com.wintercogs.beyonddimensions.api.dimensionnet.rule;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 
 /**
- * 插入规则的计划。请求的资源只由给出计划的这条规则决定；{@link #add}、{@link #take} 列出的资源会再经过规则，
- * 但同一条转换链上每条规则最多生效一次。
+ * Insertion rule plan. Only the rule providing the plan decides the requested resource; resources listed by {@link #add} and {@link #take} go through rules again,
+ * but each rule applies at most once in a conversion chain.
  * <pre>{@code
- * InsertPlan.convert(1).add(emptyBucket, 1).add(water, 1000) // 每个水桶拆成空桶和一桶水
- * InsertPlan.convert(10).add(gold, 64)                        // 每 10 个换 64 个，零头退回
- * InsertPlan.store().take(energy, 10)                         // 照常存入，每个扣 10 能量，不够就不收
+ * InsertPlan.convert(1).add(emptyBucket, 1).add(water, 1000) // Split each water bucket into an empty bucket and a bucket of water
+ * InsertPlan.convert(10).add(gold, 64)                        // Convert every 10 to 64; return the remainder
+ * InsertPlan.store().take(energy, 10)                         // Store normally, deducting 10 energy each; reject if insufficient
  * }</pre>
  */
 public final class InsertPlan extends StoragePlan
@@ -22,7 +22,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 不接收
+     * Reject
      */
     public static InsertPlan reject()
     {
@@ -30,7 +30,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 原样存入，不再经过后面的规则；可以再附加变化、限量或效果
+     * Store unchanged without applying later rules; additional changes, limits or effects may be added
      */
     public static InsertPlan store()
     {
@@ -38,7 +38,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 接收但不存入任何东西
+     * Accept but store nothing
      */
     public static InsertPlan discard()
     {
@@ -46,7 +46,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 每 unit 个请求的资源换成之后 {@link #add}、{@link #take} 列出的变化，自身不存入
+     * Convert every unit requested resources into changes listed by {@link #add} and {@link #take}; do not store the resource itself
      */
     public static InsertPlan convert(long unit)
     {
@@ -54,7 +54,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 每单位加入 amount 个 key
+     * Add amount of key per unit
      */
     public InsertPlan add(IStackKey<?> key, long amount)
     {
@@ -63,7 +63,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 每单位扣除 amount 个 key
+     * Deduct amount of key per unit
      */
     public InsertPlan take(IStackKey<?> key, long amount)
     {
@@ -72,7 +72,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 最多接收 max 个请求的资源，负数按 0 处理
+     * Accept at most max requested resources, treating negative values as 0
      */
     public InsertPlan limit(long max)
     {
@@ -81,7 +81,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 提交后执行，参数为实际接收的数量
+     * Run after commit with the actual amount accepted
      */
     public InsertPlan onCommit(StorageEffect effect)
     {
@@ -90,7 +90,7 @@ public final class InsertPlan extends StoragePlan
     }
 
     /**
-     * 请求的资源本身是否存入
+     * Whether the requested resource itself is stored
      */
     public boolean keepsInput()
     {

@@ -15,15 +15,15 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * 将 {@link UnifiedStorage} 中的一类资源暴露为 {@link Storage}，支持事务回滚。
- * 遍历经过开始时已有的各种资源，数量读取的是实时值；遍历中取空的资源读作空，新存入的资源留到下一次遍历
+ * Expose one resource type in {@link UnifiedStorage} as {@link Storage}, with transaction rollback.
+ * Iteration visits resource types present at the start and reads live amounts. Types emptied during iteration read as empty; new types wait until the next iteration.
  */
 public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>> implements Storage<V>
 {
     private final UnifiedStorage storage;
     private final Identifier typeId;
     private final V blank;
-    // 内部的一个单位合多少对外的单位：物品为 1，流体的 1 mB 合 81 droplet
+    // External units per internal unit: 1 for items, 81 droplets per 1 mB for fluids.
     private final long unit;
 
     protected ResourceUnifiedStorageHandler(UnifiedStorage storage, Identifier typeId, V blank, long unit)
@@ -37,7 +37,7 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
     protected abstract IStackKey<?> toKey(V variant);
 
     /**
-     * stack 对应的资源；不是这一类的堆叠时返回空资源
+     * Resource corresponding to stack; returns an empty resource for a stack of another type
      */
     protected abstract V toVariant(Object stack);
 
@@ -93,7 +93,7 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
         public V getResource()
         {
             if (isResourceBlank()) return blank;
-            // 优先使用缓存的堆叠，避免每次读取都复制
+            // Prefer the cached stack to avoid copying on every read
             Object cached = storage.getOutStackByKey(key);
             return toVariant(cached != null ? cached : key.copyStack());
         }
@@ -107,7 +107,7 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
         @Override
         public long getCapacity()
         {
-            // 网络里一种资源可以远超一组，不按物品的堆叠上限截断，否则管道会认为已经装满
+            // A resource in the network can exceed one stack; do not cap it at the item stack limit or pipes will think it is full
             return toExternal(storage.getSlotCapacity(0));
         }
 

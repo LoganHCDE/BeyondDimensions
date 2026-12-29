@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * BD 的机器类型；设置页按这里列出的顺序生成
+ * BD machine types; the settings page is generated in the order listed here
  */
 public final class BDMachineTypes
 {
@@ -112,7 +112,7 @@ public final class BDMachineTypes
                 .build();
     }
 
-    // 六个面的输入输出；各机器都最先声明它们，面配置排在设置页最上面
+    // Input and output for six sides. Each machine declares these first, placing side configuration at the top of the settings page.
     private static MachineType.Builder withFaces(MachineType.Builder builder, UnaryOperator<MachineType.EntryBuilder<SideMode>> face)
     {
         for (RelativeSide side : RelativeSide.values())
@@ -120,19 +120,19 @@ public final class BDMachineTypes
         return builder;
     }
 
-    // 六个面与主动弹出；popHint 说明这类机器弹出什么
+    // Six sides and active ejection; popHint explains what this machine type ejects.
     private static MachineType.Builder withSides(MachineType.Builder builder, String popHint)
     {
         return withFaces(builder, UnaryOperator.identity()).setting(BDMachineSettings.POP, entry -> entry.hint(popHint));
     }
 
-    // 网络泵只从输入的面抽取，每一面只能输入或禁用，默认六面都抽取
+    // The Network Pump extracts only from input sides. Each side can only be input or disabled; all six default to input.
     private static MachineType.EntryBuilder<SideMode> pumpFace(MachineType.EntryBuilder<SideMode> entry)
     {
         return entry.defaultValue(SideMode.INPUT).editor(base -> ((SettingEditor.Choice<SideMode>) base).withOptions(List.of(SideMode.INPUT, SideMode.NONE)));
     }
 
-    // 各机器的实际收集范围不同，选项说明按机器给出
+    // Actual collection ranges differ by machine; option descriptions are supplied per machine.
     private static UnaryOperator<SettingEditor<HopperRangeMode>> rangeHints(String machine)
     {
         return base -> ((SettingEditor.Choice<HopperRangeMode>) base)

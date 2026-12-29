@@ -67,7 +67,7 @@ import java.util.function.Predicate;
 public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe> extends BaseMachineBlockEntity implements MenuProvider
 {
     /**
-     * 同时处理的任务格数
+     * Number of task slots processed at once
      */
     private static final int capacity = 9;
 
@@ -77,7 +77,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 同时能用的标记格数
+     * Number of flag slots usable at once
      */
     private static final int filterCapacity = 8;
 
@@ -87,7 +87,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 燃料槽个数
+     * Number of fuel slots
      */
     private static final int fuelCapacity = 1;
 
@@ -100,7 +100,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     private static final String FUEL_FILTERS = "fuel_filters";
 
     /**
-     * 是否弹出输出物
+     * Whether to eject output
      */
     public PopMode popMode()
     {
@@ -108,7 +108,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 是否将输出物送回网络
+     * Whether to return output to the network
      */
     public ReceiveMode receiveMode()
     {
@@ -116,7 +116,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 自动整理内容物
+     * Automatically sort contents
      */
     public AutoSortMode sortMode()
     {
@@ -124,7 +124,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 配置卡连同原料与燃料的过滤槽一起复制
+     * The configuration card also copies the input and fuel filter slots
      */
     @Override
     public void exportConfig(CompoundTag config, HolderLookup.Provider registries)
@@ -150,7 +150,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     private final List<RecipeManager.CachedCheck<SingleRecipeInput, R>> quickChecks;
 
     /**
-     * 尚未收入网络或发放给玩家的熔炼经验
+     * Smelting experience not yet stored in the network or given to the player
      */
     private double storedExperience = 0.0D;
 
@@ -160,7 +160,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 槽位剩余燃烧 tick
+     * Remaining burn ticks for the slot
      */
     private List<Integer> litTime = new ArrayList<>(Collections.nCopies(capacity, 0));
 
@@ -170,7 +170,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 槽位燃料总 tick
+     * Total fuel ticks for the slot
      */
     private List<Integer> litDuration = new ArrayList<>(Collections.nCopies(capacity, 0));
 
@@ -180,11 +180,11 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 槽位为此次配方燃烧的 tick
+     * Ticks the slot has burned for this recipe
      */
     private List<Integer> cookTime = new ArrayList<>(Collections.nCopies(capacity, 0));
 
-    // 各槽位的进度属于哪种物品；不存盘，读档时取自输入槽
+    // The item associated with each slot's progress. Not saved; read from the input slot on load.
     private final List<IStackKey<?>> cookingItems = new ArrayList<>(Collections.nCopies(capacity, EmptyStackKey.INSTANCE));
 
     public List<Integer> getCookTime()
@@ -193,17 +193,17 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 槽位配方所需 tick
+     * Ticks required for the slot's recipe
      */
     private List<Integer> cookTimeTotal = new ArrayList<>(Collections.nCopies(capacity, 0));
 
     /**
-     * 每个槽位当前燃料的速度倍率，0表示未知，读取请用 {@link #fuelSpeed(int)}
+     * Speed multiplier of each slot's current fuel; 0 means unknown. Use {@link #fuelSpeed(int)} to read it.
      */
     private final List<Float> fuelSpeed = new ArrayList<>(Collections.nCopies(capacity, 0.0F));
 
     /**
-     * 与这台机器对应的原版方块，用来查询燃料的速度倍率
+     * Vanilla block corresponding to this machine, used to look up the fuel speed multiplier
      */
     protected abstract Block vanillaCounterpart();
 
@@ -213,7 +213,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 输入标记
+     * Input flags
      */
     private final StackHandler inputFilterSlots = new StackHandler(filterCapacity)
     {
@@ -227,7 +227,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         @Override
         public boolean isStackValid(int slot, IStackKey<?> key)
         {
-            // 仅接收可以熔炼的物品
+            // Only accept items that can be smelted.
             return key instanceof ItemStackKey itemKey && level instanceof ServerLevel serverLevel && quickChecks.get(slot).getRecipeFor(new SingleRecipeInput(itemKey.getReadOnlyStack()), serverLevel).isPresent();
         }
     };
@@ -238,7 +238,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 燃料标记
+     * Fuel flags
      */
     private final StackHandler fuelFilterSlots = new StackHandler(filterCapacity)
     {
@@ -252,7 +252,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         @Override
         public boolean isStackValid(int slot, IStackKey<?> key)
         {
-            // 能量或者可以燃烧的物品能作为燃料标记
+            // Energy or burnable items can be used as fuel flags.
             return (key instanceof EnergyStackKey)
                     || (key instanceof FluidStackKey fluidKey && fluidKey.getSource() == Fluids.LAVA)
                     || (key instanceof ItemStackKey itemKey && itemKey.getReadOnlyStack().has(DataComponents.COOKING_FUEL));
@@ -266,7 +266,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 输入存储
+     * Input storage
      */
     private final StackHandler inputStorageSlots = new StackHandler(capacity)
     {
@@ -278,11 +278,11 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 level.blockEntityChanged(worldPosition);
         }
 
-        // 熔炉的特性，只能输入物品
+        // The furnace only accepts items as input.
         @Override
         public boolean isStackValid(int slot, IStackKey<?> key)
         {
-            // 仅接收可以熔炼的物品
+            // Only accept items that can be smelted.
             return key instanceof ItemStackKey itemKey && level instanceof ServerLevel serverLevel && quickChecks.get(slot).getRecipeFor(new SingleRecipeInput(itemKey.getReadOnlyStack()), serverLevel).isPresent();
         }
     };
@@ -293,7 +293,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 输出存储
+     * Output storage
      */
     private final StackHandler outputStorageSlots = new StackHandler(capacity)
     {
@@ -312,7 +312,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 燃料存储
+     * Fuel storage
      */
     private final StackHandler fuelStorageSlots = new StackHandler(fuelCapacity)
     {
@@ -326,7 +326,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         @Override
         public boolean isStackValid(int slot, IStackKey<?> key)
         {
-            // 能量或者可以燃烧的物品能作为燃料标记
+            // Energy or burnable items can be used as fuel flags.
             return (key instanceof EnergyStackKey)
                     || (key instanceof FluidStackKey fluidKey && fluidKey.getSource() == Fluids.LAVA)
                     || (key instanceof ItemStackKey itemKey && itemKey.getReadOnlyStack().has(DataComponents.COOKING_FUEL));
@@ -339,7 +339,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 燃料返回物存储
+     * Fuel remainder storage
      */
     private final StackHandler fuelReturnSlots = new StackHandler(fuelCapacity)
     {
@@ -373,7 +373,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         ItemStorage.SIDED.registerForBlockEntity((be, side) -> be.itemStorageFor(side), type);
     }
 
-    // 按面限制：能放入的面露出原料与燃料，能取出的面露出产物与返还容器，禁用的面没有能力
+    // Restrict by side: input sides expose ingredients and fuel, output sides expose products and returned containers, and disabled sides have no capability.
     protected @Nullable Storage<ItemVariant> itemStorageFor(@Nullable Direction side)
     {
         SideMode mode = MachineSides.mode(this, side);
@@ -412,17 +412,17 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     {
         if (level == null) return false;
 
-        // 无论是否工作，总是先降低燃料持续时间。只有燃烧时计时才会变化，需要保存区块；槽位与设置的变化由它们自己标记
+        // Always decrement fuel duration first, whether working or not. Timers change only while burning, so save the chunk; slots and settings mark their own changes.
         if (litTime.stream().anyMatch(t -> t > 0))
         {
             litTime.replaceAll(i -> Math.max(0, i - 1));
             level.blockEntityChanged(worldPosition);
         }
-        // 更新方块状态
+        // Update the block state.
         setLit(!litTime.stream().allMatch(t -> t <= 0));
 
-        // 输入槽为空 并且 标记槽无物品，可以判为无工作意图
-        // 再加上output和fuelreturn，可以正确执行弹出和收纳设置
+        // If the input and flag slots are empty, there is no intent to work.
+        // Include output and fuelreturn so the eject and storage settings work correctly.
         return super.shouldWork() &&
                 (!inputStorageSlots.isEmpty() || !inputFilterSlots.isEmpty() || !outputStorageSlots.isEmpty() || !fuelReturnSlots.isEmpty() || !fuelStorageSlots.isEmpty() || !fuelFilterSlots.isEmpty());
     }
@@ -436,14 +436,14 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         UnifiedStorage storage = net == null ? null : net.getUnifiedStorage();
         if (storage != null)
         {
-            // 1.尝试按照标记槽位从网络抽取原料
+            // 1. Try to extract ingredients from the network according to the flag slots.
             for (int inputSlot = 0; inputSlot < capacity; inputSlot++)
             {
                 if (!inputStorageSlots.getStackBySlot(inputSlot).isEmpty()) continue;
 
                 for (KeyAmount filterStack : inputFilterSlots.getStorage())
                 {
-                    if (!inputStorageSlots.getStackBySlot(inputSlot).isEmpty()) break; // 如果已经插入过则直接跳过
+                    if (!inputStorageSlots.getStackBySlot(inputSlot).isEmpty()) break; // Skip if already inserted.
                     if (!(filterStack.key() instanceof ItemStackKey filterItem) || filterItem.isEmpty()) continue;
 
                     int slot = inputSlot;
@@ -452,13 +452,13 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                             taken -> inputStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
                 }
             }
-            // 2.如果开启了自动整理，则每tick进行一次快速整理
+            // 2. If automatic sorting is enabled, perform a quick sort every tick.
             if (sortMode() == AutoSortMode.OPEN)
             {
-                long[] amounts = new long[capacity]; //种类数量
-                Map<IStackKey<?>, List<Integer>> groupSlots = new HashMap<>(); // 所属槽位
-                Map<IStackKey<?>, Long> groupTotal = new HashMap<>(); // 种类总数
-                List<Integer> emptySlots = new ArrayList<>(); // 标记可用的空槽位
+                long[] amounts = new long[capacity]; // Amount by type
+                Map<IStackKey<?>, List<Integer>> groupSlots = new HashMap<>(); // Slots by type
+                Map<IStackKey<?>, Long> groupTotal = new HashMap<>(); // Total per type
+                List<Integer> emptySlots = new ArrayList<>(); // Available empty slots
 
                 for (int i = 0; i < capacity; i++)
                 {
@@ -476,11 +476,11 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                     groupTotal.put(key, groupTotal.getOrDefault(key, 0L) + amount);
                 }
 
-                // 将同类物品在现有槽与可用空槽间尽量均分：先扩展目标槽列表，再用双指针从盈余槽搬到欠额槽。
+                // Distribute each item type as evenly as possible among existing and available empty slots. Expand the target list, then move surplus with two pointers.
                 for (Map.Entry<IStackKey<?>, List<Integer>> entry : groupSlots.entrySet())
                 {
                     List<Integer> typedSlots = entry.getValue();
-                    // 配方被移除后，留在槽位里的物品不再允许放入，取出就放不回去了，不参与整理
+                    // After a recipe is removed, items left in slots cannot be reinserted after removal, so exclude them from sorting.
                     if (!inputStorageSlots.isStackValid(typedSlots.getFirst(), entry.getKey()))
                         continue;
                     long total = groupTotal.get(entry.getKey());
@@ -528,7 +528,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                         KeyAmount leftover = inputStorageSlots.insert(to, moved.key(), moved.amount(), false);
                         if (!leftover.isEmpty())
                         {
-                            // 插入失败时回滚本次移动，避免吞物品。
+                            // Roll back this move if insertion fails to avoid losing items.
                             inputStorageSlots.insert(from, leftover.key(), leftover.amount(), false);
                             break;
                         }
@@ -538,7 +538,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                     }
                 }
             }
-            // 3.尝试按燃料标记从网络抽取燃料 虽然当前燃料槽仅有一个，但是还是可以继续使用这个方法来方便后续修改
+            // 3. Extract fuel according to fuel flags. There is only one fuel slot now, but this method allows later changes.
             for (int fuelSlot = 0; fuelSlot < fuelCapacity; fuelSlot++)
             {
                 if (!fuelStorageSlots.getStackBySlot(fuelSlot).isEmpty()) continue;
@@ -546,7 +546,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 for (KeyAmount filterStack : fuelFilterSlots.getStorage())
                 {
                     if (filterStack.isEmpty()) continue;
-                    if (!fuelStorageSlots.getStackBySlot(fuelSlot).isEmpty()) break; // 如果已经插入过则直接跳过
+                    if (!fuelStorageSlots.getStackBySlot(fuelSlot).isEmpty()) break; // Skip if already inserted.
 
                     int slot = fuelSlot;
                     storage.extractInto(filterStack.key(), filterStack.key().getVanillaMaxStackSize(), false,
@@ -555,10 +555,10 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 }
             }
         }
-        // 4.尝试将燃料分配到燃烧时间
+        // 4. Try to allocate fuel to burn time.
         for (int litSlot = 0; litSlot < capacity; litSlot++)
         {
-            // 燃料已经烧完，并且对应槽位仍然有需要冶炼的物品；产物放不下时与原版一样不点燃，避免白烧燃料
+            // Fuel has run out and the slot still has items to smelt. As in vanilla, do not ignite if output cannot fit, to avoid wasting fuel.
             if (litTime.get(litSlot) > 0 || inputStorageSlots.getStackBySlot(litSlot).isEmpty()) continue;
             if (fuelStorageSlots.isEmpty() || !canSmelt(litSlot)) continue;
 
@@ -569,7 +569,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 IStackKey<?> fuelKey = fuelStack.key();
                 if (fuelKey instanceof EnergyStackKey)
                 {
-                    // 每个fe对应1tick燃烧时间
+                    // Each fe corresponds to 1 burn tick.
                     int burnTime = (int) Math.min(fuelStack.amount(), 20000);
                     if (burnTime <= 0) continue;
 
@@ -578,7 +578,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 }
                 else if (fuelKey instanceof FluidStackKey fuelFluid && fuelFluid.getSource() == Fluids.LAVA)
                 {
-                    // 每mb熔岩对应20tick燃烧时间
+                    // Each mb of lava corresponds to 20 burn ticks.
                     int burnNum = (int) Math.min(fuelStack.amount(), 1000);
                     int burnTime = burnNum * 20;
                     if (burnTime <= 0) continue;
@@ -605,13 +605,13 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                         continue;
                     }
 
-                    // 先尝试插入returnItem，如果能插入再消耗
+                    // Try inserting returnItem first, then consume fuel if it fits.
                     ItemStack returnItem = returnTemplate.create();
                     IStackKey<?> returnKey = new ItemStackKey(returnItem);
                     int returnCount = returnItem.getCount();
                     if (!fuelReturnSlots.insert(returnKey, returnCount, true).isEmpty())
                     {
-                        // 无法补充燃料，则将双时间设为0
+                        // If fuel cannot be replenished, set both times to 0.
                         litTime.set(litSlot, 0);
                         litDuration.set(litSlot, 0);
                         continue;
@@ -626,14 +626,14 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 槽位里的物品有配方，并且产物能完全放进输出槽
+     * The item in the slot has a recipe and its output fits completely in the output slot
      */
     private boolean canSmelt(int slot)
     {
         if (!(level instanceof ServerLevel serverLevel)
                 || !(inputStorageSlots.getStackBySlot(slot).key() instanceof ItemStackKey input))
             return false;
-        // 输出槽已满时不必每刻查找配方
+        // Do not look up recipes every tick when the output slot is full.
         KeyAmount output = outputStorageSlots.getStackBySlot(slot);
         if (!output.isEmpty() && output.amount() >= output.key().getVanillaMaxStackSize())
             return false;
@@ -647,7 +647,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     }
 
     /**
-     * 点燃一个槽位；新燃料的速度不同时，已有的进度按比例换算
+     * Ignite a slot; if the new fuel has a different speed, scale the existing progress accordingly
      */
     private void ignite(int slot, int burnTime, ItemStack fuel, SimpleContainer slots)
     {
@@ -660,7 +660,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         litDuration.set(slot, burnTime);
     }
 
-    // 换了物品就重新熔炼，与原版熔炉一致；熄火或停机时换的也算
+    // Restart smelting when the item changes, as in a vanilla furnace, including changes while unlit or stopped.
     private void restartChangedLanes()
     {
         for (int slot = 0; slot < capacity; slot++)
@@ -671,7 +671,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         }
     }
 
-    // 旧存档没有记录倍率，按默认燃料补上
+    // Old saves did not record the multiplier, so use the default fuel multiplier.
     private float fuelSpeed(int slot)
     {
         if (fuelSpeed.get(slot) <= 0.0F)
@@ -685,7 +685,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         super.workContent();
         if (!(level instanceof ServerLevel serverLevel)) return;
 
-        //开始熔炼
+        // Start smelting.
         for (int inputSlot = 0; inputSlot < capacity; inputSlot++)
         {
             if (litTime.get(inputSlot) <= 0) continue;
@@ -693,7 +693,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             KeyAmount inputStack = inputStorageSlots.getStackBySlot(inputSlot);
             if (!(inputStack.key() instanceof ItemStackKey inputItem) || inputItem.isEmpty())
             {
-                // 如果物品不合法，时间重设为0
+                // Reset the time to 0 if the item is invalid.
                 cookTime.set(inputSlot, 0);
                 cookTimeTotal.set(inputSlot, 0);
                 continue;
@@ -703,24 +703,24 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             RecipeHolder<R> recipeHolder = quickChecks.get(inputSlot).getRecipeFor(recipeInput, serverLevel).orElse(null);
             if (recipeHolder == null)
             {
-                // 如果不存在recipe，那么时间重设为0
+                // Reset the time to 0 if there is no recipe.
                 cookTime.set(inputSlot, 0);
                 cookTimeTotal.set(inputSlot, 0);
                 continue;
             }
 
             int totalCookTime = Math.max(1, (int) Math.ceil(recipeHolder.value().cookingTime() / fuelSpeed(inputSlot)));
-            cookTimeTotal.set(inputSlot, totalCookTime); // 一旦找到配方，始终重设总时间，以防错误越过
+            cookTimeTotal.set(inputSlot, totalCookTime); // Always reset the total time once a recipe is found to avoid passing it by mistake.
             if (cookTime.get(inputSlot) < totalCookTime)
                 cookTime.set(inputSlot, cookTime.get(inputSlot) + 1);
-            // 进度走满的那一刻就产出，与原版熔炉一致
+            // Produce output as soon as progress is complete, as in a vanilla furnace.
             if (cookTime.get(inputSlot) < totalCookTime) continue;
 
             ItemStack resultItem = recipeHolder.value().assemble(recipeInput);
             ItemStackKey resultKey = new ItemStackKey(resultItem);
             int resultCount = resultItem.getCount();
 
-            // 如果能完全输出，则输出，并重设熔炼时间
+            // If the entire output fits, output it and reset the smelting time.
             if (!outputStorageSlots.insert(inputSlot, resultKey, resultCount, true).isEmpty()) continue;
 
             outputStorageSlots.insert(inputSlot, resultKey, resultCount, false);
@@ -737,15 +737,15 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         super.workEnd();
         if (level == null || level.isClientSide()) return;
 
-        // 应用转移模式与弹出模式的设置
-        // 优先弹出，再转移
+        // Apply transfer and eject mode settings.
+        // Eject first, then transfer.
 
         List<Storage<ItemVariant>> neighbors = new ArrayList<>();
         if (popMode() == PopMode.OPEN)
         {
             for (Direction dir : Direction.values())
             {
-                // 只送往允许输出的面
+                // Send only to sides that allow output.
                 if (!MachineSides.mode(this, dir).allowsOutput()) continue;
                 BlockPos targetPos = this.getBlockPos().relative(dir);
                 BlockEntity neighbor = level.getBlockEntity(targetPos);
@@ -756,35 +756,35 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             }
         }
 
-        // 此处的net用于后续收入网络，如果接受模式未打开，此处net直接给null，后续跳过收入网络
+        // net is used to store items in the network below. If receive mode is off, set net to null and skip network storage.
         var net = receiveMode() == ReceiveMode.OPEN ? getNet() : null;
         UnifiedStorage storage = net == null ? null : net.getUnifiedStorage();
 
         for (StackHandler slots : List.of(outputStorageSlots, fuelReturnSlots))
         {
-            // 取出与放入在同一个事务里，放不下或对方出错时物品留在原处
+            // Extract and insert in the same transaction. Items stay in place if they do not fit or the recipient fails.
             for (Storage<ItemVariant> neighbor : neighbors)
                 StorageUtil.move(extractOnly(slots), neighbor, variant -> true, Long.MAX_VALUE, null);
             if (storage != null)
                 moveToNetwork(slots, storage, key -> true);
         }
 
-        // 自动收入开启时，将没有标记的能量或流体等不方便存取的燃料收回网络，防止能量堵塞在燃料口
+        // When automatic collection is on, return unflagged energy, fluids, and other hard-to-access fuel to the network to avoid blocking the fuel port.
         if (storage != null)
         {
             moveToNetwork(fuelStorageSlots, storage, key ->
                     (key instanceof EnergyStackKey || key instanceof FluidStackKey) && !fuelFilterSlots.hasStack(key));
         }
 
-        // 自动收入开启时，将配方经验按经验交换棒的规则转换成经验流体。
-        // 网络无法接纳的部分仍保存在方块实体中，等待下次收入阶段重试。
+        // When automatic collection is on, convert recipe experience to experience fluid using the XP rod rules.
+        // Experience the network cannot accept remains in the block entity until the next collection phase.
         if (storage != null)
         {
             transferStoredExperienceToNetwork(storage);
         }
     }
 
-    // 把符合条件的堆叠收进网络，网络放不下的部分留在原槽位
+    // Store matching stacks in the network, leaving any excess in its original slot.
     private static void moveToNetwork(StackHandler slots, UnifiedStorage storage, Predicate<IStackKey<?>> filter)
     {
         for (int slot = 0; slot < slots.getSlots(); slot++)
@@ -833,7 +833,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         }
     }
 
-    // 取出全部经验。与原版熔炉一致：总经验的小数部分按概率向上取整
+    // Take all experience. As in a vanilla furnace, round the fractional part of total experience up probabilistically.
     private int takeStoredExperience(Level level)
     {
         int experience = (int) Math.floor(storedExperience);
@@ -862,7 +862,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
                 if (stack.key() instanceof ItemStackKey itemKey && itemKey.getSource() instanceof MatterCompressionBall)
                 {
-                    // 如果内含物质球，直接弹出，防止NBT套娃
+                    // Eject any matter orb directly to avoid nested NBT.
                     Block.popResource(level, getBlockPos(), itemKey.copyStackWithCount(stack.amount()));
                     continue;
                 }
@@ -885,7 +885,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         if (level instanceof ServerLevel serverLevel)
         {
             dropContent();
-            // 与原版熔炉一致，还没有领取的经验随方块掉落
+            // As in a vanilla furnace, unclaimed experience drops with the block.
             ExperienceOrb.award(serverLevel, Vec3.atCenterOf(pos), takeStoredExperience(serverLevel));
         }
     }
@@ -936,7 +936,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         return values.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    // 每个任务格一项，存档里缺少的记为 0
+    // One entry per task slot; missing entries in the save default to 0.
     private static List<Integer> readTimes(ValueInput input, String key)
     {
         int[] source = input.getIntArray(key).orElseGet(() -> new int[0]);

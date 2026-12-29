@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络喂食器：可喂的食物与玩家背包；设置页是总开关与喂食方式 */
+/** Network feeder: eligible food and player inventory; the settings page has the master switch and feeding method. */
 class FeederScreen(menu: NetFeederMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetFeederMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_FEEDER_ITEM.get()))

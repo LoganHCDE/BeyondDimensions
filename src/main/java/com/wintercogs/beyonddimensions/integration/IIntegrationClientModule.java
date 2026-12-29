@@ -1,7 +1,7 @@
 package com.wintercogs.beyonddimensions.integration;
 
 /**
- * 可选联动只在客户端加载的部分，见 {@link IIntegrationModule}
+ * Client-only portion of an optional integration; see {@link IIntegrationModule}.
  */
 public interface IIntegrationClientModule
 {

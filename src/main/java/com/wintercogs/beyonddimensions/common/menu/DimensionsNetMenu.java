@@ -44,7 +44,7 @@ import java.util.*;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Dimensions_Net_Menu;
 
 /**
- * 打开维度网络时候所用到的Menu，处理了网络同步以及点击操作等问题
+ * Menu used to open a dimensional network, handling synchronization and clicks
  */
 public class DimensionsNetMenu extends BDBaseMenu
 {
@@ -69,18 +69,18 @@ public class DimensionsNetMenu extends BDBaseMenu
         return routes.build();
     }
 
-    /// 客户端数据
-    public int maxLines = 6; //默认大小
+    /// Client data
+    public int maxLines = 6; // Default size
     private int columns = 9;
-    public int lineData = 0;//从第几行开始渲染？
-    public int maxLineData = 0;// 用于记录可以渲染的最大行数，即翻页到底时 当前页面 的第一行位置
-    private String searchText = ""; // 客户端搜索框的输入，由GUI管理，需要确保传入时已经小写化
-    public AbstractUnorderedStackHandler storage; // 客户端与服务端都使用RemoveZero版本作为实际存储
+    public int lineData = 0;// First row to render
+    public int maxLineData = 0;// Maximum renderable row offset, the first row of the current page when scrolled to the end
+    private String searchText = ""; // Client search input managed by the GUI; it must already be lowercase when passed in.
+    public AbstractUnorderedStackHandler storage; // Both client and server use the RemoveZero version as actual storage.
     public @Nullable ClientNetStorage clientNetStorage;
 
     public boolean hasShiftDown = false;
 
-    // 客户端镜像：所属网络，由同步 schema 写入
+    // Client mirror: owning network, written by the sync schema.
     private int clientNetworkId = DimensionsNet.NO_PRIMARY_NET_ID;
     private String clientNetworkName = "";
 
@@ -98,30 +98,30 @@ public class DimensionsNetMenu extends BDBaseMenu
 
     private static final StreamCodec<ByteBuf, List<Identifier>> WORKBENCH_IDS = Identifier.STREAM_CODEC.apply(ByteBufCodecs.list());
 
-    // open 正在服务端构造菜单，构造出的菜单按玩家判断可用的工作台
+    // open constructs the menu on the server, where available workstations are determined for the player.
     private static final ThreadLocal<Boolean> OPENING = ThreadLocal.withInitial(() -> false);
 
-    // 这次打开时可用的工作台，以及有槽位的工作台在菜单里的部件
+    // Available workstations for this opening and their menu widgets for workstations with slots.
     private final List<Identifier> workbenches;
     private final Map<Identifier, MenuWidget> workbenchWidgets = new LinkedHashMap<>();
 
     /**
-     * 客户端构造函数
+     * Client constructor
      *
-     * @param playerInventory 玩家背包
-     * @param data            打开数据：服务端判断出的可用工作台，见 {@link #open}
+     * @param playerInventory player inventory
+     * @param data            opening data: available workstations determined by the server, see {@link #open}
      */
     public DimensionsNetMenu(int id, Inventory playerInventory, @Nullable FriendlyByteBuf data)
     {
-        // 客户端函数，故将Net设为临时Net
+        // Client function, so use a temporary Net.
         this(Dimensions_Net_Menu.get(), id, playerInventory, new UnorderedStackHandlerRemoveZero(AbstractUnorderedStackHandler.UiTimestampPolicy.NONE), readWorkbenches(data));
     }
 
     /**
-     * 服务端构造函数
+     * Server constructor
      *
-     * @param playerInventory 玩家背包
-     * @param data            存储信息
+     * @param playerInventory player inventory
+     * @param data            storage information
      */
     public DimensionsNetMenu(MenuType<?> menuType, int id, Inventory playerInventory, AbstractUnorderedStackHandler data)
     {
@@ -129,21 +129,21 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * @param workbenches 客户端从打开数据读出的可用工作台；服务端为 null，按玩家判断
+     * @param workbenches available workstations read by the client from opening data; null on the server, where they are determined for the player
      */
     protected DimensionsNetMenu(MenuType<?> menuType, int id, Inventory playerInventory, AbstractUnorderedStackHandler data,
                                 @Nullable List<Identifier> workbenches)
     {
         super(menuType, id, playerInventory);
 
-        // 初始化搜索方案
+        // Initialize the search scheme.
         if (player.level().isClientSide())
         {
             this.maxLines = ClientConfigRuntime.storageRows;
             this.searchText = ClientConfigRuntime.storageSearch;
         }
 
-        // 初始化维度网络容器
+        // Initialize the dimensional network container.
         storage = data;
         if (player.level().isClientSide())
         {
@@ -151,7 +151,7 @@ public class DimensionsNetMenu extends BDBaseMenu
         }
         else
         {
-            // 服务端传入空挂
+            // The server passes null here
             clientNetStorage = null;
         }
 
@@ -169,14 +169,14 @@ public class DimensionsNetMenu extends BDBaseMenu
             }
         });
 
-        // 添加玩家背包和快捷栏
+        // Add the player inventory and hotbar.
         addPlayerInv(playerInventory);
 
-        // 添加存储槽
+        // Add storage slots.
         addStorageSlots();
         synchronization = BdMenuActions.attach(this, commands().inventory(BDMenuResources.bind(this, VIEW_SCHEMA)));
-        // 工作区的工作台：服务端打开时判断一次哪些可用，客户端照打开数据构造同样的部件，两边的槽位才一一对应。
-        // 不经 open 打开时客户端收不到判断结果，两边都挂上全部工作台
+        // Determine available workstations once on server open; the client builds the same widgets from opening data so slots correspond.
+        // When opened without open, the client receives no result, so both sides attach all workstations.
         this.workbenches = workbenches != null ? workbenches
                 : player instanceof ServerPlayer serverPlayer && OPENING.get() ? StorageWorkbenchTypes.availableFor(serverPlayer)
                 : StorageWorkbenchTypes.ids();
@@ -194,8 +194,8 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 打开存储菜单：服务端构造菜单时判断哪些工作台可用，随打开数据发给客户端，两边按它构造同样的部件。
-     * 存储菜单都要经过这里打开；以其他方式打开的存储菜单不判断，挂上全部工作台
+     * Open the storage menu: the server determines available workstations and sends them in opening data so both sides build the same widgets.
+     * All storage menus must open here; menus opened another way skip this check and attach all workstations.
      */
     public static void open(Player player, MenuProvider provider)
     {
@@ -229,7 +229,7 @@ public class DimensionsNetMenu extends BDBaseMenu
         }, (menu, buf) -> WORKBENCH_IDS.encode(buf, menu instanceof DimensionsNetMenu storage ? storage.workbenches : List.of()));
     }
 
-    // 打开数据里的可用工作台；没有经过 open 打开时数据为空，按全部已注册的工作台
+    // Available workstations in opening data; if not opened through open, data is empty and all registered workstations are used.
     protected static List<Identifier> readWorkbenches(@Nullable FriendlyByteBuf data)
     {
         if (data == null || !data.isReadable())
@@ -238,7 +238,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 这次打开时玩家能用的工作台，按下拉框的顺序
+     * Workstations available to the player for this opening, in dropdown order
      */
     public List<Identifier> workbenches()
     {
@@ -246,7 +246,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 工作台 {@code workbench} 在菜单里的部件；它不可用或没有槽位时为 null
+     * Menu widget for {@code workbench}, or null if unavailable or without slots
      */
     public @Nullable MenuWidget workbenchWidget(Identifier workbench)
     {
@@ -254,17 +254,17 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 合成台：存储菜单始终带着它，工作区收起时它仍在菜单里
+     * Crafting table: always included in the storage menu, even when the work area is collapsed
      */
     public CraftingWidget crafting()
     {
         return Objects.requireNonNull(widget(CraftingWidget.class), "The storage menu has no crafting widget");
     }
 
-    // 添加存储槽位
+    // Add storage slots.
     protected void addStorageSlots()
     {
-        // 默认添加99行，但将99之外的行全部设置为不激活状态，以实现动态增加和减少行数
+        // Add 99 rows by default and deactivate the rows that are not shown, so the number of rows can grow and shrink
         storageStartIndex = slots.size();
         vanillaQuickMoveStartIndex = storageStartIndex;
         if (player.level().isClientSide())
@@ -298,7 +298,7 @@ public class DimensionsNetMenu extends BDBaseMenu
 
     }
 
-    // 添加玩家背包
+    // Add the player inventory.
     protected void addPlayerInv(Inventory playerInventory)
     {
         inventoryStartIndex = slots.size();
@@ -316,7 +316,7 @@ public class DimensionsNetMenu extends BDBaseMenu
         inventoryEndIndex = slots.size();
     }
 
-    // 放大和缩小UI所使用的函数，用于重新确定槽位的激活状态；槽位的位置由界面布局决定
+    // Function for scaling the UI, used to recalculate active slots; the screen layout determines slot positions.
     public void rebuildSlots()
     {
         int sSlotNum = 0;
@@ -324,15 +324,15 @@ public class DimensionsNetMenu extends BDBaseMenu
         {
             if (slot instanceof AbstractStackTypedSlot sSlot)
             {
-                // 仅激活当前应当显示的槽位
+                // Activate only slots that should currently be displayed.
                 sSlot.setActive(sSlotNum < columns * getLines());
-                sSlotNum++; // 先处理再加数，可以防止最后一个槽位出现问题
+                sSlotNum++; // Process before incrementing to avoid a problem with the last slot.
             }
         }
     }
 
-    // 指示可渲染的最大行数
-    // 便于子类重写
+    // Indicate the maximum renderable rows.
+    // Allows subclasses to override.
     public int getLines()
     {
         return maxLines;
@@ -343,16 +343,16 @@ public class DimensionsNetMenu extends BDBaseMenu
         this.maxLines = Math.max(1, Math.min(lines, 891 / columns));
     }
 
-    // 服务端：存储所属的维度网络；临时或无网络的存储返回 null
+    // Server: dimensional network owning the storage; returns null for temporary or networkless storage.
     private @Nullable DimensionsNet serverNet()
     {
         return storage instanceof UnifiedStorage unified ? unified.getNet() : null;
     }
 
-    // 客户端读取接口
+    // Client read interface
 
     /**
-     * 存储槽位在菜单中的起始编号（共 891 个）
+     * Starting index of storage slots in the menu (891 total)
      */
     public int getStorageStartIndex()
     {
@@ -365,7 +365,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 所属网络的编号，未知时为 {@link DimensionsNet#NO_PRIMARY_NET_ID}
+     * Owning network ID, or {@link DimensionsNet#NO_PRIMARY_NET_ID} if unknown
      */
     public int networkId()
     {
@@ -373,7 +373,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 所属网络的显示名称（自定义名称或默认名称）
+     * Display name of the owning network (custom or default name)
      */
     public Component networkName()
     {
@@ -381,7 +381,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 已同步的原始自定义名，不含默认标题或网络编号。
+     * Synchronized raw custom name without the default title or network ID.
      */
     public String networkCustomName()
     {
@@ -394,7 +394,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 客户端视口：只改变显示的列数与行数，协议中的 891 个资源槽位与编号保持不变
+     * Client viewport: changes only displayed columns and rows; the 891 resource slots and their protocol indices remain unchanged
      */
     public void setViewport(int columns, int rows)
     {
@@ -411,9 +411,9 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 客户端专用函数，服务端请勿调用<br>
-     * 使用当前客户端的真存储来更新视觉存储，然后重构索引以刷新显示
-     * 比起buildIndexList开销较大，仅确定真存储有变化时才调用
+     * Client-only function, do not call on the server<br>
+     * Update visual storage from the current client storage, then rebuild indices to refresh the display.
+     * More expensive than buildIndexList; call only when actual storage is known to have changed.
      */
     public void updateViewerStorage(boolean onlyAmountUpdate)
     {
@@ -424,7 +424,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 当确定真存储不会变化，但是排序可能发生变化时，调用这个
+     * Call when actual storage cannot change but sorting may have changed
      */
     public void buildIndexList()
     {
@@ -432,38 +432,38 @@ public class DimensionsNetMenu extends BDBaseMenu
         {
             return;
         }
-        // 1 构建正确的索引数据
+        // 1. Build correct index data.
         List<Integer> indexes = clientNetStorage.buildSortedIndex(
                 ClientConfigRuntime.storageSort,
                 ClientConfigRuntime.storageUseSecondarySort ? ClientConfigRuntime.storageSecondarySort : null,
                 ClientConfigRuntime.storageReverse);
 
-        // 2 构建linedata
+        // 2. Build linedata.
         updateScrollLineData(indexes.size());
-        // 3 填入索引表：槽位按行轮换，翻动一行时只有移出与移入的那一行槽位换内容
+        // 3. Fill the index table: slots rotate by row, so scrolling one row changes only the outgoing and incoming rows.
         int lines = getLines();
         ArrayList<Integer> indexList = new ArrayList<>();
         for (int i = 0; i < lines * columns; i++)
         {
             int position = (lineData + displayRow(i / columns, lineData, lines)) * columns + i % columns;
-            //传入不存在的索引，可以使对应槽位成为空
+            // Passing a nonexistent index makes the corresponding slot empty.
             indexList.add(position < indexes.size() ? indexes.get(position) : -1);
         }
-        // 加载索引表
+        // Load the index table.
         loadIndexList(indexList);
     }
 
     /**
-     * 首行为 lineData 时，第 slotRow 行存储槽位显示在网格的第几行。
-     * 可见的第 lineData + k 行资源放在第 (lineData + k) % lines 行槽位里
+     * With lineData as the first row, the grid row where storage slot row slotRow appears.
+     * The visible resource row lineData + k occupies slot row (lineData + k) % lines.
      */
     public static int displayRow(int slotRow, int lineData, int lines)
     {
         return Math.floorMod(slotRow - lineData, lines);
     }
 
-    // 双端函数，根据传入列表构建索引
-    // 此函数实际并不安全，其生效的重要条件是 存储槽位必须首先完全添加
+    // Function on both sides, builds indices from the supplied list.
+    // This function is not actually safe: all storage slots must have been added first.
     public void loadIndexList(ArrayList<Integer> list)
     {
         int listIndex = 0;
@@ -475,9 +475,9 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 设置当前菜单searchText，过程中会将其按照英文本地化惯例进行小写化处理
+     * Set this menu's searchText, converting it to lowercase using English locale conventions
      *
-     * @param text 传入的文本
+     * @param text input text
      */
     public void loadSearchText(String text)
     {
@@ -495,7 +495,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 切换分类标签（仅客户端）
+     * Switch category tabs (client only)
      */
     public void setCategory(ClientNetStorage.CategoryFilter filter)
     {
@@ -508,7 +508,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     public void updateScrollLineData(int dataSize)
     {
         maxLineData = dataSize / columns;
-        if (dataSize % columns != 0) //如果余数不为0，说明还有一行，加1
+        if (dataSize % columns != 0) // A nonzero remainder means another row is needed; add 1.
         {
             maxLineData++;
         }
@@ -519,7 +519,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 服务端：存储所属的网络还在，没有被删除或合并掉
+     * Server: the storage's network still exists and has not been deleted or merged away
      */
     protected boolean networkExists()
     {
@@ -528,7 +528,7 @@ public class DimensionsNetMenu extends BDBaseMenu
     }
 
     /**
-     * 快捷键打开的页面只给网络成员用：网络被删除、或玩家已不是成员时失效，页面随即关闭
+     * A page opened by shortcut is for network members only; deletion or loss of membership invalidates and closes it
      */
     @Override
     public boolean stillValid(@NotNull Player player)

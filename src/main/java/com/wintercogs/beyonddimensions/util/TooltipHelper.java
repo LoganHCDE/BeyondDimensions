@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 搜索用的资源提示框缓存（仅客户端）。切换世界、玩家、语言或重载资源后，整个缓存进入新的世代
+ * Resource tooltip cache for search (client only). The entire cache enters a new generation when the world, player or language changes or resources reload.
  */
 public final class TooltipHelper
 {
@@ -62,7 +62,7 @@ public final class TooltipHelper
     }
 
     /**
-     * 当前缓存世代；世代变化说明之前得到的提示框文本已经失效
+     * Current cache generation; a change means previously obtained tooltip text is invalid
      */
     public static long epoch()
     {
@@ -70,7 +70,7 @@ public final class TooltipHelper
         return observedEpoch;
     }
 
-    // 每刻结束时预热
+    // Warm up at the end of each tick.
     public static void onClientTick()
     {
         ensureContext();
@@ -115,7 +115,7 @@ public final class TooltipHelper
     }
 
     /**
-     * 预取这些资源的提示框。搜索按单个数量匹配；队列已满时丢弃最早的请求
+     * Prefetch tooltips for these resources. Search matches a single amount; discard the oldest request when the queue is full.
      */
     public static void readAsCache(List<KeyAmount> stacks, @Nullable Player currentPlayer, TooltipFlag flag)
     {
@@ -153,7 +153,7 @@ public final class TooltipHelper
     }
 
     /**
-     * 重载资源后清空缓存
+     * Clear the cache after resource reload.
      */
     public static void registerReloadListener()
     {

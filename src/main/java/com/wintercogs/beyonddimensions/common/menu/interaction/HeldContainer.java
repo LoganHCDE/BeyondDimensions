@@ -17,8 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Function;
 
 /**
- * 单独放着的一个容器物品（桶、储罐、电池等）。装入与倒出都可能把它换成另一种物品，如空桶变成水桶，
- * 所以把它放在一格临时容器里操作，结束后从 {@link #stack} 取回
+ * A single container item (bucket, tank, battery, etc.). Filling or draining can replace it with another item, such as an empty bucket becoming a water bucket,
+ * so operate on it in a temporary single-slot container and retrieve it from {@link #stack} afterward.
  */
 final class HeldContainer
 {
@@ -26,7 +26,7 @@ final class HeldContainer
     private final ContainerItemContext access = ContainerItemContext.ofSingleSlot(ContainerStorage.of(slot, null).getSlot(0));
 
     /**
-     * 只取其中一个，传入的堆叠不会被修改
+     * Take only one; the supplied stack is not modified
      */
     HeldContainer(ItemStack stack)
     {
@@ -34,7 +34,7 @@ final class HeldContainer
     }
 
     /**
-     * 操作之后的容器
+     * Container after the operation
      */
     ItemStack stack()
     {
@@ -42,7 +42,7 @@ final class HeldContainer
     }
 
     /**
-     * 容器存放这种资源的能力；没有时为 null
+     * Capability for the container to store this resource, or null if absent
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Nullable IStackHandlerWrapper<Object> wrapper(Identifier typeId)

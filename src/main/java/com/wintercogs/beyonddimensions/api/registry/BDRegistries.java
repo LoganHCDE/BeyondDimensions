@@ -10,12 +10,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * BD 提供给附属的注册表
+ * Registries BD provides for addons
  */
 public final class BDRegistries
 {
     /**
-     * 挂接在维度网络上的数据类型，见 {@link NetDataType}
+     * Data types attached to a dimensional network, see {@link NetDataType}
      */
     public static final ResourceKey<Registry<NetDataType<?>>> NET_DATA_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "net_data_type"));
@@ -23,7 +23,7 @@ public final class BDRegistries
     public static final Registry<NetDataType<?>> NET_DATA_TYPES = FabricRegistryBuilder.create(NET_DATA_TYPE_KEY).buildAndRegister();
 
     /**
-     * 机器的设置，见 {@link MachineSetting}
+     * Machine settings, see {@link MachineSetting}
      */
     public static final ResourceKey<Registry<MachineSetting<?>>> MACHINE_SETTING_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_setting"));
@@ -31,7 +31,7 @@ public final class BDRegistries
     public static final Registry<MachineSetting<?>> MACHINE_SETTINGS = FabricRegistryBuilder.create(MACHINE_SETTING_KEY).buildAndRegister();
 
     /**
-     * 机器类型，见 {@link MachineType}
+     * Machine types, see {@link MachineType}
      */
     public static final ResourceKey<Registry<MachineType>> MACHINE_TYPE_KEY =
             ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(BDConstants.MODID, "machine_type"));
@@ -43,7 +43,7 @@ public final class BDRegistries
     }
 
     /**
-     * 由 BD 在注册内容之前调用，让上面的注册表先建立
+     * Called by BD before content registration to create the registries above.
      */
     public static void init()
     {

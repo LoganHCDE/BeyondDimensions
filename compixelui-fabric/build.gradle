@@ -1,4 +1,4 @@
-// CompixelUI 0.3.4 的非官方 Fabric 26.4 移植。与加载器无关的类取自官方的 NeoForge 26.4 发布包，这里只编译 dev.compixel.forge
+// Unofficial Fabric 26.4 port of CompixelUI 0.3.4. Loader-independent classes come from the official NeoForge 26.4 release; only dev.compixel.forge is compiled here.
 plugins {
     id 'java-library'
     id 'org.jetbrains.kotlin.jvm' version '2.4.10'
@@ -25,7 +25,7 @@ configurations {
     runtimeLibrary { transitive = false }
     api.extendsFrom runtimeLibrary
 }
-// 去掉官方包里 NeoForge 专用的部分，剩下的与加载器无关
+// Remove NeoForge-specific parts from the official package; the rest is loader-independent.
 def sharedJar = tasks.register('sharedJar', Jar) {
     archiveBaseName = 'compixel-shared'; destinationDirectory = layout.buildDirectory.dir('shared')
     from({ zipTree(configurations.official.singleFile) }) {
@@ -40,7 +40,7 @@ dependencies {
     implementation 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
     compileOnly 'com.terraformersmc:modmenu:22.0.0-rc.3'
     official "dev.compixel:compixel-neoforge-26.4:$version"
-    // 运行库里内嵌的库，Fabric 不读取 NeoForge 的内嵌清单，所以逐个列出。jspecify 由 Minecraft 提供
+    // Libraries embedded in the runtime. Fabric does not read the NeoForge embedded manifest, so list each one. Minecraft provides jspecify.
     [
             'dev.compixel:compixel-runtime:1.4.0',
             'androidx.annotation:annotation-jvm:1.9.1',

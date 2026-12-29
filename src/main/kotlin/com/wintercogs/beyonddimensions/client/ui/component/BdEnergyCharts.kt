@@ -18,12 +18,12 @@ import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** 每格宽度：2px 柱子 + 1px 空隙 */
+/** Width per cell: 2px bar + 1px gap */
 const val ENERGY_BAR_PITCH = 3
 
 /**
- * 存量趋势像素面积折线图：最新采样在右并带实时亮点，越旧越淡；
- * [framed] 为 true 时自带无边框凹槽 [OreSurfaceStyle.Recessed]，嵌入统一仪表盘时可传 false。
+ * Pixel area line chart of stored amount: newest sample on the right with a live highlight, older samples fading.
+ * When [framed] is true, includes a borderless [OreSurfaceStyle.Recessed] recess. Pass false inside a unified dashboard.
  */
 @Composable
 fun BdEnergyTrendChart(
@@ -143,8 +143,8 @@ fun BdEnergyTrendChart(
 }
 
 /**
- * 能量收支柱状图：中线以上为流入（success），以下为流出（danger），带半峰值点线；
- * [framed] 为 true 时自带无边框凹槽 [OreSurfaceStyle.Recessed]，嵌入统一仪表盘时可传 false。
+ * Energy flow bar chart: inflow above the center line (success), outflow below (danger), with a dotted half-peak line.
+ * When [framed] is true, includes a borderless [OreSurfaceStyle.Recessed] recess. Pass false inside a unified dashboard.
  */
 @Composable
 fun BdEnergyFlowChart(

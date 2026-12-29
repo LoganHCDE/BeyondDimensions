@@ -4,12 +4,12 @@ import net.minecraft.world.entity.player.Player;
 
 public class XpUtil
 {
-    // 保守限制玩家等级，避免绕过 totalExperience 的等级修改使经验公式越界。
+    // Conservatively limit player level to prevent changes bypassing totalExperience from pushing XP formulas out of bounds.
     public static final int MAX_SAFE_EXPERIENCE_LEVEL = 21863;
 
     /**
-     * 在扣流体前限制本次发放量，保护原版的 totalExperience 加法及等级计算。
-     * 原版使用 float 更新等级进度，接近目标时可能需要下一次操作补足舍入误差。
+     * Limit the XP granted before deducting fluid to protect vanilla totalExperience addition and level calculation.
+     * Vanilla updates level progress using float, so a later operation may need to make up rounding error near the target.
      */
     public static int clampXpToGive(Player player, long requestedXp)
     {
@@ -26,7 +26,7 @@ public class XpUtil
     }
 
     /**
-     * 获取手动增加指定等级时可安全发放的 XP；先检查玩家状态，再计算等级差。
+     * Get XP that can safely be granted when manually adding a specified number of levels; check player state first, then calculate the level difference.
      */
     public static int xpToGiveForLevels(Player player, int levels)
     {
@@ -40,7 +40,7 @@ public class XpUtil
     }
 
     /**
-     * 读取玩家的“等级 + 进度”，转换为一个 double（例如 35.4）。
+     * Read the player's level and progress as a double (such as 35.4).
      */
     public static double levelAsDouble(Player player)
     {
@@ -52,9 +52,9 @@ public class XpUtil
     }
 
     /**
-     * 计算两个“带小数的等级”之间的经验差（toLevel - fromLevel），返回 long。
-     * <p>如果任一输入为负，则返回 0。</p>
-     * <p>四舍五入到最近的整数经验。</p>
+     * Calculate the XP difference between two fractional levels (toLevel - fromLevel), returning a long.
+     * <p>Return 0 if either input is negative.</p>
+     * <p>Round to the nearest integer XP.</p>
      */
     public static long xpBetweenLevels(double fromLevel, double toLevel)
     {
@@ -67,10 +67,10 @@ public class XpUtil
         return Math.round(diff);
     }
 
-    // ====== 内部辅助方法 ======
+    // ---- Internal helpers ----
 
     /**
-     * 指定整数等级 L（到达该等级为止），从 0 级累计所需总经验。L >= 0
+     * Total XP needed from level 0 to reach integer level L. L >= 0
      */
     private static long totalXpAtIntegerLevel(int L)
     {
@@ -83,7 +83,7 @@ public class XpUtil
         }
         else if (L <= 31)
         {
-            // T(L) = (5L^2 - 81L + 720) / 2  —— 用整数算式避免浮点误差
+            // T(L) = (5L^2 - 81L + 720) / 2; use integer arithmetic to avoid floating-point error
             long num = 5L * L * L - 81L * L + 720L;
             return num / 2L;
         }
@@ -96,29 +96,29 @@ public class XpUtil
     }
 
     /**
-     * 从 fromLevel 补到“至少 targetLevel（整数级，进度>=0）”需要的 XP（向上取整）。
+     * XP needed to go from fromLevel to at least targetLevel (integer level, progress >= 0), rounded up.
      */
     public static long xpToReachAtLeast(double fromLevel, int targetLevel)
     {
         if (fromLevel < 0 || targetLevel < 0) return 0L;
         double diff = totalXpAtIntegerLevel(targetLevel) - totalXpAtFractionalLevel(fromLevel);
         if (diff <= 0) return 0L;
-        return (long) Math.ceil(diff - 1e-9); // 减去一个极小量，防止 0.999999 被误判
+        return (long) Math.ceil(diff - 1e-9); // Subtract a tiny amount to avoid misclassifying 0.999999
     }
 
     /**
-     * 当前相比于“targetLevel 的 0 进度”多出来的 XP（向下取整），用于抽走。
+     * XP above targetLevel at zero progress, rounded down, for extraction.
      */
     public static long xpExcessAbove(double fromLevel, int targetLevel)
     {
         if (fromLevel < 0 || targetLevel < 0) return 0L;
         double diff = totalXpAtFractionalLevel(fromLevel) - totalXpAtIntegerLevel(targetLevel);
         if (diff <= 0) return 0L;
-        return (long) Math.floor(diff + 1e-9); // 加上一个极小量，抵消浮点误差
+        return (long) Math.floor(diff + 1e-9); // Add a tiny amount to offset floating-point error
     }
 
     /**
-     * 从等级 L 升到 L+1 需要的经验（L 为整数等级）。
+     * XP needed to go from level L to L+1 (L is an integer level).
      */
     private static int xpCostToNextLevel(int L)
     {
@@ -137,16 +137,16 @@ public class XpUtil
     }
 
     /**
-     * 带小数等级 x（x>=0）到达为止的累计总经验（double）。
+     * Total XP accumulated to reach fractional level x (x>=0), as a double.
      */
     private static double totalXpAtFractionalLevel(double x)
     {
-        // 拆成整数部分 + 小数部分
+        // Split into integer and fractional parts
         int base = (int) Math.floor(x);
         double frac = x - base; // [0,1)
         long baseTotal = totalXpAtIntegerLevel(base);
         int cost = xpCostToNextLevel(base);
-        // 小数部分按当前等级到下一等级的线性比例折算
+        // Convert the fractional part linearly using the XP from the current level to the next
         return baseTotal + frac * cost;
     }
 }

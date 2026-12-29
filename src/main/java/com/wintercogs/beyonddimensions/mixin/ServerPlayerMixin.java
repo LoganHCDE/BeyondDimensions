@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 世界以前在 NeoForge 或 Forge 上打开过时，工作台里的物品在它们自己的键下，读一次
+ * If the world was previously opened on NeoForge or Forge, read workstation items once from their respective keys.
  */
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerMixin

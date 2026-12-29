@@ -25,13 +25,13 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 
-/** 一个分类标签在界面上的样子：名称与图标 */
+/** Appearance of a category tab in the UI: name and icon */
 data class CategoryTab(val name: String, val icon: ItemIcon?)
 
-/** 分类编辑区里的一个特定补充 */
+/** One of the extra resources in the category editor */
 data class CategoryKey(val icon: ItemIcon, val name: String)
 
-/** 分类编辑区：正在编辑第 [index] 个分类。[inspected] 是选中的特定补充，[chips] 是它能加入搜索式的写法 */
+/** The category editor, editing category [index]. [inspected] is the selected extra resource, and [chips] are the search terms that match it */
 data class CategoryEditor(
     val index: Int,
     val name: String,
@@ -44,15 +44,15 @@ data class CategoryEditor(
 )
 
 /**
- * 存储格子的右键菜单。[serial] 每次打开都不同；[takeable] 是最多能取出的数量，不是物品时为 0
+ * Storage slot context menu. [serial] differs each time it opens; [takeable] is the maximum amount that can be taken, or 0 for non-items.
  */
 data class SlotMenu(val serial: Int, val takeable: Int, val categories: List<String>)
 
-/** 分类停止改动多久后写进文件 */
+/** How long to wait after category edits stop before writing the file */
 private const val SAVE_DELAY_MILLIS = 1000L
 
 /**
- * 存储界面的控制器，运行在游戏线程。
+ * Storage screen controller, running on the game thread.
  */
 class StorageController(
     private val menu: DimensionsNetMenu,
@@ -70,10 +70,10 @@ class StorageController(
     private var editing = -1
     private var inspected = -1
 
-    // 格子的行列按工作区展开与否定下；配方查看器在别处展开工作区时据此重新排
+    // Slot rows and columns depend on whether the work area is open; rearrange when a recipe viewer opens it elsewhere.
     private var fittedShown = false
 
-    // 同一条搜索式始终用同一个查询对象，分类的匹配结果才能缓存
+    // Always use the same query object for the same search expression so category matches can be cached.
     private val queries = HashMap<String, ClientNetStorageSearchHelper.Query>()
     private val icons = HashMap<IStackKey<*>, ItemIcon>()
     private var matches = 0
@@ -82,25 +82,25 @@ class StorageController(
     private var countedStored = -1
     private var countedAt = 0L
 
-    // 分类每改动一次加一，编辑区里符合的种数随之重算
+    // Increment on each category change to recalculate the number of matching types in the editor.
     private var version = 0
     private var menuTarget: MenuTarget? = null
     private var menuSerial = 0
 
-    // 分类列表不变时沿用上次生成的标签列表，避免每刻重建
+    // Reuse the last tab list while categories remain unchanged to avoid rebuilding it every tick.
     private var tabsVersion = -1
     private var cachedTabs: List<CategoryTab> = emptyList()
 
-    // 最后一次改动分类而还没写进文件的时间，0 表示都已写入
+    // Time of the last category change not yet written to the file; 0 means all changes are saved.
     private var unsavedSince = 0L
 
-    /** 右键菜单针对的资源 */
+    /** Resource targeted by the context menu */
     private class MenuTarget(val slot: Int, val key: IStackKey<*>, val amount: Long)
 
     init {
         menu.loadSearchText(lastSearch)
         menu.setCategory(filterOf(categories.getOrNull(selected)))
-        // 记下的滚动行号按实际列数计算，先定好列数再恢复
+        // The saved scroll row depends on the actual column count, so set the columns before restoring it.
         fitViewport()
         restoreTransferContext()
         sendWorkbenchPreference(menu)
@@ -130,7 +130,7 @@ class StorageController(
     val searchText: String
         get() = lastSearch
 
-    /** 打开的分类标签，没有时为 -1 */
+    /** Open category tab, or -1 if none */
     val selectedCategory: Int
         get() = selected
 
@@ -173,7 +173,7 @@ class StorageController(
             return maxOf(window.guiScale.toInt().coerceAtLeast(1), maxWindowScale(window.width, window.height))
         }
 
-    /** 空手右键资源时打开菜单，否则取出一半 */
+    /** Open a menu when right-clicking a resource with an empty hand; otherwise take half. */
     val rightClickMenu: Boolean
         get() = ClientConfigRuntime.storageRightClickMenu
 
@@ -186,19 +186,19 @@ class StorageController(
     val syncSearch: Boolean
         get() = ClientConfigRuntime.recipeViewerSyncSearch
 
-    /** 关闭界面后保留工作台里的物品 */
+    /** Keep items in the workstation after closing the screen. */
     val keepCrafting: Boolean
         get() = ClientConfigRuntime.craftingKeepGrid
 
-    /** 工作台被清空时物品优先退回存储，否则优先退回背包 */
+    /** When clearing a workstation, prefer returning items to storage, or to the inventory otherwise. */
     val returnToStorage: Boolean
         get() = ClientConfigRuntime.craftingReturnToStorage
 
-    /** 工作区显示的工作台 */
+    /** Workstation displayed in the work area */
     val workbench: String
         get() = workbenches.resolve(ClientConfigRuntime.storageWorkbench)
 
-    /** 工作区展开着 */
+    /** Whether the work area is open */
     val workbenchShown: Boolean
         get() = fittedShown
 
@@ -216,7 +216,7 @@ class StorageController(
         menu.buildIndexList()
     }
 
-    /** 玩家设定的首选行列，会写入配置 */
+    /** Player-selected preferred rows and columns, written to config */
     fun setPreferredSize(columns: Int, rows: Int) {
         ClientConfigRuntime.storageColumns = columns
         ClientConfigRuntime.storageRows = rows
@@ -226,7 +226,7 @@ class StorageController(
         fitViewport()
     }
 
-    /** 玩家设定的存储界面缩放（0 自动，-1 跟随游戏，正整数为固定倍率），会写入配置 */
+    /** Player-selected storage screen scale (0 automatic, -1 follow game, positive integer fixed scale), written to config */
     fun setUiScale(scale: Int) {
         val clamped = scale.coerceIn(StorageUiScale.FOLLOW_GAME, 16)
         ClientConfigRuntime.storageUiScale = clamped
@@ -241,7 +241,7 @@ class StorageController(
         Config.INSTANCE.clientConfig.SCREEN_TRANSITIONS.save()
     }
 
-    /** 自动缩放模式下最差情况尽量保证显示的最少行数（最低 2），会写入配置 */
+    /** Minimum rows to try to display in the worst case under automatic scaling (at least 2), written to config */
     fun setAutoMinRows(rows: Int) {
         val clamped = rows.coerceIn(2, 99)
         ClientConfigRuntime.storageAutoMinRows = clamped
@@ -252,7 +252,7 @@ class StorageController(
 
     fun selectCategory(index: Int) = select(index)
 
-    /** 新建分类并打开编辑区 */
+    /** Create a category and open the editor. */
     fun addCategory() {
         categories = categories + StorageCategory(I18n.get("ui.beyonddimensions.storage.category.new"))
         save()
@@ -273,7 +273,7 @@ class StorageController(
         fitViewport()
     }
 
-    /** 侧边面板被收起或切到其他面板时同步清除正在编辑的分类标记 */
+    /** Clear the category being edited when the side panel closes or switches to another panel. */
     internal fun clearEditorSelection() {
         editing = -1
         inspected = -1
@@ -292,17 +292,17 @@ class StorageController(
 
     fun setCategorySearch(text: String) = edit { it.copy(search = text) }
 
-    /** 左键把手上的物品设为图标，右键清除 */
+    /** Left-click to set the carried item as the icon; right-click to clear it. */
     fun clickCategoryIcon(right: Boolean) {
         val carried = menu.carried
         if (right) edit { it.copy(icon = null) }
         else if (!carried.isEmpty) edit { it.copy(icon = ItemStackKey(carried)) }
     }
 
-    /** 点击第 [index] 个特定补充：左键列出它的写法，右键移除；点末尾的空格是加入手上的物品或容器的内容物 */
+    /** Click extra resource [index]: left-click lists its search terms, right-click removes it. Clicking the empty slot at the end adds the carried item or what the carried container holds */
     fun clickCategoryKey(index: Int, right: Boolean) = clickKey(index, right)
 
-    /** 把一个写法加入搜索式：按住 Shift 时与已有条件同时符合，否则符合其一即可 */
+    /** Add a form to the search expression: holding Shift requires it and existing conditions to match; otherwise either can match. */
     fun appendToSearch(text: String) = edit { category ->
         val search = category.search.trimEnd()
         category.copy(
@@ -339,7 +339,7 @@ class StorageController(
     }
 
     fun setSecondarySort(policy: StorageSort?) {
-        // 选"无"时只关掉开关，原来选的次排序留在配置里
+        // Selecting "none" only turns off the switch; the previous secondary sort remains in config.
         ClientConfigRuntime.storageUseSecondarySort = policy != null
         Config.INSTANCE.clientConfig.STORAGE_USE_SECONDARY_SORT.set(policy != null)
         if (policy != null) {
@@ -394,7 +394,7 @@ class StorageController(
         sendWorkbenchPreference(menu)
     }
 
-    /** 设定工作台被清空时物品的退回方向，所有工作台共用，会写入配置 */
+    /** Set where items return when a workstation is cleared. Shared by all workstations and written to config. */
     fun setReturnToStorage(enabled: Boolean) {
         ClientConfigRuntime.craftingReturnToStorage = enabled
         Config.INSTANCE.clientConfig.CRAFTING_RETURN_TO_STORAGE.set(enabled)
@@ -402,19 +402,19 @@ class StorageController(
         sendWorkbenchPreference(menu)
     }
 
-    /** 展开或收起工作区，会写入配置 */
+    /** Open or close the work area and write the setting to config. */
     fun setShowWorkbench(shown: Boolean) {
         StorageWorkbenchChoice.show(shown)
         fitViewport()
     }
 
-    /** 选择工作区显示的工作台，会写入配置 */
+    /** Select the workstation displayed in the work area and write the setting to config. */
     fun selectWorkbench(id: String) {
         StorageWorkbenchChoice.select(id)
         fitViewport()
     }
 
-    /** 计算存储界面在当前帧缓冲与原版 [guiScale] 下使用的整数缩放倍率 */
+    /** Calculate the integer scale for the storage screen with the current framebuffer and vanilla [guiScale]. */
     fun effectiveScale(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Int =
         storageUiScale(
             framebufferWidth = framebufferWidth,
@@ -428,7 +428,7 @@ class StorageController(
             bottomHeight = { width -> bottomHeight(width, workbenches, shown = !workbenches.isEmpty) },
         )
 
-    /** 按屏幕尺寸与工作区定下格子的实际行列，设到菜单上 */
+    /** Set the actual slot rows and columns on the menu according to screen size and the work area. */
     fun fitViewport() {
         val window = Minecraft.getInstance().window
         val scale = effectiveScale(window.width, window.height, window.guiScale.toInt()).toFloat()
@@ -445,7 +445,7 @@ class StorageController(
         menu.setViewport(columns, rows)
     }
 
-    // 没有能用的工作台时工作区无从展开
+    // The work area cannot open when no workstation is available.
     private fun workbenchShown() = ClientConfigRuntime.storageWorkbenchShown && !workbenches.isEmpty
 
     private fun applySearch(text: String) {
@@ -458,13 +458,13 @@ class StorageController(
         menu.updateViewerStorage(false)
     }
 
-    /** 配方查看器的搜索框被修改时，同步到本界面 */
+    /** Sync changes to the recipe viewer search box to this screen. */
     private fun followViewerSearch() {
         val viewer = RecipeViewerSearch.get() ?: return
         if (viewer != lastSearch) applySearch(viewer)
     }
 
-    /** 存储格子的右键菜单：配置开启时，空手右键有资源的格子会打开它；返回是否打开了 */
+    /** Storage slot context menu: when enabled in config, right-clicking a nonempty slot with an empty hand opens it. Returns whether it opened. */
     fun openSlotMenu(slotId: Int): Boolean {
         if (!ClientConfigRuntime.storageRightClickMenu) return false
         val resource = (menu.slots.getOrNull(slotId) as? DisorderedStackTypedSlot)?.stack ?: return false
@@ -478,7 +478,7 @@ class StorageController(
     fun slotMenuState(): SlotMenu? {
         val target = menuTarget ?: return null
         val key = target.key
-        // 数量以打开菜单时为准，服务器按实际库存取出
+        // The amount is as of menu opening; the server takes items according to actual stock.
         val takeable =
             if (key is ItemStackKey) minOf(
                 target.amount,
@@ -489,7 +489,7 @@ class StorageController(
         return SlotMenu(menuSerial, takeable, categories.map { it.name })
     }
 
-    /** 编辑区：编辑的分类与当前打开的分类无关。符合的种数在分类或存储种数变化时重算，否则每秒最多一次 */
+    /** Editor: the category being edited is independent of the open category. Recount matching types on category or storage type count changes, otherwise at most once per second. */
     fun editorState(): CategoryEditor? {
         val category = categories.getOrNull(editing) ?: return null
         val stored = menu.storage.storage.size
@@ -515,12 +515,12 @@ class StorageController(
         )
     }
 
-    /** 一种资源能写进搜索式的条件：模组、资源类型、ID、各个标签，以及耐久度和额外组件 */
+    /** Search expression conditions for a resource: mod, resource type, ID, tags, durability, and extra components */
     private fun chipsOf(key: IStackKey<*>): List<String> {
         val chips = ArrayList<String>()
         chips += "@" + key.modId.lowercase()
         chips += "~" + key.typeId.path.substringAfterLast('/')
-        // 能量这类资源的 ID 就是类型 ID，不再重复列出
+        // Resource IDs such as energy are the same as their type IDs, so do not list them twice.
         if (key.sourceId != key.typeId) chips += "*" + key.sourceId.path
         key.tags.map { "#" + it.location() }.sorted().forEach { chips += it }
         val stack = (key as? ItemStackKey)?.readOnlyStack
@@ -535,7 +535,7 @@ class StorageController(
         return chips
     }
 
-    // 物品的显示名带方括号，界面上用不带括号的名称
+    // Item display names have square brackets; use the name without brackets in the UI.
     private fun nameOf(key: IStackKey<*>): String =
         if (key is ItemStackKey) key.readOnlyStack.hoverName.string else key.render.getDisplayName(key).string
 
@@ -549,7 +549,7 @@ class StorageController(
 
     private fun select(index: Int) {
         val target = if (index in categories.indices) index else -1
-        // 选中已打开的分类时不重新应用，滚动位置保持不变
+        // Do not reapply an already open category when selected, preserving the scroll position.
         if (target == selected) return
         selected = target
         if (target >= 0) StorageCategories.selected[player] = target else StorageCategories.selected.remove(player)
@@ -563,14 +563,14 @@ class StorageController(
         menu.updateViewerStorage(false)
     }
 
-    /** 在编辑区打开第 [index] 个分类，不切换当前打开的分类 */
+    /** Open category [index] in the editor without switching the currently open category. */
     private fun openEditor(index: Int) {
         if (index !in categories.indices) return
         if (index != editing) inspected = -1
         editing = index
     }
 
-    /** 修改编辑区里的分类 */
+    /** Modify the category in the editor. */
     private fun edit(change: (StorageCategory) -> StorageCategory) {
         if (editing in categories.indices) update(editing, change)
     }
@@ -641,14 +641,14 @@ class StorageController(
         if (selected >= 0) StorageCategories.selected[player] = selected
     }
 
-    /** 每刻同步配方查看器搜索与外部展开的工作区；分类停止改动一会儿后再写文件，不必每个字都写一次 */
+    /** Sync recipe viewer search and externally opened work area every tick. Write categories after edits stop for a while, not on every character. */
     fun tick() {
         if (ClientConfigRuntime.recipeViewerSyncSearch) followViewerSearch()
         if (workbenchShown() != fittedShown) fitViewport()
         if (unsavedSince != 0L && Util.getMillis() - unsavedSince >= SAVE_DELAY_MILLIS) saveNow()
     }
 
-    /** 把还没写进文件的分类立刻写入；菜单关闭时调用 */
+    /** Immediately write unsaved categories to the file; called when the menu closes. */
     fun saveNow() {
         if (unsavedSince == 0L) return
         unsavedSince = 0L
@@ -659,12 +659,12 @@ class StorageController(
         version++
         StorageCategories.update(player, categories)
         unsavedSince = Util.getMillis()
-        // 编辑搜索式时每次输入都会解析一条，只留下仍在使用的
+        // Every keystroke while editing a search parses a query; retain only those still in use.
         val searches = categories.mapTo(HashSet()) { it.search }
         queries.keys.retainAll(searches)
     }
 
-    // 服务器直接换菜单（见 SwitchMenuProvider），指针留在原处，只需记下滚动位置
+    // The server switches menus directly (see SwitchMenuProvider). The cursor stays in place, so only save the scroll position.
     private fun saveTransferContext() {
         UIDataHelper.currentPage = menu.lineData
         UIDataHelper.isTransfer = true
@@ -676,7 +676,7 @@ class StorageController(
         menu.lineData = UIDataHelper.currentPage
     }
 
-    /** 菜单关闭时按偏好保留或清空搜索文字 */
+    /** Keep or clear search text on menu close according to preference. */
     fun saveSearch() {
         val keep = ClientConfigRuntime.storageKeepSearch && lastSearch.isNotEmpty()
         val saved = if (keep) lastSearch else ""

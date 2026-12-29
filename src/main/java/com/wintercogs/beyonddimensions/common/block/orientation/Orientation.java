@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 
 /**
- * 方块的朝向：正面与顶面各朝哪个方向，两者互相垂直
+ * Block orientation: front and top directions, which are perpendicular
  */
 public record Orientation(Direction front, Direction top)
 {
@@ -20,17 +20,17 @@ public record Orientation(Direction front, Direction top)
     }
 
     /**
-     * 站在正面前、头朝顶面时左手的方向
+     * Direction to the left when facing the front with your head toward the top
      */
     public Direction left()
     {
         Vec3i left = front.getUnitVec3i().cross(top.getUnitVec3i());
-        // 两条互相垂直的单位向量叉乘仍是单位向量，一定对应一个方向
+        // The cross product of two perpendicular unit vectors is a unit vector and therefore corresponds to a direction.
         return Objects.requireNonNull(Direction.getNearest(left, null));
     }
 
     /**
-     * 从正面看绕正面顺时针转 90° 后的朝向：顶面转到原来右手的方向
+     * Orientation after a clockwise 90 degree turn around the front as viewed from the front: the top turns to the former right direction
      */
     public Orientation turned()
     {

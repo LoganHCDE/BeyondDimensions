@@ -1,6 +1,6 @@
 # Commands and configuration
 
-[简体中文](../zh-CN/commands.md) · [All guides](../../README.md#guides)
+[All guides](../../README.md#guides)
 
 ## Commands
 

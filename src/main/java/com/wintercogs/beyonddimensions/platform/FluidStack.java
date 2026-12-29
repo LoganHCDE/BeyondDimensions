@@ -9,12 +9,12 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * 一份流体，数量以 mB 计。对外交换时才换算成 Fabric 的 droplet，存档因此与其他加载器相同
+ * A fluid amount in mB. Convert to Fabric droplets only for external exchange, so saves match other loaders.
  */
 public final class FluidStack
 {
     /**
-     * 每 mB 的 droplet 数
+     * Droplets per mB
      */
     public static final long DROPLETS = 81L;
     public static final int BUCKET_VOLUME = 1000;

@@ -23,7 +23,7 @@ import net.minecraft.nbt.Tag;
 import java.util.function.Predicate;
 
 /**
- * 网络接口：方块，以及 Create 动态结构里的接口
+ * Network Interface: the block and interfaces in Create moving structures
  */
 public interface NetInterfaceAccess extends Machine
 {
@@ -70,7 +70,7 @@ public interface NetInterfaceAccess extends Machine
     }
 
     /**
-     * 能否修改面配置与主动弹出；动态结构里的接口没有固定的相邻方块，不能修改
+     * Whether side configuration and active ejection can be changed; interfaces in moving structures have no fixed neighbors and cannot be changed
      */
     default boolean canConfigureSides()
     {
@@ -106,7 +106,7 @@ public interface NetInterfaceAccess extends Machine
     static boolean transferToNet(DimensionsNet net, StackHandler stackHandler, StackHandler fakeStackHandler, int slotCount)
     {
         if (net == null) return false;
-        // 配置禁止的资源大类按最终进入网络的资源判断，规则转换出的资源同样受限
+        // Apply configured resource type restrictions to the resource that finally enters the network, including resources produced by conversion rules.
         Predicate<IStackKey<?>> admits = ServerConfigRuntime.hasInterfaceInputTypeRestrictions()
                 ? key -> !ServerConfigRuntime.isInterfaceInputTypeBlocked(key.getTypeId())
                 : null;
@@ -149,7 +149,7 @@ public interface NetInterfaceAccess extends Machine
             long missing = flag.key().getVanillaMaxStackSize() - currentAmount;
             if (missing <= 0) continue;
             int slot = i;
-            // 格子里已有资源时只补同一种，空格子才按模糊匹配挑变体
+            // A populated slot only receives the same resource; choose variants by fuzzy matching only for an empty slot.
             KeyAmount moved = net.getUnifiedStorage().extractInto(flag.key(), missing, current.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
                     offer -> offer.amount() - stackHandler.insert(slot, offer.key(), offer.amount(), true).amount(),
                     taken -> stackHandler.insert(slot, taken.key(), taken.amount(), false).amount());

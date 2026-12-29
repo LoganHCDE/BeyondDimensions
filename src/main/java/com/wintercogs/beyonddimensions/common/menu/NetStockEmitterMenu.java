@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import static com.wintercogs.beyonddimensions.common.init.BDMenus.Net_Stock_Emitter_Menu;
 
 /**
- * 存量发信器：一个标记槽与玩家背包，同步设定值、网络里的数量与是否在发信
+ * Stock Emitter: one flag slot and player inventory; synchronizes threshold, network amount, and signal state
  */
 public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
 {
@@ -32,7 +32,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
 
     public final NetStockEmitterBlockEntity be;
 
-    // 客户端收到的值；服务端直接读方块实体
+    // Values received by the client; the server reads the block entity directly.
     private long threshold;
     private long amount;
     private boolean emitting;
@@ -101,7 +101,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：按控件给出的值修改设置，见 {@link MachineSettingsSync#valueAt}
+     * Client: change a setting using the value supplied by the control, see {@link MachineSettingsSync#valueAt}
      */
     public boolean requestSetting(Identifier setting, long pick)
     {
@@ -109,7 +109,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 客户端：修改设定值
+     * Client: change the threshold
      */
     public boolean requestThreshold(long value)
     {
@@ -122,7 +122,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
     }
 
     /**
-     * 标记的资源在网络里的数量
+     * Amount of the flagged resource in the network
      */
     public long amount()
     {
@@ -136,7 +136,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
 
     private void addPlayerInv(Inventory playerInventory)
     {
-        // 添加背包以及快捷栏
+        // Add inventory and hotbar.
         inventoryStartIndex = slots.size();
         for (int row = 0; row < 3; ++row)
         {

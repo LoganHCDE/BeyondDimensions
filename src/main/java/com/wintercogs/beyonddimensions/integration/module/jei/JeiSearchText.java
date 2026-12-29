@@ -3,7 +3,7 @@ package com.wintercogs.beyonddimensions.integration.module.jei;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JEI 搜索框文字；仅在 JEI 已加载时调用
+ * JEI search box text; call only when JEI is loaded
  */
 public final class JeiSearchText
 {

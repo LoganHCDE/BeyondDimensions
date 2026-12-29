@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络补货器：补货模板与玩家背包；设置页是总开关、模糊匹配与回收多余物品 */
+/** Network restocker: restocking template and player inventory; settings cover the master switch, fuzzy matching, and reclaiming excess items. */
 class RestockerScreen(menu: NetRestockerMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetRestockerMenu>(menu, title) {
     override val minFitHeightDp: Int = 260

@@ -35,8 +35,8 @@ public class BDShortKeys
     public static final KeyMapping.Category BDShortCutKeyCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BDConstants.MODID, "short_keys"));
 
     public static final KeyMapping OPEN_GUI_KEY = new KeyMapping(
-            "key.beyonddimensions.open_gui", // 键位描述
-            InputConstants.KEY_Y,                 // 默认按键 "Y"
+            "key.beyonddimensions.open_gui", // Key binding description
+            InputConstants.KEY_Y,                 // Default key "Y"
             BDShortCutKeyCategory
     );
 
@@ -55,7 +55,7 @@ public class BDShortKeys
 
     public static final KeyMapping TOGGLE_MAGNET_KEY = new KeyMapping(
             "key.beyonddimensions.toggle_magnet_key",
-            InputConstants.KEY_LBRACKET, // 对应[
+            InputConstants.KEY_LBRACKET, // Corresponds to [
             BDShortCutKeyCategory
     );
 
@@ -228,7 +228,7 @@ public class BDShortKeys
         }
     }
 
-    // ---辅助方法---
+    // ---- Helpers ----
 
     private static boolean preventMultiNetworkSwitching(LocalPlayer player)
     {

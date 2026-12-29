@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * 能戴在哪些槽位由 data/trinkets/tags/item 决定，这里让戴着的设备照常工作
+ * data/trinkets/tags/item determines which slots can hold items; this makes equipped devices work normally.
  */
 public class TrinketsIntegrationModule implements IIntegrationModule
 {

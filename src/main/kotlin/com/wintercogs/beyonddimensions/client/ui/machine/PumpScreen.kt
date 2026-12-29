@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 
-/** 网络泵：过滤槽与玩家背包；设置页是从哪些面抽取、过滤模式与红石控制 */
+/** Network Pump: filter slots and player inventory; settings cover extraction sides, filter mode, and redstone control. */
 class PumpScreen(menu: NetPumpMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetPumpMenu>(menu, title) {
     private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_PUMP_BLOCK.get()))

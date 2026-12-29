@@ -21,8 +21,8 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * 错误数据：存档里解析不了的资源键原样封装进 {@code beyonddimensions:error_data} 物品，留在存储里不会被丢弃。
- * 读档时会尝试重新解析封装的内容，成功就还原成原来的资源
+ * Error data: resource keys unparseable from a save are wrapped unchanged in a {@code beyonddimensions:error_data} item and retained in storage.
+ * Loading retries the wrapped data and restores the original resource on success.
  */
 public final class ErrorData
 {
@@ -36,7 +36,7 @@ public final class ErrorData
     }
 
     /**
-     * 把一份原始数据封装成错误数据的资源键
+     * Wrap raw data as an error-data resource key
      */
     public static ItemStackKey wrap(Tag raw)
     {
@@ -48,14 +48,14 @@ public final class ErrorData
     }
 
     /**
-     * 把读档时解析不了的物品堆叠封装成错误数据，数量不变；存进网络后，原模组装回时会自动还原
+     * Wrap an item stack that cannot be parsed on load as error data, keeping its count; after storage in the network it is restored when the original mod returns
      */
     public static ItemStack wrapStack(Tag raw)
     {
         if (!(raw instanceof CompoundTag tag) || tag.getStringOr("id", "").isEmpty())
             return wrap(raw).copyStackWithCount(1);
 
-        // 换成资源键的写法，还原时才认得
+        // Convert to resource key format so restoration recognizes it
         String id = tag.getStringOr("id", "");
         CompoundTag key = new CompoundTag();
         key.putString("type", ItemStackKey.ID.toString());
@@ -70,7 +70,7 @@ public final class ErrorData
     }
 
     /**
-     * 错误数据封装的原始数据；其他资源返回 null
+     * Raw data wrapped in error data; null for other resources
      */
     public static @Nullable Tag raw(IStackKey<?> key)
     {
@@ -80,7 +80,7 @@ public final class ErrorData
     }
 
     /**
-     * 错误数据物品封装的原始数据；其他物品返回 null
+     * Raw data wrapped in an error-data item; null for other items
      */
     public static @Nullable Tag raw(ItemStack stack)
     {
@@ -89,7 +89,7 @@ public final class ErrorData
     }
 
     /**
-     * 原始数据的资源类型，用于提示与日志；认不出时返回 null
+     * Resource type of the raw data for hints and logs; null if unrecognized
      */
     public static @Nullable String type(Tag raw)
     {
@@ -97,7 +97,7 @@ public final class ErrorData
     }
 
     /**
-     * 保存时封装的错误数据记下的资源 id，用于提示与日志；读档时解析不了的原样数据没有这一项，返回 null
+     * Resource id recorded in error data during saving, for hints and logs; absent from unparseable loaded data, returning null
      */
     public static @Nullable String source(Tag raw)
     {
@@ -105,9 +105,9 @@ public final class ErrorData
     }
 
     /**
-     * 保存时编码一个资源键，捕获一切错误，一个资源编码不了不影响其余资源的保存。
-     * 编码不了时写回它读档时的原样数据 {@code loaded}；本次新放入、没有原样数据的资源记下类型、资源 id 与描述，封装成错误数据；
-     * 连错误数据都封装不了时打一条日志，返回 null，由调用方跳过
+     * Encode one resource key for saving, catching all errors so a failure does not affect other resources.
+     * On failure write back original loaded data {@code loaded}; for new resources without it, wrap type, resource id and description as error data.
+     * If even error data cannot be wrapped, log and return null for the caller to skip.
      */
     public static @Nullable Saved encodeForSave(IStackKey<?> key, DynamicOps<Tag> ops, @Nullable Tag loaded)
     {
@@ -143,7 +143,7 @@ public final class ErrorData
     }
 
     /**
-     * 保存时编码不了的物品堆叠：记下类型、资源 id 与描述，封装成错误数据，数量不变
+     * Item stack that could not be encoded on save: wrap its type, resource id and description as error data, preserving count
      */
     public static ItemStack wrapUnsaved(ItemStack stack, String reason)
     {
@@ -158,21 +158,21 @@ public final class ErrorData
     {
         CompoundTag described = new CompoundTag();
         described.putString("type", key.getTypeId().toString());
-        // 资源 id 显示在错误数据的提示里，让玩家知道丢了什么
+        // Show the resource id in the error-data tooltip so the player knows what was lost
         described.putString(SOURCE, key.getSourceId().toString());
         described.putString("unsaved", key.toString());
         return wrap(described);
     }
 
     /**
-     * 保存时编码的结果；encoded 为 false 时 tag 是读档时的原样数据或错误数据
+     * Save encoding result; when encoded is false, tag contains original loaded data or error data
      */
     public record Saved(Tag tag, boolean encoded)
     {
     }
 
     /**
-     * 把严格的资源键编解码器包装成读档时不会失败的版本：解析失败时封装成错误数据，解析到错误数据时尝试还原
+     * Wrap a strict resource key codec so loading cannot fail: wrap parse failures as error data and try to restore parsed error data
      */
     static Codec<IStackKey<?>> lenient(Codec<IStackKey<?>> strict)
     {
@@ -218,7 +218,7 @@ public final class ErrorData
         };
     }
 
-    // 按 1.21.1 的物品数据转换后再解析一次；其他资源没有可转换的内容，返回空
+    // Convert item data using 1.21.1 and parse again; other resources have nothing to convert, so return empty
     private static <T> Optional<IStackKey<?>> parseOld(Codec<IStackKey<?>> strict, DynamicOps<T> ops, Tag raw)
     {
         Tag updated = LegacyItemData.updateKey(raw, LegacyItemData.VERSION_1_21_1);
@@ -252,7 +252,7 @@ public final class ErrorData
         }
         catch (Throwable ignored)
         {
-            // 仍然无法解析，保持封装
+            // Still unparseable; keep wrapped
         }
         if (report != null)
             report.unresolved(raw);
@@ -267,9 +267,9 @@ public final class ErrorData
     }
 
     /**
-     * 在当前线程上汇总一次读档中的封装与还原，关闭时打一条日志；嵌套打开时只有最外层汇总
+     * Summarize wrapping and restoration during a load on the current thread and log on close; only the outermost nested scope summarizes
      *
-     * @param what 读档的对象，会写进日志，例如 "dimensional network #3"
+     * @param what object being loaded, included in the log, for example "dimensional network #3"
      */
     public static Report report(String what)
     {

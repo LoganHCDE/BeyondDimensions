@@ -6,7 +6,7 @@ import com.wintercogs.beyonddimensions.platform.FluidStack;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 
 /**
- * {@link UnifiedStorage} 的流体视图，规则见 {@link ResourceUnifiedStorageHandler}
+ * Fluid view of {@link UnifiedStorage}; see {@link ResourceUnifiedStorageHandler} for the rules
  */
 public class FluidUnifiedStorageHandler extends ResourceUnifiedStorageHandler<FluidVariant>
 {

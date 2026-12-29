@@ -25,10 +25,10 @@ import java.util.regex.Pattern;
 import static com.wintercogs.beyonddimensions.BeyondDimensions.LOGGER;
 
 /**
- * 导入 1.21.1 存档中的维度网络与玩家主网络。
+ * Import dimensional networks and player primary networks from a 1.21.1 save.
  * <p>
- * 1.21.1 的网络存在 data 目录下的 BDNet_&lt;id&gt;.dat，26.x 改了位置与键名。方块、机器和物品沿用原来的 id 与字段，
- * 只要网络以原来的 id 出现就能照常工作。旧文件只读取，不修改也不删除。
+ * 1.21.1 networks reside in BDNet_&lt;id&gt;.dat under data; 26.x changed the location and keys. Blocks, machines and items keep their original ids and fields,
+ * so they work if the networks retain their original ids. Old files are read only, not modified or deleted.
  */
 final class LegacyNetImport
 {
@@ -46,7 +46,7 @@ final class LegacyNetImport
     }
 
     /**
-     * 世界里是否有 1.21.1 的网络数据
+     * Whether the world has 1.21.1 network data
      */
     static boolean hasOldData(MinecraftServer server)
     {
@@ -66,7 +66,7 @@ final class LegacyNetImport
     }
 
     /**
-     * 旧世界的下一个网络编号。没有文件的网络也可能还有机器和物品记着它，小于它的编号都不能分给新网络
+     * Next network ID in the old world. Machines and items may remember networks without files, so no lower ID can be assigned to a new network
      */
     static int nextNetId(MinecraftServer server)
     {
@@ -92,9 +92,9 @@ final class LegacyNetImport
     }
 
     /**
-     * 26.x 的网络文件是否存在且读得出来
+     * Whether the 26.x network file exists and is readable
      *
-     * @throws IllegalStateException 文件读得出来，但不是这个网络。不知道它从何而来，不能覆盖，也不能当作已经导入
+     * @throws IllegalStateException the file is readable but belongs to another network; its origin is unknown, so it cannot be overwritten or treated as imported
      */
     private static boolean isSaved(MinecraftServer server, int id)
     {
@@ -118,12 +118,12 @@ final class LegacyNetImport
     }
 
     /**
-     * 导入还没有 26.x 文件的旧网络，返回时它们已经写入磁盘
+     * Import old networks without 26.x files; they are written to disk before this returns
      *
-     * @param imported 接收成功导入且未被删除的网络 id
-     * @param reserved 接收已删除或读不出的网络 id
-     * @throws IllegalStateException 旧文件被占用或磁盘出错而读不到，或导入的网络写不进磁盘。此时不能让服务端继续运行：
-     *                               玩家取走的物品会随背包保存，而下次启动又从旧文件导入一遍
+     * @param imported receives IDs of successfully imported, undeleted networks
+     * @param reserved receives IDs of deleted or unreadable networks
+     * @throws IllegalStateException an old file is inaccessible because it is in use or due to a disk error, or an imported network cannot be written. Stop the server:
+     *                               items taken by players are saved in their inventories, and the old file would be imported again on the next start
      */
     static void run(MinecraftServer server, IntConsumer imported, IntConsumer reserved)
     {
@@ -160,7 +160,7 @@ final class LegacyNetImport
             throw new IllegalStateException("Failed to list the saved dimensional networks", e);
         }
 
-        // 各个存档文件分别写入，先后不定；要先确认网络都已写入，才能记下导入已完成
+        // Save files are written separately in no fixed order; confirm all networks are written before recording that import is complete
         server.getDataStorage().saveAndJoin();
         List<Integer> missing = restored.stream().filter(id -> !isSaved(server, id)).toList();
         if (!missing.isEmpty())
@@ -187,12 +187,12 @@ final class LegacyNetImport
         }
         catch (IOException | RuntimeException e)
         {
-            // 没有主网络记录时，玩家回到自己编号最小的网络
+            // If there is no primary network record, return the player to their network with the lowest ID
             LOGGER.error("Could not import the primary networks of players from {}", path, e);
         }
     }
 
-    // 读不到文件与文件内容损坏分开处理：前者多半是暂时的，跳过就再也没有机会导入
+    // Handle unreadable files separately from corrupt contents: the former is often temporary, and skipping would lose the chance to import
     private static byte[] bytes(Path path)
     {
         try
@@ -213,7 +213,7 @@ final class LegacyNetImport
     private static CompoundTag convertNet(int id, CompoundTag file)
     {
         CompoundTag net = file.getCompound("data").orElseThrow(() -> new IllegalStateException("The file has no data"));
-        // 成员关系按网络内的 id 建立，与文件名不一致时会把玩家带到另一个网络
+        // Membership uses the ID inside the network; a mismatch with the filename would send players to a different network
         if (!net.getBooleanOr("Deleted", false) && net.getIntOr("Id", -1) != id)
             throw new IllegalStateException("The file belongs to network #" + net.getIntOr("Id", -1));
 

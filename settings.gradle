@@ -11,5 +11,5 @@ plugins {
 
 rootProject.name = 'beyonddimensions-fabric'
 
-// CompixelUI 没有官方的 Fabric 26.4 版本，由仓库自带的移植提供
+// CompixelUI has no official Fabric 26.4 version; use the port bundled in the repository.
 includeBuild 'compixelui-fabric'

@@ -8,24 +8,24 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 能按配方查看器给出的原料填充的部件。BD 的 JEI 与 EMI 插件用它填充合成台、铁砧、锻造台与切石机；
- * 附属的插件可以用 {@code BDMenuCommands#recipe} 请服务器填充自己的工作台
+ * A widget that can be filled with ingredients from a recipe viewer. BD's JEI and EMI plugins use it for crafting tables, anvils, smithing tables and stonecutters.
+ * Addon plugins can use {@code BDMenuCommands#recipe} to ask the server to fill their own workstations.
  */
 public interface RecipeFillWidget
 {
     /**
-     * 要填充的输入槽，按原料的顺序；配方查看器据此核算原料，这些槽里已有的物品也算作可用的原料
+     * Input slots to fill, in ingredient order; the recipe viewer counts existing items in these slots as available ingredients
      */
     List<Slot> inputSlots();
 
     /**
-     * 在服务端按原料填充：已有的物品先按退回方向清出去，每格的原料先从背包取，再从存储取。
-     * 请求来自客户端，实现要先校验。
+     * Fill on the server: clear existing items in the configured return direction, then take each slot's ingredients from inventory first, then storage.
+     * Requests come from the client, so implementations must validate them first.
      *
-     * @param keys     每个输入槽的原料，按槽位顺序
-     * @param amounts  每个输入槽要放的数量
-     * @param compress 原料多于格数时是否打包进物质压缩球；不支持时忽略
-     * @param recipe   配方的 ID，例如切石机据此选中配方；没有时为 null
+     * @param keys     ingredients for each input slot, in slot order
+     * @param amounts  amount to put in each input slot
+     * @param compress whether to pack excess ingredients into matter compression orbs; ignored if unsupported
+     * @param recipe   recipe ID, for example for selecting a stonecutter recipe; null if absent
      */
     boolean fillRecipe(List<IStackKey<?>> keys, List<Long> amounts, boolean compress, @Nullable Identifier recipe);
 }

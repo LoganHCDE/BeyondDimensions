@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-// 为网络接口注册JEI拖拽支持
+// Register JEI drag support for the Network Interface
 public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredientHandler<S>
 {
 
@@ -62,8 +62,8 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
             return area;
         }
 
-        // 当玩家把物品拖过来时发生的事情
-        @Override // I是类似 ItemStack的类
+        // What happens when the player drags an item here
+        @Override // I is a type like ItemStack
         public void accept(@NotNull I ingredient)
         {
             Object stackKey = ingredient;

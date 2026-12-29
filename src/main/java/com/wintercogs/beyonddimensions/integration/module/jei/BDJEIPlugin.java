@@ -43,14 +43,14 @@ public class BDJEIPlugin implements IModPlugin
         {
             return;
         }
-        // 合成、切石、锻造与铁砧的配方填进对应的工作台；其他配方由通用的转移填进合成格
+        // Fill crafting, stonecutting, smithing and anvil recipes into their workstations; generic transfer fills other recipes into the crafting grid
         registerWorkbenches(registration, DimensionsNetMenu.class, BDMenus.Dimensions_Net_Menu);
         registerWorkbenches(registration, DimensionsNetTerminalMenu.class, BDMenus.Dimensions_Net_Terminal_Menu);
         registration.addUniversalRecipeTransferHandler(new MenuUniversalRecipeTransfer());
         registration.addUniversalRecipeTransferHandler(new TerminalUniversalRecipeTransfer());
     }
 
-    // JEI 按菜单的具体类型查找转移，两种存储菜单各注册一份
+    // JEI finds transfers by concrete menu type, so register one for each storage menu
     private static <C extends DimensionsNetMenu> void registerWorkbenches(IRecipeTransferRegistration registration, Class<C> menu,
                                                                           Supplier<MenuType<C>> type)
     {

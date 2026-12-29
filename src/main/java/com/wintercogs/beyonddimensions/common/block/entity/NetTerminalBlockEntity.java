@@ -27,7 +27,7 @@ public class NetTerminalBlockEntity extends NetedBlockEntity implements MenuProv
 {
     private static final String CRAFT_ITEMS_VERSION = "craft_items_version";
 
-    // 旧版本存在终端里的合成格物品，打开或拆除终端时还给玩家
+    // Return crafting grid items stored in a terminal by older versions when the terminal is opened or removed.
     private final NonNullList<ItemStack> craftItems = NonNullList.withSize(9, ItemStack.EMPTY);
 
     public NetTerminalBlockEntity(BlockPos pos, BlockState blockState)
@@ -64,7 +64,7 @@ public class NetTerminalBlockEntity extends NetedBlockEntity implements MenuProv
         super.loadAdditional(input);
         int i = 0;
         List<ItemStack> saved = BDSaveData.stacks(input, "craft_items", input.getIntOr(CRAFT_ITEMS_VERSION, LegacyItemData.currentVersion()));
-        // 1.21.1 的键名是 CraftItems
+        // The key in 1.21.1 is CraftItems.
         if (saved.isEmpty())
             saved = BDSaveData.stacks(input, "CraftItems", LegacyItemData.VERSION_1_21_1);
         for (ItemStack stack : saved)

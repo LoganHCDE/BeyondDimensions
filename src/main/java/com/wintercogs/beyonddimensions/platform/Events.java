@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
 import java.util.function.Consumer;
 
 /**
- * 本模组自己的事件：监听者按注册顺序收到同一个事件对象
+ * This mod's events: listeners receive the same event object in registration order.
  */
 public final class Events
 {

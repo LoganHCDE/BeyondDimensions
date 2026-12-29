@@ -1,11 +1,11 @@
 package com.wintercogs.beyonddimensions.api.storage.handler.impl;
 
 /**
- * 无序存储实现（到0即删除策略）：
- * - 当数量降至0时，从 storage/索引 中移除该键并释放槽位。
- * - 序列化不写出数量<=0的条目（依赖基类 serializeNBT 的策略）。
+ * Unordered storage implementation (remove-on-zero policy):
+ * - When the amount reaches 0, remove the key from storage/indexes and free the slot.
+ * - Serialization omits entries with amount <=0 (subject to the base serializeNBT policy).
  * <p>
- * 绝大多数逻辑由抽象基类按 ZeroPolicy 执行，无需覆写。
+ * The abstract base class handles most logic according to ZeroPolicy; no overrides are needed.
  */
 public class UnorderedStackHandlerRemoveZero extends AbstractUnorderedStackHandler
 {

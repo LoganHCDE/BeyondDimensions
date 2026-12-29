@@ -22,7 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 方块机器：步进时间与红石控制，设置按机器类型统一保存（{@link Machine}），配置卡与设置页都经它读写
+ * Machine block: step timing and redstone control. Settings are saved by machine type ({@link Machine}) and accessed through it by cards and the settings page.
  */
 public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements BaseMachine, Machine
 {
@@ -58,20 +58,20 @@ public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements
     }
 
     /**
-     * 搬运时两边都收不下的资源装进物质球掉在方块处，不能丢掉
+     * During transfer, resources neither side can accept must be dropped at the block in a matter orb, not discarded
      */
     protected final void dropLeftover(IStackKey<?> key, long amount)
     {
         if (!(level instanceof ServerLevel serverLevel) || amount <= 0L)
             return;
-        // 不用 Block.popResource：它在关闭方块掉落的游戏规则时什么都不掉
+        // Do not use Block.popResource: it drops nothing when the block drops game rule is disabled
         ItemEntity dropped = new ItemEntity(serverLevel, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, MatterCompressionBall.holding(key, amount));
         dropped.setDefaultPickUpDelay();
         serverLevel.addFreshEntity(dropped);
     }
 
     /**
-     * 设置改变之后标记保存；子类可以追加，例如刷新能力
+     * Mark for saving after settings change; subclasses can add work such as refreshing capabilities
      */
     protected void onSettingsChanged()
     {
@@ -124,7 +124,7 @@ public abstract class BaseMachineBlockEntity extends NetedBlockEntity implements
     }
 
     /**
-     * 读出机器的设置：新存档在 settings 下，旧存档按设置登记的旧写法读出
+     * Read machine settings: new saves use settings; legacy saves use the legacy formats registered for each setting
      */
     public static MachineSettings readSettings(MachineType type, CompoundTag tag)
     {

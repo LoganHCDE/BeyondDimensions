@@ -4,17 +4,17 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 能写进配置卡、也能从配置卡读回的配置。有更多配置的机器重写这两个方法，先调用默认实现
+ * Configuration that can be written to and read from a configuration card. Machines with more settings override both methods and call the default implementation first
  */
 public interface Configurable
 {
     /**
-     * 把配置写进 config；配置卡把它连同机器类型一起保存
+     * Write configuration to config; the configuration card saves it with the machine type
      */
     void exportConfig(CompoundTag config, HolderLookup.Provider registries);
 
     /**
-     * 应用配置卡上的配置；读不出或不合法的部分跳过
+     * Apply configuration from a configuration card, skipping unreadable or invalid parts
      */
     void applyConfig(CompoundTag config, HolderLookup.Provider registries);
 }

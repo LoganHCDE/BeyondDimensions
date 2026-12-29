@@ -24,7 +24,7 @@ public class BeyondDimensionsClient implements ClientModInitializer
         BDScreens.register();
         BDShortKeys.register();
         BDFluidModels.register();
-        // 存储界面工作区里自带的工作台与右侧展开面板，附属注册的排在它们之后
+        // Workstations and right-hand panels built into the storage screen work area; addon registrations follow them
         BDWorkbenches.register();
         BDSidePanels.register();
         TooltipHelper.registerReloadListener();
@@ -34,7 +34,7 @@ public class BeyondDimensionsClient implements ClientModInitializer
             ConfigCardListener.onClientTick();
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> ClientCommands.register(dispatcher));
-        // 分发集成模块
+        // Dispatch integration modules
         IntegrationManager.bootstrapClient();
         BeyondDimensions.LOGGER.info("Beyond Dimensions initialized (client)");
     }

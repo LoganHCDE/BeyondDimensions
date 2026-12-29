@@ -60,7 +60,7 @@ public class BeyondDimensions implements ModInitializer
         IntegrationManager.bootstrapCommon();
     }
 
-    // 顺序与各内容的引用一致：桶与流体方块要用流体，方块物品与方块实体要用方块
+    // Order follows content references: buckets and fluid blocks need fluids, block items and block entities need blocks.
     private static void registerContent()
     {
         BDRegistries.init();
@@ -83,7 +83,7 @@ public class BeyondDimensions implements ModInitializer
 
     private static void registerListeners()
     {
-        // 所有已载入网络共用一个刻处理；标签重载后各存储的标签索引按需重建
+        // All loaded networks share one tick handler; storage tag indexes rebuild on demand after tags reload
         ServerTickEvents.START_SERVER_TICK.register(server -> DimensionsNet.tickLoaded());
         CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> AbstractUnorderedStackHandler.invalidateTagIndexes());
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
@@ -109,32 +109,32 @@ public class BeyondDimensions implements ModInitializer
     private static void registerCapabilities()
     {
 
-        // 注册堆叠类型，使得网络能够存储相关堆叠
-        StackKeyRegistry.registerType(EmptyStackKey.INSTANCE); // 全空堆叠，用于避免使用null
+        // Register stack types so the network can store their stacks
+        StackKeyRegistry.registerType(EmptyStackKey.INSTANCE); // Completely empty stack, used to avoid null
         StackKeyRegistry.registerType(ItemStackKey.EMPTY);
         StackKeyRegistry.registerType(FluidStackKey.EMPTY);
         StackKeyRegistry.registerType(EnergyStackKey.INSTANCE);
 
-        // 注册方块能力类型，用于动态为方块注册能力
+        // Register block capability types for dynamic block capability registration
         CapabilityHelper.BlockCapabilityMap.put(ItemStackKey.ID, ItemStorage.SIDED);
         CapabilityHelper.BlockCapabilityMap.put(FluidStackKey.ID, FluidStorage.SIDED);
         CapabilityHelper.BlockCapabilityMap.put(EnergyStackKey.ID, EnergyStorage.SIDED);
-        // 注册物品能力，用于动态操作
+        // Register item capabilities for dynamic operations
         CapabilityHelper.ItemCapabilityMap.put(ItemStackKey.ID, ItemStorage.ITEM);
         CapabilityHelper.ItemCapabilityMap.put(FluidStackKey.ID, FluidStorage.ITEM);
         CapabilityHelper.ItemCapabilityMap.put(EnergyStackKey.ID, EnergyStorage.ITEM);
 
-        // 注册网络能力，使得网络通道能暴露对应存储能力
+        // Register network capabilities, so Dimensional Network Pathways can expose the matching storage capabilities
         CapabilityHelper.registerUSHandler(ItemStackKey.EMPTY, ItemUnifiedStorageHandler::new);
         CapabilityHelper.registerUSHandler(FluidStackKey.EMPTY, FluidUnifiedStorageHandler::new);
         CapabilityHelper.registerUSHandler(EnergyStackKey.INSTANCE, EnergyUnifiedStorageHandler::new);
 
-        // 注册存储分化包装
+        // Register the wrappers that show one resource type of a storage
         CapabilityHelper.registerStackTypedHandler(ItemStackKey.EMPTY, ItemStackTypedHandler::new);
         CapabilityHelper.registerStackTypedHandler(FluidStackKey.EMPTY, FluidStackTypedHandler::new);
         CapabilityHelper.registerStackTypedHandler(EnergyStackKey.INSTANCE, EnergyStackTypedHandler::new);
 
-        // 注册堆叠处理包装，用于动态包装来自其他模组的handler (如原版的IItemHandler)
+        // Register stack handler wrappers for dynamically wrapping handlers from other mods (such as vanilla IItemHandler)
         StackHandlerWrapperHelper.stackWrappers.put(ItemStackKey.ID, ItemHandlerWrapper::new);
         StackHandlerWrapperHelper.stackWrappers.put(FluidStackKey.ID, FluidHandlerWrapper::new);
         StackHandlerWrapperHelper.stackWrappers.put(EnergyStackKey.ID, EnergyHandlerWrapper::new);

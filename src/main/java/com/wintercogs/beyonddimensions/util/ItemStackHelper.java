@@ -22,14 +22,14 @@ import java.util.Optional;
 public class ItemStackHelper
 {
     /**
-     * 在指定机器和容器上下文中查询物品燃料的燃烧时长。
-     * 使用与原版 AbstractFurnaceBlockEntity.getBurnDuration 相同的组件解析入口，
-     * 支持数据包定义的条件燃料。
+     * Query the burn duration of an item fuel in the given machine and container context.
+     * Uses the same component resolution entry point as vanilla AbstractFurnaceBlockEntity.getBurnDuration,
+     * supporting conditional fuels defined by data packs.
      *
-     * @param stack       燃料堆叠，应保留实际数量及组件
-     * @param blockEntity 提供方块状态、位置和服务端世界的机器
-     * @param container   查询时的槽位视图；熔炉按0原料、1燃料、2产物提供
-     * @return 燃烧时长（tick）；客户端、未设置世界、空堆叠、无燃料组件或数值提供器不存在时返回0
+     * @param stack       fuel stack, retaining its actual count and components
+     * @param blockEntity machine providing block state, position and server world
+     * @param container   slot view for the query; furnace slots are 0 ingredient, 1 fuel and 2 output
+     * @return burn duration in ticks, or 0 on the client, without a world, for an empty stack, missing fuel component or missing value provider
      */
     public static int getFuelBurnTime(ItemStack stack, BlockEntity blockEntity, SlotProvider container)
     {
@@ -42,12 +42,12 @@ public class ItemStackHelper
     }
 
     /**
-     * 查询燃料的冶炼速度倍率。高炉与烟熏炉的双倍速度由原版数据按方块判断，
-     * 因此以对应的原版方块查询，数据包的改动照常生效
+     * Query the fuel smelting speed multiplier. Vanilla data determines the double speed of blast furnaces and smokers by block,
+     * so query using the corresponding vanilla block and allow data pack changes to apply.
      *
-     * @param stack       燃料；能量与熔岩没有物品，传入空堆叠，得到原版燃料的默认倍率
-     * @param counterpart 与机器对应的原版方块
-     * @return 倍率，总是大于0
+     * @param stack       fuel; energy and lava have no item, so pass an empty stack for the vanilla fuel default multiplier
+     * @param counterpart vanilla block corresponding to the machine
+     * @return multiplier, always greater than 0
      */
     public static float getFuelSpeed(ItemStack stack, BlockEntity blockEntity, Block counterpart, SlotProvider container)
     {
@@ -75,7 +75,7 @@ public class ItemStackHelper
     }
 
     /**
-     * 检查此堆叠的组件是否被修改过，即是否有除了默认组件之外的数据
+     * Check whether this stack has modified components, meaning data beyond default components
      */
     public static boolean hasExtraComponents(ItemStack stack)
     {

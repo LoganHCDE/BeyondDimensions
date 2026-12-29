@@ -27,7 +27,7 @@ public final class ServerCommands
                         .then(
                                 Commands.literal("network")
                                         // --------------------
-                                        // 设置所有者
+                                        // Set owner.
                                         // --------------------
                                         .then(
                                                 Commands.literal("setOwner")
@@ -50,7 +50,7 @@ public final class ServerCommands
                                         )
 
                                         // --------------------
-                                        // 添加/移除管理者
+                                        // Add or remove manager.
                                         // --------------------
                                         .then(
                                                 Commands.literal("addManager")
@@ -82,7 +82,7 @@ public final class ServerCommands
                                         )
 
                                         // --------------------
-                                        // 添加/移除玩家
+                                        // Add or remove player.
                                         // --------------------
                                         .then(
                                                 Commands.literal("addPlayer")
@@ -114,7 +114,7 @@ public final class ServerCommands
                                         )
 
                                         // --------------------
-                                        // 为玩家创建新网络（玩家必须尚未拥有网络）
+                                        // Create a network for a player who does not already own one.
                                         // --------------------
                                         .then(
                                                 Commands.literal("create")
@@ -151,7 +151,7 @@ public final class ServerCommands
                                         )
 
                                         // --------------------
-                                        // 按id或玩家删除网络
+                                        // Delete a network by ID or player.
                                         // --------------------
                                         .then(
                                                 Commands.literal("deleteNet")
@@ -177,7 +177,7 @@ public final class ServerCommands
         );
     }
 
-    // 辅助函数
+    // Helper functions
 
     private static @Nullable ServerPlayer resolveSourcePlayerOrNull(CommandSourceStack source)
     {
@@ -201,7 +201,7 @@ public final class ServerCommands
         return net;
     }
 
-    // 命令执行
+    // Command execution
 
     private static int setOwner(CommandSourceStack source, int netId, @Nullable ServerPlayer targetOrNull)
     {
@@ -281,14 +281,14 @@ public final class ServerCommands
     }
 
     /**
-     * 给指定玩家创建网络：要求对方当前不在任何网络里。
+     * Create a network for the specified player, who must not currently belong to any network.
      */
     private static int createNetForPlayer(CommandSourceStack source,
                                           ServerPlayer target,
                                           @Nullable Long slotCapacityOverride,
                                           @Nullable Integer slotMaxSizeOverride)
     {
-        // 对方不能已有网络
+        // The player must not already have a network.
         DimensionsNet existing = DimensionsNet.getPrimaryNetFromPlayer(target);
         if (existing != null)
         {

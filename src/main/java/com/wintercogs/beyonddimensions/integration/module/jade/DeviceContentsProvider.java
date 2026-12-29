@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 设备自己存放的资源：网络接口的缓存，熔炉的原料、燃料与产物。同种资源合并成一项
+ * Resources stored in the device: the Network Interface cache and furnace ingredients, fuel and output. Combine identical resources.
  */
 public enum DeviceContentsProvider implements IServerDataProvider<BlockAccessor>
 {

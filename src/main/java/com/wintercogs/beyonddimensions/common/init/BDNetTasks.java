@@ -6,7 +6,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.EnergyStackKey;
 import com.wintercogs.beyonddimensions.common.dimensionnet.CrystalTimer;
 
 /**
- * BD 自己在每个维度网络每刻运行的任务
+ * BD tasks run on every dimensional network each tick
  */
 public final class BDNetTasks
 {
@@ -16,7 +16,7 @@ public final class BDNetTasks
 
     public static void register()
     {
-        // 记下网络的能量存量，供能量通道的界面显示
+        // Record network energy levels for the energy pathway UI.
         NetTickTasks.register(BeyondDimensions.makeId("energy_history"), net -> net.getOrCreateData(BDNetDataTypes.ENERGY_HISTORY.get())
                 .record(net.getUnifiedStorage().getStackByKey(EnergyStackKey.INSTANCE).amount()));
         NetTickTasks.register(BeyondDimensions.makeId("shattered_crystal"), CrystalTimer::generateCrystal);

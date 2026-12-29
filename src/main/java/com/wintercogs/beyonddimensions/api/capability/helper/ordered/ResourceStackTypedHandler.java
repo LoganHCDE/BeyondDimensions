@@ -18,9 +18,9 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * 将 {@link StackHandler} 中的一类资源暴露为 {@link SlottedStorage}，支持事务回滚。
- * 下标就是存储的槽位号，数量与顺序不随内容变化，调用方可以在一次遍历中边取边走；
- * 存着其他类型资源的槽位读作空，放不进去；容量只看槽位的固定限制，不看当前内容
+ * Expose one resource type in {@link StackHandler} as {@link SlottedStorage}, with transaction rollback.
+ * Indices are storage slot numbers; count and order do not change with contents, so callers can extract while traversing.
+ * Slots holding other resource types read as empty and reject insertion; capacity uses only the fixed slot limit, not current contents.
  */
 public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> implements SlottedStorage<V>
 {
@@ -28,7 +28,7 @@ public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> im
     private final Identifier typeId;
     private final V blank;
     private final long emptySlotCapacity;
-    // 内部的一个单位合多少对外的单位：物品为 1，流体的 1 mB 合 81 droplet
+    // External units per internal unit: 1 for items, 81 droplets per 1 mB for fluids.
     private final long unit;
     private final List<SingleSlotStorage<V>> slots;
 
@@ -48,7 +48,7 @@ public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> im
     protected abstract IStackKey<?> toKey(V variant);
 
     /**
-     * stack 对应的资源；不是这一类的堆叠时返回空资源
+     * Resource corresponding to stack; returns an empty resource for a stack of another type
      */
     protected abstract V toVariant(Object stack);
 
@@ -80,7 +80,7 @@ public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> im
     }
 
     /**
-     * 先并入已有的同种资源，再使用空槽位
+     * Merge into existing resources of the same type before using empty slots
      */
     @Override
     public long insert(V resource, long maxAmount, @NotNull TransactionContext transaction)
@@ -123,7 +123,7 @@ public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> im
         }
 
         /**
-         * 槽位里这一类资源的内容；为空或是其他类型时返回 null
+         * Content of this resource type in the slot, or null if empty or another type
          */
         private KeyAmount content()
         {
@@ -132,7 +132,7 @@ public abstract class ResourceStackTypedHandler<V extends TransferVariant<?>> im
         }
 
         /**
-         * 优先使用缓存的堆叠，避免每次读取都复制
+         * Prefer the cached stack to avoid copying on every read
          */
         private V variantOf(KeyAmount content)
         {

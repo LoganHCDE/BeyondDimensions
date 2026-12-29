@@ -20,13 +20,13 @@ import dev.compixel.ui.ore.inventory.OreSlotGroup
 
 const val SLOT_PITCH = 18
 
-/** 空槽底纹换图时淡入淡出的时长，与原版锻造台相同 */
+/** Duration of the fade between empty slot underlay images, matching the vanilla smithing table */
 private const val UNDERLAY_FADE_MILLIS = 200
 
 /**
- * 一个原生槽位：直接使用 Ore UI 原生 [OreSlot]（含扁平绘制、跨会话缓存数量文本、标记槽底色与悬停高亮）。
- * 虚拟资源槽默认使用 [OreSlotAmountSize.Compact] 显示紧凑大数值，普通背包/工作台槽使用 [OreSlotAmountSize.Normal]。
- * 槽位只在当前页（[LocalBdPageVisibility]）上响应点击，淡出期间保留最后画面但不注册命中区域。
+ * A native slot using Ore UI's [OreSlot] (flat drawing, cross-session count text caching, flag slot background, and hover highlight).
+ * Virtual resource slots use [OreSlotAmountSize.Compact] for compact large values by default; inventory and workstation slots use [OreSlotAmountSize.Normal].
+ * Slots respond to clicks only on the current page ([LocalBdPageVisibility]). During fade-out the last frame remains but no hit area is registered.
  */
 @Composable
 fun BdSlot(
@@ -91,7 +91,7 @@ private fun FrozenSlotLook(
     }
 }
 
-/** 按列排布的一组槽位；[grouped] 为 true 时包在 [OreSlotGroup] 内形成统一外亮边与 2dp 内网格线 */
+/** Slots arranged in columns. When [grouped] is true, wrap them in [OreSlotGroup] for a shared outer highlight and 2dp inner grid lines. */
 @Composable
 fun BdSlotGrid(
     slots: ComposeMenuSlots<*>,
@@ -113,7 +113,7 @@ fun BdSlotGrid(
     if (grouped) OreSlotGroup(modifier) { grid() } else Box(modifier) { grid() }
 }
 
-/** 玩家背包：三行主背包与一行快捷栏各自成组，中间间隔 3dp */
+/** Player inventory: three main inventory rows and one hotbar row in separate groups, with a 3dp gap */
 @Composable
 fun BdPlayerInventory(slots: ComposeMenuSlots<*>, playerSlots: List<Int>, modifier: Modifier = Modifier) {
     val main = remember(playerSlots) { playerSlots.take(27) }
@@ -124,7 +124,7 @@ fun BdPlayerInventory(slots: ComposeMenuSlots<*>, playerSlots: List<Int>, modifi
     }
 }
 
-/** 带小标题的一组槽位 */
+/** Group of slots with a subheading */
 @Composable
 fun BdSlotSection(
     title: String,
@@ -138,7 +138,7 @@ fun BdSlotSection(
     BdSlotGrid(slots, ids, columns)
 }
 
-/** 带小标题的玩家背包 */
+/** Player inventory with a subheading */
 @Composable
 fun BdInventorySection(title: String, playerSlots: List<Int>, slots: ComposeMenuSlots<*>) {
     BdSectionLabel(title)
@@ -146,12 +146,12 @@ fun BdInventorySection(title: String, playerSlots: List<Int>, slots: ComposeMenu
     BdPlayerInventory(slots, playerSlots)
 }
 
-/** 玩家背包的槽位：前 27 个是主背包，后 9 个是快捷栏 */
+/** Player inventory slots: first 27 are the main inventory, last 9 are the hotbar */
 fun BDBaseMenu.playerSlotIds(): List<Int> = (inventoryStartIndex until inventoryEndIndex).toList()
 
-/** 标记槽：只表示资源种类的虚拟槽位 */
+/** Flag slots: virtual slots representing only resource types */
 fun BDBaseMenu.flagSlotIds(): List<Int> = slots.filter { it is AbstractStackTypedSlot && it.isFake }.map { it.index }
 
-/** 存放虚拟资源的槽位 */
+/** Slots holding virtual resources */
 fun BDBaseMenu.resourceSlotIds(): List<Int> =
     slots.filter { it is AbstractStackTypedSlot && !it.isFake }.map { it.index }

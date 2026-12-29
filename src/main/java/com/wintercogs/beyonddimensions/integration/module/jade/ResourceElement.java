@@ -11,7 +11,7 @@ import snownee.jade.api.ui.Element;
 import snownee.jade.api.ui.IDisplayHelper;
 
 /**
- * Jade 提示里的一种资源：图标与数量都由资源自己的渲染器画出，与存储界面的格子一致
+ * A resource in a Jade tooltip: its renderer draws the icon and amount, as in storage screen slots
  */
 final class ResourceElement extends Element
 {
@@ -36,7 +36,7 @@ final class ResourceElement extends Element
     }
 
     /**
-     * 与名称同行的小图标，不带数量
+     * Small icon beside the name, without an amount
      */
     static Element small(KeyAmount stack)
     {
@@ -49,7 +49,7 @@ final class ResourceElement extends Element
     }
 
     /**
-     * 资源名称；物品的显示名带方括号，这里用不带括号的名称
+     * Resource name; item display names have square brackets, so use the unbracketed name here
      */
     static Component name(IStackKey<?> key)
     {
@@ -61,13 +61,13 @@ final class ResourceElement extends Element
     @Override
     public void extractRenderState(@NotNull GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick)
     {
-        // 与 Jade 的物品一样，提示框淡出到一半以下时不画
+        // Like Jade items, do not draw when the tooltip fades below half opacity
         if (IDisplayHelper.get().opacity() < 0.5F)
             return;
         IStackKey<?> key = stack.key();
         Matrix3x2fStack pose = gui.pose();
         pose.pushMatrix();
-        // 小图标上移一像素，与名称对齐
+        // Move the small icon up one pixel to align with the name
         pose.translate(getX() + 1, small ? getY() : getY() + 1);
         if (small)
             pose.scale(0.5F);

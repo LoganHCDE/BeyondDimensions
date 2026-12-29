@@ -10,7 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 当前的运行环境
+ * Current runtime environment
  */
 public final class Platform
 {
@@ -23,7 +23,7 @@ public final class Platform
     }
 
     /**
-     * 尽早开始跟踪服务器，读取存档的代码需要它
+     * Start tracking the server early; save-reading code needs it.
      */
     public static void init()
     {

@@ -21,7 +21,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 先收集一个注册表的内容，{@link #register()} 时一并注册。内容可以在静态字段里声明，互相引用时按各注册表的注册顺序取值
+ * Collect registry content first, then register it together on {@link #register()}. Content can be declared in static fields and references resolved in registry registration order.
  */
 public class DeferredRegister<R>
 {
@@ -80,7 +80,7 @@ public class DeferredRegister<R>
     }
 
     /**
-     * 旧存档里的 from 读成 to
+     * Read from in old saves as to.
      */
     public void addAlias(Identifier from, Identifier to)
     {
@@ -102,7 +102,7 @@ public class DeferredRegister<R>
     {
         pending.forEach(Runnable::run);
         pending.clear();
-        // 别名指向的内容要先注册
+        // Register the content aliases point to first.
         aliases.forEach(registry()::addAlias);
     }
 

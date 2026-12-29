@@ -29,16 +29,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public abstract class AbstractUnorderedStackHandler implements IStackHandler
 {
 
-    /* ---------- 是否保留 amount==0 的键 ---------- */
+    /* ---- Whether to retain keys with amount==0 ---- */
     public enum ZeroPolicy
     {KEEP_ZERO, REMOVE_ON_ZERO}
 
-    /* ---------- UI 时间戳维护策略 ---------- */
+    /* ---- UI timestamp maintenance policy ---- */
     public enum UiTimestampPolicy
-    {NONE, AUTO} // NONE: 不主动维护；AUTO: 自动维护
+    {NONE, AUTO} // NONE: no automatic maintenance; AUTO: automatic maintenance
 
     private @NotNull ZeroPolicy zeroPolicy;
-    private @NotNull UiTimestampPolicy uiTimestampPolicy; // 默认自动维护（可通过 setter 修改）
+    private @NotNull UiTimestampPolicy uiTimestampPolicy; // Automatic maintenance by default (configurable via setter)
 
     protected AbstractUnorderedStackHandler(ZeroPolicy policy, UiTimestampPolicy uiTimestampPolicy)
     {
@@ -46,21 +46,21 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         this.uiTimestampPolicy = Objects.requireNonNull(uiTimestampPolicy);
     }
 
-    /* ---------- 内部存储 ---------- */
+    /* ---- Internal storage ---- */
     protected final Map<IStackKey<?>, Long> storage = new HashMap<>();
     protected final ArrayList<IStackKey<?>> slotIndex = new ArrayList<>();
     protected final Map<IStackKey<?>, Integer> posMap = new HashMap<>();
     /**
-     * 对外输出用的堆叠（能力按槽位读取时使用），首次读取时才建立，见 {@link #getOutStackByKey}
+     * Stack exposed externally for slot-based capability reads, created on first read; see {@link #getOutStackByKey}
      */
     protected final Map<IStackKey<?>, Object> key2stackMap = new HashMap<>();
     protected final Map<Identifier, TypeBucket> type2buckets = new HashMap<>();
     /**
-     * 标签索引，首次按标签取出时才建立，标签重载后重建；读取请用 {@link #tagIndex()}
+     * Tag index, created on first extraction by tag and rebuilt after tags reload; read through {@link #tagIndex()}
      */
     protected final Multimap<TagKey<?>, IStackKey<?>> tag2stackMap = HashMultimap.create();
 
-    /* ---------- 模糊匹配索引：(类型, 模糊分组) → 变体，按加入顺序 ---------- */
+    /* ---- Fuzzy matching index: (type, fuzzy group) to variants, in insertion order ---- */
     private record FuzzyGroup(Identifier type, Object group)
     {
         static FuzzyGroup of(IStackKey<?> key)
@@ -71,33 +71,33 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
 
     private final Map<FuzzyGroup, TreeMap<Long, IStackKey<?>>> fuzzyIndex = new HashMap<>();
     /**
-     * 每个键加入时的序号。变体按它排序，事务回滚时还原序号，数量相同的变体先后不变
+     * Sequence number assigned when each key is added. Variants use it for ordering; rollback restores it, preserving order among equal amounts.
      */
     private final Map<IStackKey<?>, Long> joinOrder = new HashMap<>();
     private long nextJoinOrder;
 
-    /* ---------- 标签索引的代次：标签重载时加一，各存储的标签索引随之过期 ---------- */
+    /* ---- Tag index generation: incremented on tag reload, invalidating each storage tag index ---- */
     private static volatile int tagGeneration;
     private int tagIndexGeneration = -1;
 
-    /* ---------- 存档：每个键编码后的 NBT。键不可变，编码结果不再修改，可直接复用 ---------- */
+    /* ---- Save: encoded NBT for each key. Keys are immutable and encoded data is not modified, so it can be reused ---- */
     private final Map<IStackKey<?>, CompoundTag> encodedKeys = new HashMap<>();
     private HolderGetter.Provider encodedProvider;
 
-    /* ---------- 读档：每个键在存档里的原样数据，保存时编码不了就写回它；正常编码过一次后不再需要 ---------- */
+    /* ---- Load: original saved data for each key, written back if encoding fails; no longer needed after a successful encoding ---- */
     private final Map<IStackKey<?>, Tag> loadedKeys = new HashMap<>();
 
-    /* ---------- 仅供 UI 使用的时间表 ---------- */
+    /* ---- Timestamps for UI use only ---- */
     /**
-     * 记录该 Key 最近一次“从无到有建槽位”的时间（毫秒时间戳）。仅供 UI 展示，无其他语义。
+     * Time when this Key most recently gained a slot from nothing (millisecond timestamp). For UI display only.
      */
     protected final Map<IStackKey<?>, Long> creationTimeMap = new HashMap<>();
     /**
-     * 记录该 Key 最近一次“数量被修改”的时间（毫秒时间戳）。仅供 UI 展示，无其他语义。
+     * Time when this Key's amount was last modified (millisecond timestamp). For UI display only.
      */
     protected final Map<IStackKey<?>, Long> lastModifiedTimeMap = new HashMap<>();
 
-    /* ---------- 只读、动态的 KeyAmount 视图 ---------- */
+    /* ---- Read-only, dynamic KeyAmount view ---- */
     private final List<KeyAmount> entriesView = Collections.unmodifiableList(
             new AbstractList<>()
             {
@@ -117,7 +117,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
             }
     );
 
-    /* ---------- 订阅：强/弱 + 增量上下文 ---------- */
+    /* ---- Subscriptions: strong/weak and incremental context ---- */
     @FunctionalInterface
     public interface DeltaListener
     {
@@ -189,18 +189,18 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
 
     private final ReferenceQueue<Object> refQueue = new ReferenceQueue<>();
 
-    /* ---------- 可配置容量/槽位上限 ---------- */
+    /* ---- Configurable capacity and slot limits ---- */
     public long slotCapacity = Long.MAX_VALUE;
     public int slotMaxSize = Integer.MAX_VALUE;
 
-    /* =================== UI 时间策略：工具 =================== */
+    /* ---- UI timestamp policy: utilities ---- */
     protected long nowMillis()
     {
         return System.currentTimeMillis();
     }
 
     /**
-     * 主动覆写：设定某个 key 的“建槽位时间”
+     * Explicitly override a key's slot creation time
      */
     public void setCreationTime(IStackKey<?> key, long timeMillis)
     {
@@ -208,7 +208,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 主动覆写：设定某个 key 的“最后修改时间”
+     * Explicitly override a key's last modified time
      */
     public void setLastModifiedTime(IStackKey<?> key, long timeMillis)
     {
@@ -216,7 +216,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 获取“建槽位时间表”，返回的是真实引用而不是副本
+     * Get the slot creation time table; returns the actual reference, not a copy
      */
     public Map<IStackKey<?>, Long> getCreationTimeMap()
     {
@@ -224,7 +224,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 获取“最后修改时间表”，返回的是真实引用而不是副本
+     * Get the last modified time table; returns the actual reference, not a copy
      */
     public Map<IStackKey<?>, Long> getLastModifiedTimeMap()
     {
@@ -232,7 +232,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 切换 UI 时间戳策略
+     * Change the UI timestamp policy
      */
     public void setUiTimestampPolicy(@NotNull UiTimestampPolicy policy)
     {
@@ -264,7 +264,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 零值策略切换到 REMOVE_ON_ZERO 时，清理数量为零的键
+     * Remove zero-amount keys when the zero policy changes to REMOVE_ON_ZERO
      */
     private void reconcileAfterZeroPolicyChange()
     {
@@ -289,7 +289,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
     }
 
-    /* ================= 公共订阅 API ================= */
+    /* ---- Public subscription API ---- */
     public AutoCloseable subscribeAny(Object owner, AnyChangeListener onAny)
     {
         if (owner == null || onAny == null) throw new IllegalArgumentException();
@@ -378,7 +378,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
     }
 
-    /* ============== 生命周期：留给子类覆写的统一入口 ============== */
+    /* ---- Lifecycle: common entry points for subclasses to override ---- */
     @Override
     public void onChange()
     {
@@ -399,7 +399,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         fireDelta(type, size, insert);
     }
 
-    /* ================= IStackHandler 实现（通用） ================= */
+    /* ---- IStackHandler implementation (general) ---- */
     @Override
     public List<KeyAmount> getStorage()
     {
@@ -471,7 +471,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
                 {
                     storage.remove(key);
                     removeFromIndex(key);
-                    // 修改时间：数量变化
+                    // Modification time: amount changed
                     if (uiTimestampPolicy == UiTimestampPolicy.AUTO)
                     {
                         lastModifiedTimeMap.put(key, nowMillis());
@@ -480,20 +480,20 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
                 }
             }
             else
-            { // 策略为 KEEP_ZERO：保留数量为零的键
+            { // KEEP_ZERO policy: retain zero-amount keys
                 storage.put(key, 0L);
-                ensureInIndex(key); // ensureInIndex 内部会做“建槽位时间”记录（首次）
+                ensureInIndex(key); // ensureInIndex records the initial slot creation time
                 if (uiTimestampPolicy == UiTimestampPolicy.AUTO)
                 {
                     lastModifiedTimeMap.put(key, nowMillis());
                 }
-                long delta = current; // 全部减少
+                long delta = current; // Remove all
                 if (delta > 0L) onContentChanged(key, delta, false);
             }
             return 0L;
         }
 
-        // 以下是 target 大于 0 的情况
+        // The following handles target greater than 0
         boolean isNew = (current == 0L) && !posMap.containsKey(key);
         if (isNew && slotIndex.size() >= slotMaxSize)
         {
@@ -533,7 +533,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         else
         {
             storage.put(oldKey, 0L);
-            // 保留索引
+            // Retain the index
         }
         if (uiTimestampPolicy == UiTimestampPolicy.AUTO)
         {
@@ -648,7 +648,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 模糊匹配时取数量最多的变体，数量相同时取先加入的
+     * For fuzzy matches, choose the variant with the largest amount, or the earliest added if tied
      */
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
@@ -662,7 +662,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 与 key 模糊匹配、数量最多的变体；数量相同时取先加入的，没有时返回 null
+     * The fuzzy-matching variant with the largest amount; ties favor the earliest added, or null if none
      */
     protected @Nullable IStackKey<?> mostAbundantVariant(IStackKey<?> key)
     {
@@ -705,7 +705,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 标签到资源的索引，首次调用时建立，标签重载后重建
+     * Tag-to-resource index, built on first call and rebuilt after tags reload
      */
     protected Multimap<TagKey<?>, IStackKey<?>> tagIndex()
     {
@@ -722,7 +722,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 标签重载后调用，让所有存储的标签索引在下次使用时重建
+     * Call after tags reload to rebuild every storage tag index on next use
      */
     public static void invalidateTagIndexes()
     {
@@ -730,8 +730,8 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 直接加入数量：不经过插入钩子，不受容量与种类上限约束，用于读档与合并网络。
-     * 只发出增量通知，调用方在一批之后调用 {@link #onChange()}
+     * Add an amount directly, bypassing insert hooks and capacity and type limits, for loading saves and merging networks.
+     * Sends incremental notifications only; the caller invokes {@link #onChange()} after a batch.
      */
     public void restore(IStackKey<?> key, long amount)
     {
@@ -765,10 +765,10 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         return slotIndex.isEmpty();
     }
 
-    /* ---------------- 撤销：事务回滚时把一个资源恢复到改动之前 ---------------- */
+    /* ---- Undo: restore a resource to its state before a change when a transaction rolls back ---- */
 
     /**
-     * 一个资源改动之前的状态。位置与时间一并记下，恢复后按槽位读取的一方看到的顺序不变
+     * State of a resource before a change. Position and time are recorded too, preserving slot read order after restoration.
      */
     protected record EntryState(IStackKey<?> key, long amount, int slot, int bucketSlot, long order, @Nullable Long created,
                                 @Nullable Long modified, @Nullable CompoundTag encoded, @Nullable Tag loaded)
@@ -785,10 +785,10 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 撤销一次改动：数量按 change 反向调整，期间别处对同一资源的改动得以保留。
-     * 事务期间的改动没有通知过任何人，撤销时同样不通知
+     * Undo a change by adjusting the amount in reverse by change, preserving other changes to the same resource made meanwhile.
+     * Transaction changes were not reported to anyone, so undo does not notify either.
      *
-     * @param change 当时改动的数量，增加为正
+     * @param change amount changed at the time, positive for an increase
      */
     protected final void revertEntry(EntryState before, long change)
     {
@@ -842,7 +842,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         if (variants != null && variants.remove(order) != null && variants.isEmpty()) fuzzyIndex.remove(group);
     }
 
-    /* ---------------- 索引维护：O(1) 换尾 ---------------- */
+    /* ---- Index maintenance: O(1) swap with last ---- */
     protected void ensureInIndex(IStackKey<?> key)
     {
         if (posMap.containsKey(key)) return;
@@ -855,7 +855,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             key.getTags().forEach(tag -> tag2stackMap.put(tag, key));
         }
-        // 新建槽位时间
+        // New slot creation time
         if (uiTimestampPolicy == UiTimestampPolicy.AUTO)
         {
             creationTimeMap.put(key, nowMillis());
@@ -883,12 +883,12 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
         encodedKeys.remove(key);
         loadedKeys.remove(key);
-        // 为避免无上限增长，这里选择在移除槽位时一并清理时间记录
+        // Remove timestamps with the slot to avoid unbounded growth
         creationTimeMap.remove(key);
         lastModifiedTimeMap.remove(key);
     }
 
-    /* ---------------- 类型桶 ---------------- */
+    /* ---- Type buckets ---- */
     public static final class TypeBucket
     {
         final ArrayList<IStackKey<?>> keys = new ArrayList<>();
@@ -936,7 +936,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
 
         /**
-         * 此刻的全部键，之后的增删不影响它
+         * All keys at this moment; later additions and removals do not affect the copy.
          */
         public List<IStackKey<?>> copy()
         {
@@ -955,7 +955,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * 对外输出用的堆叠，同一资源每次返回同一个对象；首次读取时建立，存储里没有的资源返回 null
+     * Stack exposed externally. The same object is returned for each resource, created on first read; null if absent from storage.
      */
     public Object getOutStackByKey(IStackKey<?> key)
     {
@@ -968,7 +968,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         return out;
     }
 
-    /* ---------------- NBT 序列化（仅写新格式） ---------------- */
+    /* ---- NBT serialization (new format only) ---- */
     public CompoundTag serializeNBT(HolderGetter.Provider provider)
     {
         CompoundTag tag = new CompoundTag();
@@ -995,7 +995,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
             CompoundTag ct = encodedKeys.get(key);
             if (ct == null)
             {
-                // 一个资源编码不了不中断整个存储的保存：写回读档时的原样数据，或封装成错误数据
+                // An encoding failure does not interrupt the save: write back the original data from loading, or wrap it as error data
                 ErrorData.Saved saved = ErrorData.encodeForSave(key, ops, loadedKeys.get(key));
                 if (saved == null) continue;
                 if (!(saved.tag() instanceof CompoundTag encodedTag))
@@ -1019,10 +1019,10 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         return tag;
     }
 
-    /* ---------------- NBT 反序列化（新优先 + 旧兼容） ---------------- */
+    /* ---- NBT deserialization (new format first, legacy compatible) ---- */
 
     /**
-     * 读档：条目按存档原样恢复，不经过插入钩子，也不受容量与种类上限约束；解析不了的资源封装成错误数据
+     * Load entries as saved, bypassing insert hooks and capacity and type limits; wrap unparseable resources as error data
      */
     public void deserializeNBT(HolderGetter.Provider provider, CompoundTag tag)
     {
@@ -1069,14 +1069,14 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
     }
 
-    // 读档的条目照常写入，并记下键在存档里的原样数据
+    // Write loaded entries as usual and record each key's original saved data
     private void acceptLoaded(IStackKey<?> key, long amount, Tag raw)
     {
         acceptEntry(key, amount);
         if (key != null && !key.isEmpty()) loadedKeys.put(key, raw);
     }
 
-    /* ---------- 辅助：把解码后的 (key, amount) 原样写入当前结构，含零值与 UI 时间策略 ---------- */
+    /* ---- Helper: write decoded (key, amount) to the current structure as-is, including zero values and UI timestamp policy ---- */
     private void acceptEntry(IStackKey<?> key, long amount)
     {
         if (key == null || key.isEmpty()) return;
@@ -1102,7 +1102,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         }
     }
 
-    /* ---------------- 便捷设置 ---------------- */
+    /* ---- Convenience settings ---- */
     public void setSlotCapacity(long capacity)
     {
         this.slotCapacity = capacity;

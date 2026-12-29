@@ -25,12 +25,12 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
     public static final Identifier ID = BeyondDimensions.makeId("stack_type/energy");
 
     /**
-     * 唯一实例（不区分空/非空）
+     * The singleton instance (no empty/non-empty distinction)
      */
     public static final EnergyStackKey INSTANCE = new EnergyStackKey();
 
     /**
-     * 无字段的新格式：decode 直接返回单例，encode 不写任何键
+     * Fieldless new format: decode returns the singleton directly and encode writes no keys
      */
     public static final MapCodec<EnergyStackKey> TYPE_CODEC = new MapCodec<>()
     {
@@ -46,7 +46,7 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
                                                                     com.mojang.serialization.DynamicOps<T> ops,
                                                                     com.mojang.serialization.RecordBuilder<T> prefix)
         {
-            return prefix; // 不写任何字段
+            return prefix; // Write no fields
         }
 
         @Override
@@ -63,7 +63,7 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
         this.stack = new EnergyType(0);
     }
 
-    // ---------------- IStackKey 必要实现 ----------------
+    // ---- Required IStackKey implementation ----
 
     @Override
     public MapCodec<EnergyStackKey> codec()
@@ -92,7 +92,7 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
     }
 
     /**
-     * 允许从 EnergyType/数字（数量无意义）转换为同一个 Key 实例
+     * Allow conversion from EnergyType or a number (amount is meaningless) to the same Key instance
      */
     @Override
     public @Nullable EnergyStackKey fromSourceObject(Object key, DataComponentPatch ignored)
@@ -140,8 +140,8 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
         return Stream.empty();
     }
 
-    // ---------------- 网络序列化 ----------------
-    // 只写入 typeId；deserialize 时直接返回单例
+    // ---- Network serialization ----
+    // Write only typeId; deserialize returns the singleton directly
 
     @Override
     public void serialize(RegistryFriendlyByteBuf buf)
@@ -154,8 +154,8 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
         return INSTANCE;
     }
 
-    // ---------------- NBT 读写 ----------------
-    // 仅写 Type；读取时直接返回单例。旧 LongType 是纯 long，可直接忽略。
+    // ---- NBT read/write ----
+    // Write only Type; reading returns the singleton. Legacy LongType is a plain long and can be ignored.
 
     @Override
     public @NotNull CompoundTag serializeNBT(HolderLookup.Provider levelRegistryAccess)
@@ -166,11 +166,11 @@ public class EnergyStackKey extends LongStackKey<EnergyType>
     @Override
     public @NotNull EnergyStackKey deserializeNBT(CompoundTag nbt, HolderLookup.Provider levelRegistryAccess)
     {
-        // 无论旧/新，都统一成单例 Key（旧数据里的 Amount 属于值层，不参与 Key）
+        // Both old and new forms become the singleton Key (legacy Amount belongs to the value, not the Key)
         return INSTANCE;
     }
 
-    // ---------------- 渲染支持 ----------------
+    // ---- Rendering support ----
 
     @Override
     public @NotNull IStackRender getRender()

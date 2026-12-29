@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 生物身上的装备，按 {@link EquipmentSlot#VALUES} 的顺序排列
+ * Equipment on a living entity in {@link EquipmentSlot#VALUES} order
  */
 public record EquipmentContainer(LivingEntity entity) implements Container
 {

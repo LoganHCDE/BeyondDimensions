@@ -7,15 +7,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 物品机器：设置保存在物品堆叠的 {@link BDDataComponents#MACHINE_SETTINGS} 组件上，
- * 用 {@link #machine} 得到对应的 {@link Machine}
+ * Item machine: settings are stored on the item stack in the {@link BDDataComponents#MACHINE_SETTINGS} component.
+ * Use {@link #machine} to obtain the corresponding {@link Machine}
  */
 public interface MachineItem
 {
     MachineType machineType();
 
     /**
-     * 堆叠的设置。旧版本的物品把每项设置存在独立的组件里，没有新组件时从它们读出
+     * Stack settings. Older items stored each setting in a separate component; read those if the new component is absent
      */
     default MachineSettings settings(ItemStack stack)
     {
@@ -29,7 +29,7 @@ public interface MachineItem
     }
 
     /**
-     * 写回堆叠，同时移除这类机器旧版本的设置组件
+     * Write back to the stack and remove old setting components for this machine type
      */
     default void setSettings(ItemStack stack, MachineSettings settings)
     {
@@ -58,7 +58,7 @@ public interface MachineItem
     }
 
     /**
-     * 这个堆叠作为一台机器
+     * This stack as a machine
      */
     default Machine machine(ItemStack stack)
     {
@@ -71,7 +71,7 @@ public interface MachineItem
     }
 
     /**
-     * 物品堆叠作为机器：读写都直接作用在堆叠上
+     * Item stack as a machine: reads and writes act directly on the stack
      */
     record StackMachine(MachineItem item, ItemStack stack) implements Machine
     {

@@ -20,18 +20,18 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 
 /**
- * BD 菜单的槽位适配：在原生容器界面中显示虚拟资源，并把槽位操作转成菜单命令。
- * 除 [isResource] 外，所有方法都在游戏线程调用
+ * Slot adapter for BD menus: displays virtual resources in native container screens and converts slot operations into menu commands.
+ * All methods except [isResource] are called on the game thread.
  */
 class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapter(menu), AutoCloseable {
-    // 菜单创建后槽位不再增减，可在任何线程读取
+    // Slots do not change after menu creation and can be read on any thread.
     private val resourceSlots: Set<Int> =
         menu.slots.filter { it is AbstractStackTypedSlot }.mapTo(HashSet()) { it.index }
     private val resourceValues = HashMap<Int, KeyAmount>()
 
     /**
-     * 同一种资源在任何格子里都用同一个图标句柄，滚动或排序后已画好的图像可以沿用。
-     * 超过上限时丢掉最久没用的
+     * The same resource uses the same icon handle in every slot, so rendered images can be reused after scrolling or sorting.
+     * Discard the least recently used handle when the limit is exceeded.
      */
     private val icons =
         object : LinkedHashMap<IStackKey<*>, ItemIcon>(256, 0.75f, true) {
@@ -39,10 +39,10 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
                 size > ICON_HANDLES
         }
 
-    /** 空手右键存储格子里的资源时调用，返回 true 表示界面打开了自己的菜单，不发送右键点击 */
+    /** Called when a resource in a storage slot is right-clicked with an empty hand. True means the screen opened its own menu and no right-click is sent. */
     var resourceMenu: ((slotId: Int) -> Boolean)? = null
 
-    // 上一次交给服务端的点击，用来判定双击
+    // Last click sent to the server, used to detect double-clicks.
     private var lastSlot = -1
     private var lastButton = -1
     private var lastTime = 0L
@@ -52,14 +52,14 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
         menu.commands().flushPreference()
     }
 
-    /** 该槽位是否显示虚拟资源 */
+    /** Whether this slot displays a virtual resource */
     fun isResource(slotId: Int) = slotId in resourceSlots
 
     override fun visual(slot: Slot, previous: MenuSlotVisual?): MenuSlotVisual {
         if (slot !is AbstractStackTypedSlot) return super.visual(slot, previous)
         val resource = slot.stack
         val key = resource.key()
-        // 标记槽只表示资源种类。按住 Shift 时存储格子不重排，被取空的资源留在原位、显示为 0
+        // Flag slots represent only the resource type. Holding Shift prevents storage slots from reordering, leaving emptied resources in place shown as 0.
         val shown = !key.isEmpty && (slot.isFake || slot is DisorderedStackTypedSlot || resource.amount() > 0)
 
         if (previous != null && resourceValues[slot.index] == resource) return previous
@@ -71,7 +71,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
 
     private fun iconOf(key: IStackKey<*>): ItemIcon = icons.getOrPut(key) { resourceIcon(key) }
 
-    /** 虚拟资源不参与原版的拖动分配 */
+    /** Virtual resources do not participate in vanilla drag distribution. */
     override fun canDragTo(slot: Slot) = slot !is AbstractStackTypedSlot
 
     override fun tooltip(graphics: GuiGraphicsExtractor, slot: Slot, x: Int, y: Int) {
@@ -95,7 +95,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
             slot is AbstractStackTypedSlot -> clickResource(slotId, slot, button, type)
             slot != null && (type == ContainerInput.QUICK_MOVE || isSpaceClick(slotId, button, type)) ->
                 clickVanilla(slotId, slot, button, type)
-            // 其余原版手势（拖动、交换、丢弃、收集）仍由原生执行，但要排在已提交的菜单操作之后
+            // Other vanilla gestures (drag, swap, drop, collect) still run natively, but must follow submitted menu actions.
             !menu.menuSync().isSendingAction() -> super.execute(slotId, button, type)
         }
     }
@@ -110,7 +110,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
                 val sentButton = if (type == ContainerInput.CLONE) 2 else button
                 val current = slot.vanillaActualStack
                 val first = firstOfDoubleClick(slotId, sentButton, current)
-                // 有序槽的第二下带上第一下点到的资源：这一格此时可能已被搬空
+                // The second click on an ordered slot includes the resource from the first click: the slot may now be empty.
                 val ordered = !slot.isFake && slot !is DisorderedStackTypedSlot
                 menu.commands().click(
                     slotId,
@@ -121,7 +121,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
             }
 
             ContainerInput.THROW -> dropResource(slotId, slot, button)
-            // 虚拟资源不参与原版的拖动、交换与收集
+            // Virtual resources do not participate in vanilla dragging, swapping, or collecting.
             else -> {}
         }
     }
@@ -139,8 +139,8 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     }
 
     /**
-     * 空格左键点背包或快捷栏是整批转移，点能连续制作的工作台的产物是连续制作，点它的原料槽是清空原料；
-     * 都交给服务端的 BD 命令，不执行原版的拿起
+     * Space and left-click transfers a batch from the inventory or hotbar, crafts repeatedly from a workstation output that supports it,
+     * or clears ingredients from its ingredient slot. Server-side BD commands handle these actions instead of vanilla pickup.
      */
     private fun isSpaceClick(slotId: Int, button: Int, type: ContainerInput) =
         type == ContainerInput.PICKUP && button == 0 && spaceHeld() &&
@@ -150,19 +150,19 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
         widget is BatchCraftWidget && (widget.isResultSlot(slotId) || widget.inputSlots().any { it.index == slotId })
     }
 
-    /** 普通槽位的 Shift 点击与空格左键由服务端的 BD 命令处理，不额外发送原版的点击 */
+    /** Shift-click and Space plus left-click on ordinary slots use server-side BD commands without an additional vanilla click. */
     private fun clickVanilla(slotId: Int, slot: Slot, button: Int, type: ContainerInput) {
         val stack = slot.item.copy()
         val current = KeyAmount(ItemStackKey(stack), stack.count.toLong())
-        // 双击的第二下带上第一下点到的物品：第一下通常已经把这一格搬空
+        // The second double-click includes the item from the first click: the first click usually emptied the slot.
         val first = firstOfDoubleClick(slotId, button, current)
         menu.commands()
             .click(slotId, first ?: current, button, heldModifiers(type == ContainerInput.QUICK_MOVE, first != null))
     }
 
     /**
-     * 按原版的标准判定双击：同一槽位、同一按键，两次按下相隔不到 250 毫秒。
-     * 是第二下时返回第一下点到的资源，否则返回 null
+     * Detect double-clicks using vanilla criteria: the same slot and button, with less than 250 milliseconds between presses.
+     * Return the resource from the first click on the second click, or null otherwise.
      */
     private fun firstOfDoubleClick(slotId: Int, button: Int, clicked: KeyAmount): KeyAmount? {
         val now = Util.getMillis()
@@ -178,7 +178,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
         return null
     }
 
-    /** 随点击发给服务端的修饰键与标志 */
+    /** Modifiers and flags sent to the server with a click */
     private fun heldModifiers(quickMove: Boolean, doubleClick: Boolean): Int {
         var held = if (quickMove) SlotClick.SHIFT else 0
         if (Minecraft.getInstance().hasControlDown()) held = held or SlotClick.CTRL
@@ -198,12 +198,12 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     private companion object {
         const val DOUBLE_CLICK_MILLIS = 250L
 
-        // 与 CompixelUI 图标缓存的上限一致
+        // Matches the CompixelUI icon cache limit.
         const val ICON_HANDLES = 1024
     }
 }
 
-/** 资源的图标；在游戏线程调用 */
+/** Resource icon. Call on the game thread. */
 fun resourceIcon(key: IStackKey<*>): ItemIcon =
     if (key is ItemStackKey) ItemIcon.snapshot(key.copyStack().copyWithCount(1))
     else ItemIcon.drawn(key.toString(), { graphics -> key.render.render(graphics, key, 0, 0) })

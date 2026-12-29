@@ -26,7 +26,7 @@ public class NetPathwayBlockEntity extends NetedBlockEntity
     {
         USHandler handler = CapabilityHelper.USHandlerMap.get(typeId);
         lookup.registerForBlockEntity((be, side) -> {
-            DimensionsNet net = be.getNet(); // getNet已经在基类中完成缓存处理
+            DimensionsNet net = be.getNet(); // The base class already handles caching for getNet.
             if (net == null || handler == null)
                 return null;
             return (A) handler.apply(net.getUnifiedStorage(), handler.isContextual() ? new CapCtx(be.level, be.getBlockPos(), be) : null);

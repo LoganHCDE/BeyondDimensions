@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 配置卡记下的配置：复制自哪一类机器，以及那台机器导出的配置
+ * Configuration saved by a configuration card: machine type and the configuration exported by that machine
  */
 public record MachineConfigCardContents(Identifier machineType, CompoundTag config)
 {
@@ -38,7 +38,7 @@ public record MachineConfigCardContents(Identifier machineType, CompoundTag conf
     }
 
     /**
-     * 卡上记的机器类型；对应的模组已移除时为 null
+     * Machine type recorded on the card; null if the corresponding mod has been removed
      */
     public @Nullable MachineType type()
     {

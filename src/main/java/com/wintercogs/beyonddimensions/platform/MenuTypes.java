@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 /**
- * 打开时附带数据的菜单类型。数据由 {@link com.wintercogs.beyonddimensions.util.MenuOpener} 写入，客户端按同样的顺序读出
+ * Menu types with data sent on opening. {@link com.wintercogs.beyonddimensions.util.MenuOpener} writes the data, and the client reads it in the same order.
  */
 public final class MenuTypes
 {

@@ -17,7 +17,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * 打开菜单并附带发给客户端的数据。BD 的菜单都要经过这里打开，直接打开时 Fabric 会报错
+ * Open menus with data sent to the client. All BD menus must open here; Fabric errors if they are opened directly.
  */
 public final class MenuOpener
 {
@@ -26,7 +26,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开不需要附带数据的菜单
+     * Open a menu that needs no extra data.
      */
     public static void open(Player player, @Nullable MenuProvider provider)
     {
@@ -35,7 +35,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开方块的菜单，附带方块位置
+     * Open a block menu with its position
      */
     public static void open(Player player, @Nullable MenuProvider provider, BlockPos pos)
     {
@@ -48,7 +48,7 @@ public final class MenuOpener
     }
 
     /**
-     * 打开数据取决于服务端刚构造出来的菜单时使用
+     * Use when opening data depends on the menu just constructed by the server
      */
     public static void open(Player player, @Nullable MenuProvider provider, BiConsumer<AbstractContainerMenu, RegistryFriendlyByteBuf> data)
     {

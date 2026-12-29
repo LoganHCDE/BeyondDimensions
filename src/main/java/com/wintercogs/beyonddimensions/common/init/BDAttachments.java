@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public final class BDAttachments
 {
-    // 玩家留在工作台里的物品与工作台的偏好，死亡后随玩家保留。早先只有合成格，存档里沿用这个 ID
+    // Items and preferences left in the workstation persist with the player after death. Originally only the crafting grid was stored under this ID.
     public static final AttachmentType<PlayerWorkbenches> WORKBENCHES = AttachmentRegistry.create(
             BeyondDimensions.makeId("crafting_grid"),
             builder -> builder.persistent(PlayerWorkbenches.CODEC).initializer(PlayerWorkbenches::new).copyOnDeath()
@@ -23,7 +23,7 @@ public final class BDAttachments
     }
 
     /**
-     * Fabric 自己的数据里还没有工作台时，从 NeoForge 或 Forge 存下的数据里读取
+     * If Fabric data has no workstation yet, read it from data saved by NeoForge or Forge.
      */
     public static void readOtherLoaders(ServerPlayer player, ValueInput input)
     {
@@ -41,7 +41,7 @@ public final class BDAttachments
     }
 
     /**
-     * 载入这个类即完成注册
+     * Loading this class completes registration.
      */
     public static void init()
     {

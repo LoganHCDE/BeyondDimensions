@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 各模组登记的联动模块。附属可以在自己的 fabric.mod.json 里登记：
+ * Integration modules registered by mods. Addons can register in their own fabric.mod.json:
  * <pre>{@code
  * "custom": {
- *   "beyonddimensions:integrations": [ { "mod": "目标模组", "requires": ["还需要的模组"], "class": "实现 IIntegrationModule 的类" } ],
+ *   "beyonddimensions:integrations": [ { "mod": "target mod", "requires": ["additional required mods"], "class": "class implementing IIntegrationModule" } ],
  *   "beyonddimensions:client_integrations": [ ... ]
  * }
  * }</pre>
- * 这里只读取类名，目标模组没有安装时不会加载对应的类
+ * Only class names are read here; the corresponding class is not loaded when the target mod is absent.
  */
 public final class ModuleRegistry
 {

@@ -9,48 +9,48 @@ import java.util.function.LongFunction;
 import java.util.function.ToLongFunction;
 
 /**
- * 一项设置的编辑方式：设置页上用哪种控件编辑它，以及哪些值合法，服务端也按它校验。每种控件有自己的工厂方法：
+ * The control used to edit a setting and its valid values, which the server also validates. Each control has a factory method:
  * <ul>
- *     <li>{@link #buttons}：分段按钮，全部选项并排，适合两到四个短选项</li>
- *     <li>{@link #cycle}：循环按钮，一次显示一项，用两侧的箭头切换，适合有先后顺序或较多的选项</li>
- *     <li>{@link #dropdown}：下拉菜单，点开后列出全部选项，适合选项很多、没有先后顺序的设置</li>
- *     <li>{@link #toggle}：开关，在设置名一行的右侧</li>
- *     <li>{@link #chip}：短按钮，同一组里相邻的几个并排成一行，悬停时显示设置名与说明</li>
- *     <li>{@link #number}：数值框，减号、可输入的数字与加号</li>
+ *     <li>{@link #buttons}: segmented buttons with all options side by side, suitable for two to four short options</li>
+ *     <li>{@link #cycle}: cycles through one option at a time with arrows on either side, for ordered or more numerous options</li>
+ *     <li>{@link #dropdown}: a dropdown listing all options, for many unordered options</li>
+ *     <li>{@link #toggle}: a switch on the right side of the setting name row</li>
+ *     <li>{@link #chip}: a short button; adjacent chips in a group share a row and show the name and description on hover</li>
+ *     <li>{@link #number}: a number field with minus, editable number and plus</li>
  * </ul>
- * 选择类的控件可以用 {@link Choice#withHints} 给每个选项加上说明，设置页显示选中项的说明
+ * Choice controls can use {@link Choice#withHints} to add descriptions for each option; the settings page shows the selected description
  */
 public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEditor.OnOff, SettingEditor.NumberField
 {
     /**
-     * 这个值能否被设置页选中；服务端拒绝不合法的值
+     * Whether this value can be selected on the settings page; the server rejects invalid values
      */
     boolean accepts(T value);
 
     /**
-     * 从若干选项中选一个：分段按钮、循环按钮或下拉菜单
+     * Select one of several options: segmented buttons, a cycle button or a dropdown
      */
     sealed interface Choice<T> extends SettingEditor<T> permits Buttons, Cycle, Dropdown
     {
         List<T> options();
 
         /**
-         * 选项名的语言键
+         * Translation key for the option name
          */
         Function<T, String> optionLabel();
 
         /**
-         * 选中项下方说明的语言键；为 null 时显示设置本身的说明
+         * Translation key for the description below the selected option; null shows the setting description
          */
         @Nullable Function<T, String> optionHint();
 
         /**
-         * 同一种控件，每个选项另有说明
+         * The same control with a separate description for each option
          */
         Choice<T> withHints(Function<T, String> optionHint);
 
         /**
-         * 同一种控件，只开放其中的一部分选项
+         * The same control with only a subset of options available
          */
         Choice<T> withOptions(List<T> options);
 
@@ -62,7 +62,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 分段按钮
+     * Segmented buttons
      */
     record Buttons<T>(List<T> options, Function<T, String> optionLabel,
                       @Nullable Function<T, String> optionHint) implements Choice<T>
@@ -87,7 +87,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 循环按钮
+     * Cycle button
      */
     record Cycle<T>(List<T> options, Function<T, String> optionLabel,
                     @Nullable Function<T, String> optionHint) implements Choice<T>
@@ -112,7 +112,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 下拉菜单
+     * Dropdown menu
      */
     record Dropdown<T>(List<T> options, Function<T, String> optionLabel,
                        @Nullable Function<T, String> optionHint) implements Choice<T>
@@ -137,7 +137,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 打开或关闭：开关或短按钮
+     * On or off: a toggle or chip
      */
     sealed interface OnOff<T> extends SettingEditor<T> permits Toggle, Chip
     {
@@ -153,7 +153,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 开关
+     * Toggle
      */
     record Toggle<T>(T on, T off) implements OnOff<T>
     {
@@ -165,9 +165,9 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 短按钮
+     * Chip
      *
-     * @param labelKey 按钮上文字的语言键，应当很短；完整的设置名在悬停提示里
+     * @param labelKey translation key for the button text, which should be short; the tooltip shows the full setting name
      */
     record Chip<T>(T on, T off, String labelKey) implements OnOff<T>
     {
@@ -180,10 +180,10 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 数值框：min 到 max 之间的整数
+     * Number field: an integer between min and max
      *
-     * @param toLong   设置值换成框里的数
-     * @param fromLong 框里的数换成设置值
+     * @param toLong   converts the setting value to the number in the field
+     * @param fromLong converts the number in the field to the setting value
      */
     record NumberField<T>(long min, long max, ToLongFunction<T> toLong,
                           LongFunction<T> fromLong) implements SettingEditor<T>
@@ -220,8 +220,8 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * @param on  打开时的值
-     * @param off 关闭时的值
+     * @param on  value when on
+     * @param off value when off
      */
     static <T> Toggle<T> toggle(T on, T off)
     {
@@ -229,7 +229,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * @param labelKey 按钮上文字的语言键，应当很短
+     * @param labelKey translation key for the button text, which should be short
      */
     static <T> Chip<T> chip(T on, T off, String labelKey)
     {
@@ -237,7 +237,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 以 int 保存的数值
+     * A number stored as int
      */
     static NumberField<Integer> number(int min, int max)
     {
@@ -245,7 +245,7 @@ public sealed interface SettingEditor<T> permits SettingEditor.Choice, SettingEd
     }
 
     /**
-     * 以 long 保存的数值
+     * A number stored as long
      */
     static NumberField<Long> number(long min, long max)
     {

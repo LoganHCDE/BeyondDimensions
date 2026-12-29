@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 其他模组的 {@link Storage} 的包装。没有固定槽位的存储以第一次访问时的内容作为槽位：它的视图在内容变动后可能失效或换成别的资源，
- * 所以只记下当时的种类与数量，搬运时按种类向存储存取。包装只在一次操作里使用，不要长期持有
+ * Wrapper for another mod's {@link Storage}. Storage without fixed slots uses its contents at first access as slots: views may become invalid or change resources after content changes,
+ * so only the types and amounts are recorded, and transfers insert or extract by type. Use the wrapper for one operation only; do not retain it.
  */
 abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implements IStackHandlerWrapper<T>
 {
     private final Storage<V> storage;
-    // 内部的一个单位合多少对外的单位：物品为 1，流体的 1 mB 合 81 droplet
+    // External units per internal unit: 1 for items, 81 droplets per 1 mB for fluids.
     private final long unit;
     private List<Content<V>> contents;
 
@@ -30,7 +30,7 @@ abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implement
     protected abstract V variantOf(T stack);
 
     /**
-     * 堆叠的数量；空堆叠为 0
+     * Stack amount, or 0 for an empty stack
      */
     protected abstract long countOf(T stack);
 
@@ -52,7 +52,7 @@ abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implement
         return contents.size();
     }
 
-    // 一格此刻的内容；没有固定槽位时是第一次访问时的内容
+    // Current content of a slot; for storage without fixed slots, content at first access.
     private Content<V> content(int slot)
     {
         if (slot < 0 || slot >= getSlots()) return null;
@@ -94,7 +94,7 @@ abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implement
     {
         long request = countOf(stack);
         if (request <= 0L) return 0L;
-        // 槽位可能刚刚消失：什么都没有放入，全部退回
+        // The slot may have just disappeared: nothing was inserted, so return everything
         if (content(slot) == null) return request;
         Storage<V> target = storage instanceof SlottedStorage<V> slotted ? slotted.getSlot(slot) : storage;
         return request - whole(request, transaction, (amount, nested) -> target.insert(variantOf(stack), amount, nested));
@@ -131,10 +131,10 @@ abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implement
     }
 
     /**
-     * 只搬运整数个内部单位。对方给出零头时撤销，再按去掉零头的数量重试
+     * Transfer only whole internal units. If the other side returns a remainder, roll back and retry with the remainder removed.
      *
-     * @param amount 内部单位的数量
-     * @return 实际搬运的数量，内部单位
+     * @param amount amount in internal units
+     * @return amount actually transferred in internal units
      */
     private long whole(long amount, TransactionContext transaction, Operation operation)
     {
@@ -149,7 +149,7 @@ abstract class ResourceStorageWrapper<V extends TransferVariant<?>, T> implement
                     nested.commit();
                     return Math.max(0L, moved / unit);
                 }
-                // moved 小于请求的数量，去掉零头后一定变小
+                // moved is less than the requested amount, so removing the remainder always makes it smaller.
                 request = moved / unit;
             }
         }

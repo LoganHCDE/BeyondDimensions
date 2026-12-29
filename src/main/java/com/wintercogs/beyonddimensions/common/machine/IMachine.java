@@ -9,16 +9,16 @@ import org.jspecify.annotations.Nullable;
 
 public interface IMachine
 {
-    // 用于方块
+    // For blocks
     public void working();
 
-    // 用于物品
+    // For items
     public void working(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot);
 
-    // 用于方块
+    // For blocks
     public boolean shouldWork();
 
-    // 用于物品
+    // For items
     public boolean shouldWork(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot);
 
 }

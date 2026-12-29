@@ -14,10 +14,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 把一类 JEI 配方填进存储界面的一个工作台，例如切石机配方填进切石机。存储菜单与终端菜单各注册一份
+ * Fill a type of JEI recipe into a workstation on the storage screen, such as a stonecutting recipe into the stonecutter. Register for each storage and terminal menu.
  *
- * @param <C> 存储菜单的类型
- * @param <R> 配方的类型
+ * @param <C> storage menu type
+ * @param <R> recipe type
  */
 public class WorkbenchRecipeTransferHandler<C extends DimensionsNetMenu, R> implements IRecipeTransferHandler<C, R>
 {
@@ -28,7 +28,7 @@ public class WorkbenchRecipeTransferHandler<C extends DimensionsNetMenu, R> impl
     private final Function<R, @Nullable Identifier> recipeId;
 
     /**
-     * @param recipeId 配方的 ID，工作台按它选中配方时给出，例如切石机；不需要时返回 null
+     * @param recipeId recipe ID when the workstation uses it to select a recipe, such as the stonecutter; return null if unnecessary
      */
     public WorkbenchRecipeTransferHandler(Class<C> containerClass, Supplier<MenuType<C>> menuType, IRecipeType<R> recipeType,
                                           Identifier workbench, Function<R, @Nullable Identifier> recipeId)

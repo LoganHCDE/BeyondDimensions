@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 
 /**
- * 流体的贴图与颜色，只在客户端加载
+ * Fluid texture and color, loaded only on the client
  */
 public final class BDFluidModels
 {
