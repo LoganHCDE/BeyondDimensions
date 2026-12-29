@@ -13,7 +13,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -247,12 +249,40 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             KeyAmount taken = extractDirectly(target, fits, false);
             if (taken.isEmpty())
                 return;
-            long left = Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
+            long left = placeWithRefund(taken, place, Map.of(target, -taken.amount()));
             if (left > 0L)
                 putBack(target, left);
             moved[0] = taken.amount() - left;
         });
         return new KeyAmount(target, moved[0]);
+    }
+
+    private final Map<IStackKey<?>, Long> pendingRefunds = new HashMap<>();
+
+    boolean hasPendingRefund()
+    {
+        return !pendingRefunds.isEmpty();
+    }
+
+    @Override
+    protected long insertionLimit(IStackKey<?> key)
+    {
+        return Math.min(slotCapacity, Long.MAX_VALUE - pendingRefunds.getOrDefault(key, 0L));
+    }
+
+    // The recipient can deposit or start another transfer before it reports how much it took.
+    long placeWithRefund(KeyAmount taken, ToLongFunction<KeyAmount> place, Map<IStackKey<?>, Long> deductions)
+    {
+        deductions.forEach((key, delta) -> pendingRefunds.merge(key, -delta, Long::sum));
+        try
+        {
+            return Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
+        }
+        finally
+        {
+            deductions.forEach((key, delta) -> pendingRefunds.compute(key,
+                    (k, reserved) -> reserved + delta == 0L ? null : reserved + delta));
+        }
     }
 
     /**
