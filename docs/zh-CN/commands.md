@@ -21,7 +21,7 @@
 
 ## 服务端配置
 
-每个世界的配置保存在 `serverconfig/beyonddimensions-server.toml`。整合包可以通过 `defaultconfigs/beyonddimensions-server.toml` 设置新世界的默认值。也可以在模组列表中通过 NeoForge 的配置界面修改。
+每个世界的配置保存在 `serverconfig/beyonddimensions-server.toml`。整合包可以通过 `defaultconfigs/beyonddimensions-server.toml` 设置新世界的默认值。安装 Mod Menu 后，也可以在模组列表的配置界面中修改。
 
 | 选项 | 默认值 | 作用 |
 | --- | --- | --- |

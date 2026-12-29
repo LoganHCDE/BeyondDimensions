@@ -29,12 +29,13 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
 
 <img src="docs/images/en/terminal.png" align="right" width="320" alt="The crafting terminal holding energy, fluids, chemicals, mana, source and items">
 
-<sub>The pictures were taken on Minecraft 1.21.1. Mana and source are not available on 26.4 yet.</sub>
+<sub>The pictures were taken on Minecraft 1.21.1. Chemicals, mana and source are not available on Fabric.</sub>
 
 ### One network for everything
 
-- Items, fluids and Forge Energy, plus chemicals when Mekanism is installed. Mana, source and warden souls need Botania,
-  Ars Nouveau or Industrial Foregoing Souls, which have no Minecraft 26.4 version yet.
+- Items, fluids and energy. The energy is the Team Reborn Energy that Fabric tech mods use, and 1 E counts as 1 FE.
+  Chemicals, mana, source and warden souls need Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls, which have no
+  Fabric version for Minecraft 26.4.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
 - The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
 
@@ -45,7 +46,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
   and extra data `&`. Leave things out with `-` and allow alternatives with `|`.
 - Make your own category tabs with icons, search rules and hand-picked resources.
 - Sort by name, amount, mod, creative tab, stack size, first stored or last changed.
-- Craft in the built-in grid, with recipe transfer from JEI, and from EMI on the Minecraft versions that have it.
+- Craft in the built-in grid, with recipe transfer from JEI.
 - In survival, middle-click a block with an empty hand to take a stack of it from the network; sneak and middle-click
   to put the stack in your hand into the network.
 
@@ -60,7 +61,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
 | Block | What it does |
 | --- | --- |
 | Dimensional Network Pathway | Opens the whole network to pipes, hoppers and other mods' storage |
-| Dimensional Network Energy Pathway | Does the same for Forge Energy, with a live flow graph, and can push energy out |
+| Dimensional Network Energy Pathway | Does the same for energy, with a live flow graph, and can push energy out |
 | Network Interface | Pulls resources out of the network, or takes them in from outside |
 | Network Pump | Pulls resources from neighboring containers into the network |
 | Network Hopper | Collects dropped items, XP orbs and fluids |
@@ -76,7 +77,7 @@ copies and pastes their settings in a few clicks.
 
 | Item | What it does |
 | --- | --- |
-| Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
+| Portable Network Terminal | Your terminal, in the inventory or a Trinkets slot |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
 | Network Feeder | Feeds you automatically |
 | Network Restocker | Restocks your inventory automatically |
@@ -108,13 +109,14 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 
 ## Compatibility
 
-On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table
-have no 26.4 version yet; they work on the versions of Minecraft they support.
+On Fabric 26.4 the mod works with [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), JEI, Jade and Mod Menu.
+None of the mods in this table has a Fabric version for Minecraft 26.4; they work on the versions and loaders they support.
 
 Worlds from the 26.x versions load directly. Networks and machines of a Minecraft 1.21.1 world last saved with 0.9 are
 imported when it first starts on 26.4, but not if the world was opened on another 26.x version before. In that case,
 bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped
-and named in the log, and trying again needs that backup. The [changelog](docs/CHANGELOG.md) has the details.
+and named in the log, and trying again needs that backup. Worlds saved on NeoForge or Forge can be opened on Fabric too;
+chemicals in them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the details.
 
 | Mod | What Beyond Dimensions adds |
 | --- | --- |
@@ -135,18 +137,22 @@ This port is not on CurseForge, so build it yourself. Install Java 25 and run:
 ./gradlew build
 ```
 
-Put `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` in the `mods` folder, and also install:
+Put `build/libs/beyonddimensions-26.4.1-fabric-0.9.1.jar` in the `mods` folder, and also install:
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4, the library its screens are built with;
-- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
-  compatible Kotlin runtime mod).
+- [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 and
+  [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4, or newer versions for 26.4;
+- CompixelUI, the library its screens are built with. It has no official Fabric version, so this branch contains a port in
+  [`compixelui-fabric`](compixelui-fabric), which the same command builds into `compixelui-fabric/build/libs`.
+
+This is a native Fabric version. It doesn't need Kilt.
 
 ### Supported versions
 
 | Minecraft | Loader | Branch | Status |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | this branch | Beta (unofficial) |
+| 26.4 | NeoForge | [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) | Beta (unofficial) |
 | 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | Beta (unofficial) |
+| 26.4 | Fabric | this branch | Beta (unofficial) |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | Active |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | Active |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | Active |
@@ -177,8 +183,11 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
+
+The files in `src/generated/resources` come from the data generators on the [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) branch. Change
+them there and copy them over.
 
 ## Contributing
 

@@ -1,6 +1,6 @@
 ## English
 
-0.9.1 for Minecraft 26.4 brings every feature of 0.8 and 0.9 from 1.21.1 to the NeoForge 26.x line, which was still on 0.7.32. It needs CompixelUI and Kotlin; read "Upgrading" at the end before updating.
+0.9.1 for Minecraft 26.4 is the first Fabric version. It has every feature of 0.8 and 0.9, except integrations with mods that have no Fabric version for 26.4. It needs CompixelUI, Fabric API and Fabric Language Kotlin; read "Upgrading" at the end before updating.
 
 ### Interface
 
@@ -27,7 +27,7 @@
 
 - Resources that can't be read for now are kept as Error Data items and restored once their mod is back. Stored resources are saved one by one, so when one cannot be saved, the rest still save.
 - A transfer that another mod cancels now restores the contents of networks and machines exactly.
-- Curios slots work again for the Portable Network Terminal and the Network Magnet.
+- The Portable Network Terminal and the Network Magnet can be worn in the belt and necklace slots of Trinkets.
 - Deleted networks no longer accept resources.
 - The Energy Network screen no longer cuts off its tab labels and an unlimited capacity in most languages.
 - Network furnaces finish an item on the tick its progress completes, like a vanilla furnace, instead of one tick later. They no longer burn fuel while the output is full, and swapping the input starts the new item from zero, even while the furnace is out of fuel. Breaking one drops the experience it still holds.
@@ -40,14 +40,16 @@
 
 ### Compatibility
 
-- Works with Applied Energistics 2, Mekanism, Curios, JEI and Jade.
-- Refined Storage, Create, Botania, Ars Nouveau, Industrial Foregoing Souls, Just Enough Characters, Polymorph, EMI, KubeJS, Applied Flux and Applied Mekanistics have no version for 26.4 yet, so their integrations are left out. Without the last two, an ME network can reach the items and fluids of a network, but not its energy and chemicals.
+- Works with Trinkets Updated, JEI, Jade and Mod Menu, and with storage, fluid and energy mods that use the Fabric Transfer API or Team Reborn Energy.
+- Fabric counts fluids in droplets, 81 to a millibucket. Networks store whole millibuckets, so an amount smaller than that stays in the other tank. A water bottle holds a third of a bucket, which is not a whole number of millibuckets, so bottles can't be filled or emptied on a network.
+- Applied Energistics 2, Mekanism, Curios, Refined Storage, Create, Botania, Ars Nouveau, Industrial Foregoing Souls, Just Enough Characters, Polymorph, EMI and KubeJS have no Fabric version for 26.4 that this port supports, so their integrations are left out.
 
 ### Upgrading
 
-- Requires **CompixelUI 0.3.4 or newer** (`[0.3.4,0.4)`) and a compatible Kotlin runtime such as Kotlin for Forge.
+- Requires **CompixelUI 0.3.4 or newer** (`>=0.3.4 <0.4`), Fabric API and Fabric Language Kotlin.
 - Back up your world first, because it can't go back to an older version afterwards. Networks from the 26.x versions are converted when they load.
-- Worlds from Minecraft 1.21.1 last saved with 0.9 can be opened too: networks, members, primary networks, machines and bound items keep their contents and settings, and the items in them are converted to the 26.4 format. Resources from mods without a 26.4 version become Error Data items.
+- Worlds from Minecraft 1.21.1 last saved with 0.9 can be opened too: networks, members, primary networks, machines and bound items keep their contents and settings, and the items in them are converted to the 26.4 format. Resources from mods that are missing, such as Mekanism's chemicals, become Error Data items.
+- Worlds saved on NeoForge 26.4 or Forge 26.4 can be opened on Fabric too, including the items left in a player's workbench.
 - The import runs when such a world first starts on 26.4. The world doesn't start if a file can't be accessed, the networks can't be written to disk, the old list of network numbers is damaged or incomplete, or another file has the name of an imported network. The error says what to do, and the next start tries again.
 - Nothing is imported if the world was opened on another 26.x version before, and the log says so. In such a world the same number can stand for an old and a new network, so machines from 1.21.1 and all items bound before 26.4 are unbound. They keep their contents and settings; bind them again with Shift + right-click, machines with an empty hand. To keep the old networks, use a backup made on 1.21.1 instead.
 - The default key to open the network is <kbd>Y</kbd> on 26.2 and later, because Minecraft uses <kbd>O</kbd>, the key on 1.21.1, for its friends list.
@@ -55,11 +57,11 @@
 - The configuration was reorganized, and moved or renamed options return to their defaults. The storage screen settings are now in `beyonddimensions-client.toml`, and the Network Interface options are in the server config.
 - Network Interfaces, Dimensional Network Energy Pathways and Network Pumps placed on 26.3 or older 26.x versions had no direction, so they now face north. All their sides stay open for input and output, as before.
 - Resource packs: full blocks now use one texture per face (`textures/block/<block>/<face>.png`), and the old screen textures are gone.
-- Add-ons: `CombinedItemHandlerWrapper` is gone, because NeoForge replaced the item handlers it combined. Use NeoForge's `CombinedResourceHandler`.
+- Add-ons: each event has its own `EVENT`, capabilities are Fabric API lookups, and integration modules are listed under `custom` in `fabric.mod.json`.
 
 ## 中文
 
-0.9.1 的 Minecraft 26.4 版将 1.21.1 上 0.8 与 0.9 的全部功能带到 NeoForge 26.x，此前 26.x 停留在 0.7.32。本版需要 CompixelUI 和 Kotlin，更新前请先阅读文末的“升级提示”。
+0.9.1 的 Minecraft 26.4 版是第一个 Fabric 版本，包含 0.8 与 0.9 的全部功能，没有 26.4 Fabric 版本的模组联动除外。本版需要 CompixelUI、Fabric API 和 Fabric Language Kotlin，更新前请先阅读文末的“升级提示”。
 
 ### 界面
 
@@ -86,7 +88,7 @@
 
 - 暂时无法解析的资源会保存为“错误数据”物品，模组装回后自动还原。资源逐个保存，某个资源无法保存时，其余资源仍正常保存。
 - 其他模组取消传输时，网络与机器中的内容现在会准确还原。
-- 便携网络终端和网络磁铁恢复对 Curios 饰品栏的支持。
+- 便携网络终端和网络磁铁可以佩戴在 Trinkets 的腰带与项链栏。
 - 已删除的网络不再接收资源。
 - 能量网络界面的页签文字与“无上限”容量在多数语言下不再显示不全。
 - 网络熔炉在进度走满的那一刻就产出物品，与原版熔炉一致，不再晚一刻；输出槽已满时也不再消耗燃料，换入其他物品时重新熔炼，熄火时也一样。拆除时掉落尚未领取的经验。
@@ -99,14 +101,16 @@
 
 ### 模组联动
 
-- 支持应用能源 2、通用机械、Curios、JEI 和 Jade。
-- 精致存储、机械动力、植物魔法、新生魔艺、工业先锋：灵魂涌动、通用拼音搜索、Polymorph、EMI、KubeJS、Applied Flux 和 Applied Mekanistics 尚无 26.4 版本，因此本版不含这些联动。缺少后两者时，ME 网络可以存取维度网络中的物品和流体，但不能存取能量和化学品。
+- 支持 Trinkets Updated、JEI、Jade 和 Mod Menu，以及使用 Fabric Transfer API 或 Team Reborn Energy 的存储、流体与能量模组。
+- Fabric 以 droplet 计量流体，1 mB 等于 81 droplet。网络按整 mB 存储，不足 1 mB 的部分留在对方的储罐里。水瓶装三分之一桶水，不是整数 mB，因此不能用网络装满或倒空水瓶。
+- 应用能源 2、通用机械、Curios、精致存储、机械动力、植物魔法、新生魔艺、工业先锋：灵魂涌动、通用拼音搜索、Polymorph、EMI 和 KubeJS 没有本移植支持的 26.4 Fabric 版本，因此本版不含这些联动。
 
 ### 升级提示
 
-- 需要安装 **CompixelUI 0.3.4 及以上版本**（`[0.3.4,0.4)`）以及兼容的 Kotlin 运行时（如 Kotlin for Forge）。
+- 需要安装 **CompixelUI 0.3.4 及以上版本**（`>=0.3.4 <0.4`）、Fabric API 和 Fabric Language Kotlin。
 - 请先备份存档，升级后不能再用旧版本打开。26.x 版本的网络会在加载时转换。
-- 最后由 0.9 保存的 Minecraft 1.21.1 存档也可以打开：网络、成员、主网络、机器和已绑定的物品保留原有内容与设置，其中的物品会转换为 26.4 的格式。没有 26.4 版本的模组的资源会变为“错误数据”物品。
+- 最后由 0.9 保存的 Minecraft 1.21.1 存档也可以打开：网络、成员、主网络、机器和已绑定的物品保留原有内容与设置，其中的物品会转换为 26.4 的格式。缺少对应模组的资源（如通用机械的化学品）会变为“错误数据”物品。
+- 在 NeoForge 26.4 或 Forge 26.4 上保存的存档也可以用 Fabric 打开，玩家留在工作台中的物品也会保留。
 - 导入在这类存档首次用 26.4 启动时进行。如果文件被占用、网络无法写入磁盘、旧的网络编号记录损坏或不完整，或网络文件的位置上有其他文件，存档不会启动，错误信息会说明处理方法，下次启动时会重试。
 - 已用其他 26.x 版本打开过的存档不会导入，日志会给出提示。这类存档中，同一个编号可能对应新旧两个网络，因此来自 1.21.1 的机器，以及在 26.4 之前绑定的所有物品都会解除绑定。它们的内容和设置保留，潜行并右键即可重新绑定，机器需空手操作。如需保留旧网络，请改用在 1.21.1 上制作的备份。
 - 26.2 及以后的版本中，打开网络的默认按键是 <kbd>Y</kbd>。1.21.1 上的 <kbd>O</kbd> 已被 Minecraft 用于好友列表。
@@ -114,4 +118,4 @@
 - 配置已重新整理，移动或更名的选项会恢复默认值。存储界面的设置位于 `beyonddimensions-client.toml`，网络接口的选项位于服务端配置。
 - 在 26.3 及更早的 26.x 版本中放置的网络接口、维度网络能量通道和网络泵原本没有朝向，现在正面朝北，所有面仍可输入和输出。
 - 资源包：完整方块的贴图改为每个面一个文件（`textures/block/<方块>/<面>.png`），旧的界面贴图已删除。
-- 附属模组：NeoForge 已用新的接口取代物品处理器，`CombinedItemHandlerWrapper` 随之移除，请改用 NeoForge 的 `CombinedResourceHandler`。
+- 附属模组：每个事件都有自己的 `EVENT`，能力改为 Fabric 的 API lookup，联动模块在 `fabric.mod.json` 的 `custom` 中声明。

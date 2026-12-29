@@ -49,7 +49,7 @@ if (net != null)
 
 ## Events
 
-Posted on `NeoForge.EVENT_BUS`, on the server:
+Each event has its own `EVENT`, such as `DimensionsNetEvent.Created.EVENT.register(...)`. They are posted on the server:
 
 | Event | When |
 | --- | --- |
@@ -65,20 +65,18 @@ Merging two networks destroys the one merged in, so it posts `Destroyed`.
 ## Keep data on a network
 
 A `NetDataType` stores a value of your own with each network: saved with it, merged when networks merge and passed to
-`Destroyed`. Register it in `BDRegistries.NET_DATA_TYPE_KEY`:
+`Destroyed`. Register it in `BDRegistries.NET_DATA_TYPES`:
 
 ```java
-public static final DeferredRegister<NetDataType<?>> NET_DATA =
-        DeferredRegister.create(BDRegistries.NET_DATA_TYPE_KEY, "examplemod");
-
-public static final Supplier<NetDataType<Integer>> UPGRADES = NET_DATA.register("upgrades",
-        () -> NetDataType.builder(() -> 0)
+public static final NetDataType<Integer> UPGRADES = Registry.register(BDRegistries.NET_DATA_TYPES,
+        Identifier.fromNamespaceAndPath("examplemod", "upgrades"),
+        NetDataType.builder(() -> 0)
                 .codec(Codec.INT)
                 .merge(Integer::sum)
                 .build());
 
-int upgrades = net.getOrCreateData(UPGRADES.get());
-net.updateData(UPGRADES.get(), count -> count + 1);
+int upgrades = net.getOrCreateData(UPGRADES);
+net.updateData(UPGRADES, count -> count + 1);
 ```
 
 `getExistingData`, `setData` and `removeData` work the same way. Keep values immutable and change them through
@@ -92,11 +90,11 @@ saving. This suits caches and recent records.
 
 `NetTickTasks.register` runs a task for every loaded network at the start of each server tick, in registration order,
 so you need neither your own tick event nor a list of networks. Deleted and temporary networks are skipped. Register
-during mod construction; this one makes upgraded networks use 10 FE per tick:
+in your mod initializer; this one makes upgraded networks use 10 FE per tick:
 
 ```java
 NetTickTasks.register(Identifier.fromNamespaceAndPath("examplemod", "upkeep"), net -> {
-    if (net.getOrCreateData(UPGRADES.get()) > 0)
+    if (net.getOrCreateData(UPGRADES) > 0)
         net.getUnifiedStorage().extract(EnergyStackKey.INSTANCE, 10, false, false);
 });
 ```

@@ -39,6 +39,8 @@ public static final DeferredHolder<MachineType, MachineType> PRESS = TYPES.regis
                 .build());
 ```
 
+`DeferredRegister` 是超越维度 `platform` 包中的类，需要在模组初始化时调用 `SETTINGS.register()` 和 `TYPES.register()`。
+
 机器类型可以通过 `entry` 覆盖某项设置在该类机器上的名称、说明、编辑方式或默认值，例如用 `withOptions` 只开放部分选项，或把开关换成短按钮。`section(label)` 将其后声明的设置归入一组，设置页在组前显示标题。
 
 ## 实现 Machine

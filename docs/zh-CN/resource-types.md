@@ -60,29 +60,27 @@ StackKeyRegistry.registerType(HeatStackKey.INSTANCE);
 
 ## 4. 能力
 
-管道和机器通过能力访问资源，因此需要将新资源接入其他模组所使用的能力：
+管道和机器通过 Fabric 的 API lookup 访问资源，因此需要将新资源接入其他模组所使用的 lookup，代码中的名称仍为“能力”：
 
 | 接口 | 作用 |
 | --- | --- |
-| `CapabilityHelper.BlockCapabilityMap.put(id, capability)` | 指定该资源对应的方块能力 |
-| `CapabilityHelper.ItemCapabilityMap.put(id, capability)` | 指定该资源对应的物品能力 |
+| `CapabilityHelper.BlockCapabilityMap.put(id, capability)` | 指定该资源对应的 `BlockApiLookup` |
+| `CapabilityHelper.ItemCapabilityMap.put(id, capability)` | 指定该资源对应的 `ItemApiLookup` |
 | `CapabilityHelper.registerUSHandler(key, storage -> handler)` | 将网络包装为该能力 |
 | `CapabilityHelper.registerStackTypedHandler(key, slots -> handler)` | 将超越维度的槽位存储（如网络接口内的存储）包装为该能力 |
 | `StackHandlerWrapperHelper.stackWrappers.put(id, handler -> wrapper)` | 将其他模组的处理器包装为 `IStackHandlerWrapper`，供超越维度的机器操作 |
 
 `IStackHandlerWrapper` 需要实现接收 `TransactionContext` 的插入与提取，由调用方提交或回滚。带 `sim` 参数的版本会自己打开根事务并立即生效，因此在已打开的事务中调用会抛出异常。
 
-在 1.21.1 上，包装器实现的是带 `sim` 的版本。移植到 26.4 时，改为接收事务并传给对方的处理器：
+在 1.21.1 上，包装器实现的是带 `sim` 的版本。移植到 Fabric 时，改为接收事务并传给对方的存储：
 
 ```java
 // 1.21.1
 public long insert(ItemStack stack, boolean sim) { return handler.insertItem(0, stack, sim).getCount(); }
 
-// 26.4
+// Fabric 26.4
 public long insert(ItemStack stack, TransactionContext transaction)
 {
-    return stack.getCount() - handler.insert(ItemResource.of(stack), stack.getCount(), transaction);
+    return stack.getCount() - storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
 }
 ```
-
-如需让该资源进入应用能源 2，将转换函数加入 `AEHelper.ISTACK_TO_AEKEY_MAP` 和 `AEKEY_TO_STACK_TYPE_MAP`。

@@ -66,13 +66,14 @@ StackKeyRegistry.registerType(HeatStackKey.INSTANCE);
 
 ## 4. Capabilities
 
-For pipes and machines to reach the resource, connect it to the capability that other mods use for it:
+For pipes and machines to reach the resource, connect it to the API lookup that other mods use for it. The names in the code still say
+capability:
 
 | Hook | Connects |
 | --- | --- |
-| `CapabilityHelper.BlockCapabilityMap.put(id, capability)` | The block capability for this type |
-| `CapabilityHelper.ItemCapabilityMap.put(id, capability)` | The item capability for this type |
-| `CapabilityHelper.registerUSHandler(key, storage -> handler)` | A network, seen through that capability |
+| `CapabilityHelper.BlockCapabilityMap.put(id, capability)` | The `BlockApiLookup` for this type |
+| `CapabilityHelper.ItemCapabilityMap.put(id, capability)` | The `ItemApiLookup` for this type |
+| `CapabilityHelper.registerUSHandler(key, storage -> handler)` | A network, seen through that lookup |
 | `CapabilityHelper.registerStackTypedHandler(key, slots -> handler)` | BD's slot storages, such as a Network Interface's, seen through it |
 | `StackHandlerWrapperHelper.stackWrappers.put(id, handler -> wrapper)` | Another mod's handler, seen as an `IStackHandlerWrapper` that BD's machines can work with |
 
@@ -80,18 +81,15 @@ An `IStackHandlerWrapper` implements insert and extract with a `TransactionConte
 The versions with a `sim` parameter open their own root transaction and take effect at once, so they throw an exception
 while another transaction is open.
 
-On 1.21.1, wrappers implemented the `sim` versions. To move one to 26.4, replace the parameter and pass the transaction on:
+On 1.21.1, wrappers implemented the `sim` versions. To move one to Fabric, replace the parameter and pass the transaction on:
 
 ```java
 // 1.21.1
 public long insert(ItemStack stack, boolean sim) { return handler.insertItem(0, stack, sim).getCount(); }
 
-// 26.4
+// Fabric 26.4
 public long insert(ItemStack stack, TransactionContext transaction)
 {
-    return stack.getCount() - handler.insert(ItemResource.of(stack), stack.getCount(), transaction);
+    return stack.getCount() - storage.insert(ItemVariant.of(stack), stack.getCount(), transaction);
 }
 ```
-
-To carry the type into Applied Energistics 2, add its conversions to `AEHelper.ISTACK_TO_AEKEY_MAP` and
-`AEKEY_TO_STACK_TYPE_MAP`.

@@ -22,7 +22,8 @@ On the client, `/bdtools searchCache clear` clears the tooltip text that search 
 ## Server configuration
 
 Each world keeps its settings in `serverconfig/beyonddimensions-server.toml`; a modpack sets the defaults for new worlds
-with `defaultconfigs/beyonddimensions-server.toml`. NeoForge's config screen in the mod list edits it too.
+with `defaultconfigs/beyonddimensions-server.toml`. With Mod Menu installed, the config screen in
+the mod list edits it too.
 
 | Option | Default | Does |
 | --- | --- | --- |

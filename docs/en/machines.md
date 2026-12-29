@@ -44,6 +44,9 @@ public static final DeferredHolder<MachineType, MachineType> PRESS = TYPES.regis
                 .build());
 ```
 
+`DeferredRegister` is the one in BD's `platform` package. Call `SETTINGS.register()` and `TYPES.register()` in your mod
+initializer.
+
 A machine type can change a setting's label, hint, editor or default for its own machines through the `entry` builder,
 for example to offer only some of the options with `withOptions` or to show a toggle as a chip. `section(label)` puts
 the settings declared after it in a titled group on the settings page.

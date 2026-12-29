@@ -28,11 +28,11 @@
 
 <img src="docs/images/zh-CN/terminal.png" align="right" width="320" alt="合成终端里存着能量、流体、化学品、魔力、魔源和物品">
 
-<sub>图片摄于 Minecraft 1.21.1，26.4 暂不支持魔力和魔源。</sub>
+<sub>图片摄于 Minecraft 1.21.1，Fabric 版不支持化学品、魔力和魔源。</sub>
 
 ### 一个网络存下一切
 
-- 支持物品、流体和 FE 能量，安装通用机械后还支持化学品。魔力、魔源和监守者之魂分别需要植物魔法、新生魔艺和工业先锋：灵魂涌动，这些模组暂无 Minecraft 26.4 版本。
+- 支持物品、流体和能量。能量使用 Fabric 科技模组通用的 Team Reborn Energy，1 E 等于 1 FE。化学品、魔力、魔源和监守者之魂分别需要通用机械、植物魔法、新生魔艺和工业先锋：灵魂涌动，这些模组没有 Minecraft 26.4 的 Fabric 版本。
 - 最多存二十多亿种资源，每种最多 2⁶³−1 个。
 - 界面支持容器交互：手持桶、储罐等容器点击存储格，即可装入或倒出。
 
@@ -42,7 +42,7 @@
 - 搜索支持名称和拼音，也支持按模组 `@`、标签 `#`、提示文字 `$`、资源 ID `*`、资源类型 `~`、耐久 `%<50` 和额外数据 `&` 搜索；`-` 表示排除，`|` 表示“或”。
 - 可以自建分类页，设置图标和搜索规则，以及标记特定资源。
 - 能按名称、数量、模组、创造标签页、最大堆叠、存入时间或变动时间排序。
-- 自带合成格，可以从 JEI 转移配方；在有 EMI 的 Minecraft 版本上也支持 EMI。
+- 自带合成格，可以从 JEI 转移配方。
 - 生存模式下，空手对准方块按中键，可从网络取出一组该方块；潜行时按中键，可将手中的物品存入网络。
 
 <br clear="right">
@@ -71,7 +71,7 @@
 
 | 物品 | 作用 |
 | --- | --- |
-| 便携网络终端 | 放在背包或饰品栏里的终端 |
+| 便携网络终端 | 放在背包或 Trinkets 饰品栏里的终端 |
 | 网络磁铁 | 收集掉落物、经验球和流体 |
 | 网络喂食器 | 自动喂食 |
 | 网络补货器 | 自动补货 |
@@ -99,9 +99,9 @@
 
 ## 模组联动
 
-Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，表中的其他模组尚无 26.4 版本，请在它们支持的 Minecraft 版本上使用。
+Fabric 26.4 上支持 [Trinkets Updated](https://modrinth.com/mod/trinkets-updated)、JEI、Jade 和 Mod Menu。表中的模组都没有 Minecraft 26.4 的 Fabric 版本，请在它们支持的版本与加载器上使用。
 
-26.x 版本的存档可以直接读取。最后由 0.9 保存的 Minecraft 1.21.1 存档，会在 26.4 上首次启动时导入网络和机器，已用其他 26.x 版本打开过的存档不会导入，其中的物品和旧机器需要重新绑定。请先备份存档：无法读取的网络会跳过并写入日志，重试时需要这份备份。详见[更新日志](docs/CHANGELOG.md)。
+26.x 版本的存档可以直接读取。最后由 0.9 保存的 Minecraft 1.21.1 存档，会在 26.4 上首次启动时导入网络和机器，已用其他 26.x 版本打开过的存档不会导入，其中的物品和旧机器需要重新绑定。请先备份存档：无法读取的网络会跳过并写入日志，重试时需要这份备份。NeoForge 或 Forge 上保存的存档也可以在 Fabric 上打开，其中的化学品会保留为错误数据物品。详见[更新日志](docs/CHANGELOG.md)。
 
 | 模组 | 联动内容 |
 | --- | --- |
@@ -122,17 +122,20 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 ./gradlew build
 ```
 
-把 `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` 放进 `mods` 文件夹，并安装：
+把 `build/libs/beyonddimensions-26.4.1-fabric-0.9.1.jar` 放进 `mods` 文件夹，并安装：
 
-- [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 的 NeoForge 26.4 版：超越维度的界面库；
-- Kotlin：安装 [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge)（或其他兼容的 Kotlin 运行时模组）。
+- [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 与 [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4，或适用于 26.4 的更新版本；
+- CompixelUI：超越维度的界面库，没有官方的 Fabric 版。本分支的 [`compixelui-fabric`](compixelui-fabric) 附带一份移植，会一并构建到 `compixelui-fabric/build/libs`。
+
+这是原生的 Fabric 版本，不需要 Kilt。
 
 ### 版本支持
 
 | Minecraft | 加载器 | 分支 | 状态 |
 | --- | --- | --- | --- |
-| 26.4 | NeoForge | 当前分支 | 测试版（非官方） |
+| 26.4 | NeoForge | [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) | 测试版（非官方） |
 | 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | 测试版（非官方） |
+| 26.4 | Fabric | 当前分支 | 测试版（非官方） |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | 更新中 |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | 更新中 |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | 更新中 |
@@ -159,7 +162,9 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 
 ## 开发者
 
-本移植没有发布到 Maven 仓库。用 `./gradlew publishToMavenLocal` 安装到本地后，坐标为 `com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1`。正式版本的引入方式见[原仓库](https://github.com/Frostbite-time/BeyondDimensions)。
+本移植没有发布到 Maven 仓库。用 `./gradlew publishToMavenLocal` 安装到本地后，坐标为 `com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1`。正式版本的引入方式见[原仓库](https://github.com/Frostbite-time/BeyondDimensions)。
+
+`src/generated/resources` 中的文件由 [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) 分支的数据生成器产出，请在那里修改后复制过来。
 
 ## 参与贡献
 
