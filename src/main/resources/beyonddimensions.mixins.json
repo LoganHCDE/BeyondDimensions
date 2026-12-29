@@ -9,6 +9,7 @@
     "StructureTemplateMixin"
   ],
   "client": [
+    "SlotWidgetMixin",
     "KeyboardHandlerMixin"
   ],
   "injectors": {
