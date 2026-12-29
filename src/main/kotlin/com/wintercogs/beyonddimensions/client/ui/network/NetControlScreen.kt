@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.api.dimensionnet.NetControlAction
 import com.wintercogs.beyonddimensions.api.dimensionnet.NetPermissionlevel
 import com.wintercogs.beyonddimensions.client.ui.base.BdMenuScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -53,7 +54,7 @@ data class MemberView(
 /** Network controller: borderless striped member list + permissions panel on the right */
 class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Component) :
     BdMenuScreen<NetControlMenu>(menu, title) {
-    private val text = NetControlText(title.string)
+    private val labels = Localized { NetControlText(title.string) }
 
     private var members = emptyList<NetControlMenu.Member>()
     private var views = emptyList<MemberView>()
@@ -76,6 +77,7 @@ class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Compon
 
     @Composable
     override fun Content() {
+        val text by gameState { labels.current() }
         val networkId by gameState { container.networkId() }
         val customName by gameState { container.networkName() }
         val members by gameState { readMembers() }

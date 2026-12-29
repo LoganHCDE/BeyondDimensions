@@ -35,6 +35,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -413,13 +414,20 @@ public final class BuiltinSlotInteractions
     // Drop key: drop one from storage, or one stack with Ctrl, up to one vanilla stack.
     private static boolean drop(SlotClick c)
     {
+        if (!(c.player() instanceof ServerPlayer player) || player.hasDisconnected())
+            return true;
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         long limit = c.ctrl() ? key.getVanillaMaxStackSize() : 1;
-        extractInto(c, key, limit, KeyAmount::amount,
-                taken -> {
-                    var dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
-                    return dropped == null || c.player().level().getEntity(dropped.getUUID()) != dropped ? taken.amount() : 0L;
-                });
+        extractInto(c, key, limit, KeyAmount::amount, taken -> {
+            var dropped = player.drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
+            if (dropped == null)
+                return taken.amount();
+            // A listener can collect and discard the drop before drop() returns.
+            // The entity manager also knows about drops in chunks that are still loading.
+            if (dropped.isRemoved() || player.level().getEntityManager().isLoaded(dropped.getUUID()))
+                return 0L;
+            return dropped.getItem().getCount();
+        });
         return true;
     }
 

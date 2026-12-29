@@ -358,7 +358,7 @@ final class StorageTransaction
         if (amount <= 0L || admits != null && !admits.test(key))
             return 0L;
         long current = amountOf(key);
-        if (current <= 0L && slotsInUse >= storage.slotMaxSize && !storage.hasReservedSlot(key))
+        if (current <= 0L && !storage.canAddKind(key, slotsInUse))
             return 0L;
         long limit = storage.insertionLimit(key);
         long room = current >= limit ? 0L : limit - current;

@@ -16,8 +16,10 @@ import dev.compixel.forge.slots.VanillaMenuSlotAdapter
 import net.minecraft.util.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.locale.Language
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
+import java.util.BitSet
 
 /**
  * Slot adapter for BD menus: displays virtual resources in native container screens and converts slot operations into menu commands.
@@ -27,6 +29,8 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     // Slots do not change after menu creation and can be read on any thread.
     private val resourceSlots: Set<Int> =
         menu.slots.filter { it is AbstractStackTypedSlot }.mapTo(HashSet()) { it.index }
+    private var language = Language.getInstance()
+    private val staleIcons = BitSet()
     private val resourceValues = HashMap<Int, KeyAmount>()
 
     /**
@@ -49,6 +53,13 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     private var lastStack: KeyAmount? = null
 
     fun tick() {
+        if (language !== Language.getInstance()) {
+            language = Language.getInstance()
+            icons.clear()
+            resourceValues.clear()
+            // Vanilla slots reuse the previous icon, including its translated name.
+            staleIcons.set(0, menu.slots.size)
+        }
         menu.commands().flushPreference()
     }
 
@@ -56,7 +67,11 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     fun isResource(slotId: Int) = slotId in resourceSlots
 
     override fun visual(slot: Slot, previous: MenuSlotVisual?): MenuSlotVisual {
-        if (slot !is AbstractStackTypedSlot) return super.visual(slot, previous)
+        if (slot !is AbstractStackTypedSlot) {
+            if (!staleIcons[slot.index]) return super.visual(slot, previous)
+            staleIcons.clear(slot.index)
+            return super.visual(slot, null)
+        }
         val resource = slot.stack
         val key = resource.key()
         // Flag slots represent only the resource type. Holding Shift prevents storage slots from reordering, leaving emptied resources in place shown as 0.

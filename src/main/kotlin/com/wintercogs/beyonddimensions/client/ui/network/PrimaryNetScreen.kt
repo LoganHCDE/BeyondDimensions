@@ -25,6 +25,7 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.PrimaryNetOption
 import com.wintercogs.beyonddimensions.api.dimensionnet.PrimaryNetSwitchAction
 import com.wintercogs.beyonddimensions.client.gui.NetMenuType
 import com.wintercogs.beyonddimensions.client.ui.base.BdMenuScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.BdMachineWindow
 import com.wintercogs.beyonddimensions.client.ui.component.BdScrollColumn
@@ -61,7 +62,7 @@ private fun PrimaryNetOption.displayName(): String = DimensionsNet.getNetworkNam
 /** Primary network switcher: search, select, and rename available networks, and open the primary network terminal with one button. */
 class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title: Component) :
     BdMenuScreen<PrimaryNetSwitcherMenu>(menu, title) {
-    private val text = PrimaryNetText(title.string)
+    private val labels = Localized { PrimaryNetText(title.string) }
 
     private fun selectNet(id: Int) =
         ClientPlayNetworking.send(PrimaryNetSwitchActionPacket(PrimaryNetSwitchAction.SET_EXPLICIT, id))
@@ -80,6 +81,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
 
     @Composable
     override fun Content() {
+        val text by gameState { labels.current() }
         val spectator by gameState { container.player.isSpectator }
         val primary by gameState { container.currentPrimaryNetId }
         val options by gameState { container.options }
@@ -289,7 +291,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
         modifier = Modifier.weight(1f).focusRequester(focus).narrate(tr("ui.beyonddimensions.primary.rename"), value),
     )
     OreIconButton(
-        contentDescription = remember { tr("gui.done") },
+        contentDescription = tr("gui.done"),
         modifier = Modifier.narrate(tr("gui.done")),
         onClick = done,
         style = OreButtonStyle.InlinePrimary,
@@ -297,7 +299,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
         OreIcon(OreGlyph.Checkmark)
     }
     OreIconButton(
-        contentDescription = remember { tr("gui.cancel") },
+        contentDescription = tr("gui.cancel"),
         modifier = Modifier.narrate(tr("gui.cancel")),
         onClick = { onCommit(null) },
         style = OreButtonStyle.InlineTonal,
