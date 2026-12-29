@@ -213,9 +213,7 @@ public final class BuiltinSlotInteractions
     private static void depositXp(SlotClick c, IStackKey<?> fluid, int levels)
     {
         int xp = XpUtil.xpToTakeForLevels(c.player(), levels);
-        int stored = XpExchangeItem.storeExperience((amount, simulate) -> c.insert(fluid, amount, simulate).amount(), xp);
-        if (stored > 0)
-            XpUtil.changeExperience(c.player(), -stored);
+        XpExchangeItem.storeExperience(c.player(), (amount, simulate) -> c.insert(fluid, amount, simulate).amount(), xp);
     }
 
     private static FluidStackKey xpFluid()
@@ -557,9 +555,21 @@ public final class BuiltinSlotInteractions
     {
         ItemStackKey bucket = new ItemStackKey(new ItemStack(Items.BUCKET));
         ItemStack filled = bucketOf(fluid);
-        if (accepts(target, filled) < 1 || !(c.storage() instanceof UnifiedStorage storage)
-                || !storage.extractAll(List.of(new KeyAmount(fluid, 1000), new KeyAmount(bucket, 1))))
+        if (accepts(target, filled) < 1)
             return false;
+        if (c.storage() instanceof UnifiedStorage storage)
+        {
+            if (!storage.extractAll(List.of(new KeyAmount(fluid, 1000), new KeyAmount(bucket, 1))))
+                return false;
+        }
+        else
+        {
+            // The slots of a Network Interface have no rules, so what the simulation offers is there
+            if (c.extract(fluid, 1000, true).amount() < 1000 || c.storage().extract(bucket, 1, true, false).isEmpty())
+                return false;
+            c.extract(fluid, 1000, false);
+            c.storage().extract(bucket, 1, false, false);
+        }
         ItemStack left = target.safeInsert(filled);
         if (!left.isEmpty())
             c.player().getInventory().placeItemBackInInventory(left, Prediction.SERVER_ONLY);

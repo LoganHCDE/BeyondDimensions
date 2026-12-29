@@ -137,7 +137,7 @@ public class NetMagnetItem extends BaseMachineItem
             Player player = entity instanceof Player p ? p : null;
             for (ItemEntity itemEntity : itemEntities)
             {
-                if (itemEntity == null || itemEntity.isRemoved())
+                if (itemEntity == null || itemEntity.isRemoved() || itemEntity.getItem().isEmpty())
                     continue;
                 ItemStackKey itemKey = new ItemStackKey(itemEntity.getItem());
                 if (filterMode.passes(filterSlots, itemKey, fuzzy))
@@ -171,6 +171,10 @@ public class NetMagnetItem extends BaseMachineItem
         ItemStack left = original.copy();
         // The inventory accepts drops only after their pickup cooldown, so newly dropped items do not immediately return.
         boolean inventoryOpen = player != null && !itemEntity.hasPickUpDelay();
+        // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
+        if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST && player != null))
+            return;
+        WorldPickup.reserve(itemEntity);
         switch (target)
         {
             case NETWORK_ONLY -> left = intoNetwork(storage, left);
@@ -182,29 +186,18 @@ public class NetMagnetItem extends BaseMachineItem
             }
             case INVENTORY_FIRST ->
             {
-                // Wait for the pickup cooldown before collecting newly dropped items, or they would enter the network and could not be dropped.
-                if (player != null && !inventoryOpen)
-                    return;
                 if (inventoryOpen)
                     left = intoInventory(player, left);
                 left = intoNetwork(storage, left);
             }
-            case INVENTORY_ONLY ->
-            {
-                if (!inventoryOpen)
-                    return;
-                left = intoInventory(player, left);
-            }
+            case INVENTORY_ONLY -> left = intoInventory(player, left);
         }
 
+        WorldPickup.release(itemEntity, original, left);
         int taken = original.getCount() - left.getCount();
         if (taken <= 0)
             return;
         ItemStack picked = original.copyWithCount(taken);
-        if (left.isEmpty())
-            itemEntity.discard();
-        else
-            itemEntity.setItem(left);
         if (player != null)
         {
             // Same statistics and advancements as vanilla item pickup.

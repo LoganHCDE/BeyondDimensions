@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -157,6 +158,11 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     @Override
     public @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy)
     {
+        return extract(key, amount, simulate, fuzzy, journal::runEffect);
+    }
+
+    private @NotNull KeyAmount extract(IStackKey<?> key, long amount, boolean simulate, boolean fuzzy, Consumer<Runnable> effectRunner)
+    {
         if (!simulate)
             checkNotPlanning();
         if (key == null || amount <= 0L)
@@ -177,7 +183,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
             return new KeyAmount(target, 0L);
         }
         if (!simulate)
-            transaction.commit(journal::runEffect);
+            transaction.commit(effectRunner);
         return new KeyAmount(target, delivered);
     }
 
@@ -216,7 +222,13 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
      */
     public @NotNull KeyAmount extractInto(IStackKey<?> key, long amount, boolean fuzzy, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
-        return ResourceTransfer.move(key, amount, (k, n, simulate) -> extract(k, n, simulate, simulate && fuzzy), this::putBack, accepts, place);
+        KeyAmount[] moved = new KeyAmount[1];
+        List<Runnable> effects = new ArrayList<>();
+        // Listeners and rules hear about it after the resource has arrived. Before that they could change what the recipient accepts, and the fee of a rule would already be paid.
+        changeTogether(() -> moved[0] = ResourceTransfer.move(key, amount,
+                (k, n, simulate) -> extract(k, n, simulate, simulate && fuzzy, effects::add), this::putBack, accepts, place));
+        effects.forEach(journal::runEffect);
+        return moved[0];
     }
 
     /**

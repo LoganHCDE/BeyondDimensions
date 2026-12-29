@@ -9,6 +9,7 @@ import com.wintercogs.beyonddimensions.platform.FluidStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -60,6 +61,26 @@ public final class WorldPickup
     public static boolean isDisplayOnly(ItemEntity item)
     {
         return item.pickupDelay == NEVER_PICK_UP;
+    }
+
+    /**
+     * Empty the drop before its items are stored. Storing them runs rules and listeners, and these may start another pickup of the same drop.
+     */
+    public static void reserve(ItemEntity item)
+    {
+        item.setItem(ItemStack.EMPTY);
+    }
+
+    /**
+     * End a pickup started by {@link #reserve}: leave the rest on the ground, or remove the drop when nothing is left
+     */
+    public static void release(ItemEntity item, ItemStack original, ItemStack left)
+    {
+        item.setItem(left.isEmpty() ? original : left);
+        if (left.isEmpty())
+            item.discard();
+        else if (item.isRemoved())
+            item.level().addFreshEntity(new ItemEntity(item.level(), item.getX(), item.getY(), item.getZ(), left));
     }
 
     /**

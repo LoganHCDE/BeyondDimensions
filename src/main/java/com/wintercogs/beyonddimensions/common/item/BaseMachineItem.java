@@ -42,7 +42,8 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
         checkComponents(stack);
 
         // Spectators pick up nothing and change nothing
-        if (level.isClientSide() || entity instanceof Player player && player.isSpectator()) return;
+        // A dead player loses what a worn device puts into the inventory
+        if (level.isClientSide() || !entity.isAlive() || entity instanceof Player player && player.isSpectator()) return;
 
         // Also allow triggering every tick when getTicksPerWork is 0.
         if (getTicksPerWork(stack, level, entity, slot) <= 0)
