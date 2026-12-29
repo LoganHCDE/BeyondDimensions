@@ -24,7 +24,7 @@ class RestockerScreen(menu: NetRestockerMenu, inventory: Inventory, title: Compo
     override val minFitHeightDp: Int = 260
     private val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_RESTOCKER_ITEM.get()))
     private val templates = menu.flagSlotIds()
-    private val inventoryTemplates = templates.subList(9, 36) + templates.subList(0, 9)
+    private val inventoryTemplates = templates.take(36)
     private val equipmentTemplates = templates.drop(36)
     private val playerSlots = menu.playerSlotIds()
     private val text = RestockerText(title.string)
