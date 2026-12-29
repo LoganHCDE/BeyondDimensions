@@ -101,7 +101,7 @@ fun BdSettingRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                OreText(title, style = OreTheme.typography.body, color = colors[OreColors.text], maxLines = 1)
+                OreText(title, Modifier.weight(1f, fill = false), style = OreTheme.typography.body, color = colors[OreColors.text])
                 if (titleHelp != null) {
                     OreTooltip(titleHelp, mode = OreTooltipMode.Immediate) {
                         OreIcon(
