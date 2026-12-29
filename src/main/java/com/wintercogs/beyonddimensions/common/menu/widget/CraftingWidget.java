@@ -335,6 +335,8 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (workbenches.keep() || serverPlayer.hasDisconnected())
             resultSlots.clearContent();
+        else if (!menu.stillValid(player))
+            takeGrid().forEach(stack -> giveTo(player, stack));
         else
             cleanGrid(workbenches.returnToStorage());
     }

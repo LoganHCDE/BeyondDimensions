@@ -1243,11 +1243,17 @@ public class DimensionsNet extends SavedData
             return "";
         }
 
-        StringBuilder builder = new StringBuilder(Math.min(trimmedName.length(), MAX_NETWORK_NAME_LENGTH));
+        return limitNetworkName(trimmedName).trim();
+    }
+
+    /** Keep spaces while editing and stop only at a complete code point. */
+    public static String limitNetworkName(String name)
+    {
+        StringBuilder builder = new StringBuilder(Math.min(name.length(), MAX_NETWORK_NAME_LENGTH));
         int appendedCodePoints = 0;
-        for (int offset = 0; offset < trimmedName.length() && appendedCodePoints < MAX_NETWORK_NAME_LENGTH; )
+        for (int offset = 0; offset < name.length() && appendedCodePoints < MAX_NETWORK_NAME_LENGTH; )
         {
-            int codePoint = trimmedName.codePointAt(offset);
+            int codePoint = name.codePointAt(offset);
             offset += Character.charCount(codePoint);
             if (Character.isISOControl(codePoint))
             {
@@ -1257,6 +1263,6 @@ public class DimensionsNet extends SavedData
             builder.appendCodePoint(codePoint);
             appendedCodePoints++;
         }
-        return builder.toString().trim();
+        return builder.toString();
     }
 }

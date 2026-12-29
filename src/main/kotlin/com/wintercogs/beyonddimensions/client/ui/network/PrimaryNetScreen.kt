@@ -121,7 +121,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                                 "%04d".format(it.netId()).contains(needle)
                     }
                 }
-            OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
+            OreSurface(Modifier.fillMaxWidth().weight(1f, fill = false), style = OreSurfaceStyle.Recessed) {
                 if (shown.isEmpty()) {
                     Box(
                         Modifier.fillMaxWidth().padding(2.dp).height(NETWORK_LIST_MIN_HEIGHT.dp),
@@ -258,7 +258,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
     LaunchedEffect(focus) { focus.requestFocus() }
     OreTextField(
         value = value,
-        onValueChange = { value = it.take(DimensionsNet.MAX_NETWORK_NAME_LENGTH) },
+        onValueChange = { value = DimensionsNet.limitNetworkName(it) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { done() }),
         modifier = Modifier.weight(1f).focusRequester(focus),
