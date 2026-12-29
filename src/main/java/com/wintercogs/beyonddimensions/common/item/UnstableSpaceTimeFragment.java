@@ -35,7 +35,7 @@ public class UnstableSpaceTimeFragment extends Item
         {
             tooltipAdder.accept(Component.translatable(
                     "tooltip.item.unstable_space_time.long_data",
-                    longData / 10
+                    Math.ceilDiv(longData, 10L) // The last cycle may be shorter
             ));
         }
         else
@@ -44,7 +44,7 @@ public class UnstableSpaceTimeFragment extends Item
             long def = ServerConfigRuntime.fragmentTransferTime;
             tooltipAdder.accept(Component.translatable(
                     "tooltip.item.unstable_space_time.long_data",
-                    def / 10
+                    Math.ceilDiv(def, 10L)
             ));
         }
     }
