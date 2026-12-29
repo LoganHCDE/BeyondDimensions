@@ -7,6 +7,7 @@ import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
 import com.wintercogs.beyonddimensions.common.machine.BaseMachine;
 import com.wintercogs.beyonddimensions.common.machine.setting.RedStoneControlMode;
+import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -78,7 +79,10 @@ public abstract class BaseMachineItem extends NetedItem implements BaseMachine, 
         List<KeyAmount> slots = stack.get(BDDataComponents.ISTACK_SLOTS.get());
         if (slots != null)
             KeyAmount.CODEC.listOf().encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), slots)
-                    .result().ifPresent(tag -> config.put(SLOTS, tag));
+                    .result().ifPresent(tag -> {
+                        config.put(SLOTS, tag);
+                        LegacyItemData.markVersion(config, LegacyItemData.currentVersion());
+                    });
     }
 
     @Override

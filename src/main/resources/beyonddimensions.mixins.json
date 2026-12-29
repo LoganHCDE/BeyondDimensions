@@ -4,6 +4,7 @@
   "package": "com.wintercogs.beyonddimensions.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "StorageDataVersionMixin",
     "SavedDataStorageMixin",
     "HopperTransferMixin",
     "ItemEntityAccessor",

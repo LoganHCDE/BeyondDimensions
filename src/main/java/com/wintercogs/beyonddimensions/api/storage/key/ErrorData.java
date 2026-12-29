@@ -29,6 +29,7 @@ public final class ErrorData
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String RAW = "raw";
     private static final String SOURCE = "source";
+    private static final String OVERFLOW = "beyonddimensions:overflow";
     private static final ThreadLocal<Report> REPORT = new ThreadLocal<>();
 
     private ErrorData()
@@ -45,6 +46,28 @@ public final class ErrorData
         ItemStack stack = new ItemStack(BDItems.ERROR_DATA.get());
         stack.set(BDDataComponents.ERROR_DATA.get(), holder);
         return new ItemStackKey(stack);
+    }
+
+    // Keep the key inside a separate compound so older readers cannot automatically merge it again.
+    public static ItemStackKey overflow(IStackKey<?> key, Tag encoded, int part)
+    {
+        CompoundTag data = new CompoundTag();
+        data.put(OVERFLOW, encoded);
+        data.putString(SOURCE, key.getSourceId().toString());
+        data.putInt("part", part);
+        return wrap(data);
+    }
+
+    public static @Nullable Tag overflowKey(IStackKey<?> key)
+    {
+        return raw(key) instanceof CompoundTag data ? data.get(OVERFLOW) : null;
+    }
+
+    public static void reportOverflow(IStackKey<?> key, long excess)
+    {
+        Report report = REPORT.get();
+        LOGGER.warn("{}: merged quantities of {} exceed the maximum. Kept {} as Error Data. Withdraw enough of the resource and reload to restore the excess.",
+                report == null ? "Storage" : report.what, key.getSourceId(), excess);
     }
 
     /**
@@ -190,7 +213,7 @@ public final class ErrorData
                     {
                         IStackKey<?> key = decoded.get().getFirst();
                         Tag raw = raw(key);
-                        return raw == null ? result : DataResult.success(Pair.of(reread(strict, ops, raw, key), decoded.get().getSecond()));
+                        return raw == null || overflowKey(key) != null ? result : DataResult.success(Pair.of(reread(strict, ops, raw, key), decoded.get().getSecond()));
                     }
                     reason = result.error().map(DataResult.Error::message).orElse("unknown");
                 }

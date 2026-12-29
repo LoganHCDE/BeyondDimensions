@@ -51,7 +51,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
                             .forGetter(t -> RegistryUtil.holderOf(t.item)),
                     DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY)
                             .forGetter(t -> t.patch)
-            ).apply(instance, (holder, patch) -> new ItemStackKey(holder.value(), patch))
+            ).apply(instance, (holder, patch) -> normalized(holder.value(), patch))
     );
 
     public static final Codec<ItemStackKey> CODEC = TYPE_CODEC.codec();
@@ -112,13 +112,14 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     @Override
     public @Nullable ItemStackKey fromSourceObject(Object key, DataComponentPatch dataComponentPatch)
     {
-        if (key instanceof Item it)
-        {
-            // Normalize patches that come from unknown callers before using them
-            DataComponentPatch p = dataComponentPatch != null && !dataComponentPatch.isEmpty() ? PatchedDataComponentMap.fromPatch(it.components(), dataComponentPatch).asPatch() : DataComponentPatch.EMPTY;
-            return new ItemStackKey(it, p);
-        }
-        return null;
+        return key instanceof Item it ? normalized(it, dataComponentPatch) : null;
+    }
+
+    // A migrated binding may now equal the item's default. Match the patch a real stack would keep.
+    private static ItemStackKey normalized(Item item, @Nullable DataComponentPatch patch)
+    {
+        return new ItemStackKey(item, patch == null || patch.isEmpty() ? DataComponentPatch.EMPTY
+                : PatchedDataComponentMap.fromPatch(item.components(), patch).asPatch());
     }
 
     @Override
@@ -322,7 +323,7 @@ public final class ItemStackKey implements IStackKey<ItemStack>
         // 3) Component patch
         DataComponentPatch patch = DataComponentPatch.STREAM_CODEC.decode(buf);
 
-        return new ItemStackKey(it, patch);
+        return normalized(it, patch);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.machine
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -124,7 +125,7 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
                 OreLongField(
                     value = threshold,
                     onValueChange = { value -> gameThread.post { container.requestThreshold(value) } },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().narrate(text.threshold, threshold),
                     range = 0L..Long.MAX_VALUE,
                     enabled = editable,
                 )
