@@ -4,6 +4,9 @@
 
 ### Machines and items
 
+- Network Furnaces, Blast Furnaces and Smokers give stored XP to the player who takes the result.
+- Taking a furnace result unlocks recipes and counts toward crafting statistics.
+- Furnace output slots no longer accept items you put there yourself.
 - Network Blast Furnaces and Smokers burn each item fuel for the same time as their vanilla counterparts.
 - Network blocks now show up on maps.
 - The Network Terminal block now looks the right size in your hand and on the ground.
@@ -11,13 +14,14 @@
 - The Network Restocker now shows templates in the same order as the slots they fill.
 - A Stock Emitter in fuzzy mode stops counting as soon as it reaches the threshold.
 - The Stock Emitter shows the full threshold and stored amount even for very large numbers.
-- A container stays on the cursor if another mod fails while filling or emptying it.
+- You keep the container if another mod fails while filling or emptying it, even with a version mismatch.
 - Drying a wet sponge in a Network Furnace fills the empty bucket if it is still alone in the fuel return slot.
 - Binding or unbinding an item no longer uses the item in your other hand.
 - Holding Shift and right-click now changes the binding only once per press, even with Use Item set to Toggle or bound to a keyboard key.
 
 ### Storage transfers
 
+- Closing a screen right after a transfer no longer leaves ghost items or hides items in your inventory.
 - The terminal accepts a short burst of clicks after a lag spike.
 - If you lose access to a network, the work area returns your items to you or drops them at your feet.
 - Clicks and recipe transfers can still identify a resource that just ran out.
@@ -26,9 +30,12 @@
 
 ### Access
 
+- Command blocks and `execute store success` now recognize failed `/bdtools` commands.
+- The configuration guide now points to `config/beyonddimensions-synced.toml`.
 - Member and Manager Connectors let you join another network without changing your primary one.
 - An item with thousands of nested bundles in a filter slot is refused and can no longer stop the server.
 - The controller, generator, connectors and terminals now explain when a network is missing, gone or already set.
+- A placed Network Terminal tells you if its network was deleted.
 - Binding without a network now tells you to create or join one first.
 - The Network Controller clears the selection when a member disappears, so clicking Remove twice cannot make you leave.
 - The controller closes when you move out of reach or the block disappears.
@@ -36,6 +43,12 @@
 
 ### Interface
 
+- The Take menu closes if a different resource moves into its slot.
+- Creative tab sorting works in survival before you open the creative inventory.
+- Q and Ctrl+Q now use the keyboard selection when the mouse rests on another slot.
+- The narrator reads stored energy, fluids and item counts above two billion.
+- The Network Hopper leaves enough room for the Fluids switch.
+- Hover over a Stock Emitter status or Network Controller action to read its full label.
 - The portable terminal now defaults to N, and existing bindings stay unchanged.
 - The network switcher keeps Clear and Open terminal visible even with a long list.
 - Renaming a network no longer cuts an emoji in half at the 48-character limit.
@@ -44,7 +57,7 @@
 - JEI highlights furnace filters that match the dragged ingredient.
 - The scale menu stops at the largest setting you can save.
 - The terminal keeps two storage rows when they fit above the work area.
-- Shift double-clicking a stack in your inventory no longer sends extra clicks for every matching stack.
+- Shift double-click moves matching stacks together even when you hold an item on the cursor.
 - The terminal resumes showing new resources when you release Shift in the color editor.
 - A damaged categories file no longer disconnects you when you open storage.
 - Long setting names now fit in Mod Menu.
