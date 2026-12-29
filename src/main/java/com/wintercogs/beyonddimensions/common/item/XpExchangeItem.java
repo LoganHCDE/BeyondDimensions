@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import java.util.function.ToLongBiFunction;
 
 // XP Rod
@@ -98,12 +99,13 @@ public class XpExchangeItem extends NetedItem
             return 0;
         // A rule may allow less for the rounded amount than for the full one, so repeat until it gives out all of it.
         long gainedXp = requestedXp;
-        while (gainedXp > 0)
+        for (int tries = 1; gainedXp > 0; tries++)
         {
             long offered = extract(storage, key, slot, gainedXp * conversionRate, true).amount() / conversionRate;
             if (offered >= gainedXp)
                 break;
-            gainedXp = offered;
+            // Halve the amount after some tries, or a rule that always gives a little less would need one try per point
+            gainedXp = tries < 16 ? offered : Math.min(offered, gainedXp / 2);
         }
         if (gainedXp <= 0)
             return 0;
@@ -115,8 +117,9 @@ public class XpExchangeItem extends NetedItem
      * Store XP of the player as fluid in whole points. A point that fits only in part stays with the player.
      *
      * @param insert inserts this much XP fluid, simulated or not, and returns what did not fit
+     * @param putBack stores XP fluid regardless of rules and limits
      */
-    public static void storeExperience(Player player, ToLongBiFunction<Long, Boolean> insert, int xp)
+    public static void storeExperience(Player player, ToLongBiFunction<Long, Boolean> insert, LongConsumer putBack, int xp)
     {
         if (xp <= 0)
             return;
@@ -127,7 +130,11 @@ public class XpExchangeItem extends NetedItem
             return;
         // Take the points first: a storage rule may use the rod again while the network accepts the fluid.
         XpUtil.changeExperience(player, (int) -points);
-        XpUtil.changeExperience(player, (int) (insert.applyAsLong(points * rate, false) / rate));
+        long left = insert.applyAsLong(points * rate, false);
+        // A rule that depends on the player may now accept part of a point, which cannot go back to the player
+        if (left % rate > 0)
+            putBack.accept(left % rate);
+        XpUtil.changeExperience(player, (int) (left / rate));
     }
 
     private static KeyAmount extract(IStackHandler storage, FluidStackKey key, int slot, long amount, boolean simulate)
@@ -176,7 +183,7 @@ public class XpExchangeItem extends NetedItem
         {
             // Store excess XP as XP fluid.
             FluidStackKey xpFluid = new FluidStackKey(new FluidStack(canonicalXp, 1));
-            storeExperience(player, (amount, simulate) -> storage.insert(xpFluid, amount, simulate).amount(), BDMath.clampLongToInt(needRemoveXp));
+            storeExperience(player, (amount, simulate) -> storage.insert(xpFluid, amount, simulate).amount(), rest -> storage.putBack(xpFluid, rest), BDMath.clampLongToInt(needRemoveXp));
         }
         else if (needAddXp > 0)
         {

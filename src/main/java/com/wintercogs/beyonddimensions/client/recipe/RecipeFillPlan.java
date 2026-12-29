@@ -51,7 +51,7 @@ public record RecipeFillPlan(List<IStackKey<?>> keys, List<Long> amounts, List<I
     {
         private static final int MAX_ASSIGN_STEPS = 20_000;
         // The search calls itself once per input, so skip it for recipes far larger than any grid
-        private static final int MAX_ASSIGN_INPUTS = 256;
+        private static final int MAX_ASSIGN_INPUTS = 1024;
 
         private final Map<ItemStackKey, Long> totals = new LinkedHashMap<>();
         private final Map<Item, List<ItemStackKey>> byItem = new HashMap<>();

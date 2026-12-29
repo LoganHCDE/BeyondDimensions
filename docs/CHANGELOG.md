@@ -7,8 +7,10 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 ### Lost or duplicated resources
 
 - A crash or power loss while the world is being saved no longer destroys a network. The mod now replaces its save files in one step, as NeoForge already does.
+- A network that could not be saved, for example because the server may not write to the folder, is saved again at the next save.
 - Storage rules and listeners of other mods can no longer duplicate or lose items by closing the screen or moving items while the crafting grid is cleared, the cursor stack is stored, a stack is taken or a bucket is emptied. A withdrawal of several resources is written in full before anyone is told about it.
 - A failed bucket fill no longer costs energy, and an item drop that another mod cancels goes back into the network without a new deposit fee.
+- The stack on the cursor drops when the player dies with a portable terminal or a device screen open. It was lost.
 - Breaking a Network Interface or Network Furnace from a storage rule while it exchanges items or experience no longer loses or duplicates them.
 - The Network Restocker no longer overwrites items that a storage rule puts into the slot it is filling, and it stores exactly what it takes out of a slot.
 - A storage rule that charges a fee per item no longer takes the fee for items that did not reach their place in the inventory.
@@ -52,7 +54,7 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 - The virtual anvil no longer damages a real anvil at the place where the screen was opened.
 - The Network Restocker puts one item in an armor slot, leaves armor with Curse of Binding on, and keeps topping up a stack that it chose by fuzzy matching.
 - The Network Feeder feeds below half and below 10%, as its hints say, and tries the next food when a rule reserves the first one.
-- The timer of an Unstable Space-Time Fragment starts when it is first carried and ends on time.
+- The timer of an Unstable Space-Time Fragment starts when it is first carried and ends on time. Its tooltip counts the last, shorter cycle.
 - A connector is not used up by someone who already belongs to the network. It makes the network their primary one again.
 - Network furnaces show their fire when they receive just enough energy for each tick, and no longer flicker when they refuel.
 
