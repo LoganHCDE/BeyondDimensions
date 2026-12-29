@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -93,11 +94,23 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     public List<DisorderedSlotGroupSync> slotGroupSyncs = new ArrayList<>();
 
     private final List<MenuWidget> widgets = new ArrayList<>();
+    private RecipeAccess recipes;
 
     protected BDBaseMenu(@Nullable MenuType<?> menuType, int containerId, Inventory playerInventory)
     {
         super(menuType, containerId);
         this.player = playerInventory.player;
+        recipes = player.level().recipeAccess();
+    }
+
+    // A result can be taken by a packet before the next broadcast.
+    private void refreshRecipes()
+    {
+        if (player.level().isClientSide() || recipes == player.level().recipeAccess())
+            return;
+        recipes = player.level().recipeAccess();
+        for (MenuWidget widget : widgets)
+            widget.recipesChanged();
     }
 
     protected void addSlotGroupSync(DisorderedSlotGroupSync slotGroupSync)
@@ -179,6 +192,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public void broadcastChanges()
     {
+        refreshRecipes();
         // Vanilla method with AbstractStackTypedSlot handling removed.
         for (int i = 0; i < this.slots.size(); ++i)
         {
@@ -212,6 +226,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
 
     protected final boolean canUseSlotActions()
     {
+        refreshRecipes();
         return !player.level().isClientSide() && player.containerMenu == this && player.isAlive()
                 && !player.isSpectator() && stillValid(player);
     }
@@ -281,6 +296,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     @Override
     public void clicked(int slotId, int button, @NotNull ContainerInput clickType, @NotNull Player player)
     {
+        refreshRecipes();
         if (slotId >= 0 && slotId < slots.size() && slots.get(slotId) instanceof AbstractStackTypedSlot)
             return;
         if (clickType == ContainerInput.THROW && button == 1 && isRefillingResult(slotId))
@@ -327,6 +343,12 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
     // Override
     @Override
     public abstract boolean stillValid(@NotNull Player player);
+
+    /** Whether the player still has access to storage when the menu closes. */
+    public boolean mayReturnToStorage(@NotNull Player player)
+    {
+        return stillValid(player);
+    }
 
     /**
      * Whether the block of this screen still exists and the player is near enough, with the same tolerance as vanilla containers

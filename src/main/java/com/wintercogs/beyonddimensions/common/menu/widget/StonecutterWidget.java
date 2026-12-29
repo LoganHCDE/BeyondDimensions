@@ -44,9 +44,12 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
                 return true;
             });
 
+    private SelectableRecipe.SingleInputSet<StonecutterRecipe> recipes;
+
     public StonecutterWidget(BDBaseMenu menu, IStackHandler storage)
     {
         super(menu, StorageWorkbenchTypes.STONECUTTER, storage, new Stonecutter(menu.player.getInventory(), access(menu.player)), "stonecutter", 1);
+        recipes = menu.player.level().recipeAccess().stonecutterRecipes();
         // The vanilla menu has only one data value: the selected recipe
         DataSlot selected = addData(new DataSlot()
         {
@@ -70,11 +73,29 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         }
     }
 
+    @Override
+    public void recipesChanged()
+    {
+        var current = menu.player.level().recipeAccess().stonecutterRecipes();
+        if (current == recipes)
+            return;
+        recipes = current;
+        // Vanilla rebuilds its list and clears the result only when the input item changes.
+        Slot input = vanilla.getSlot(0);
+        ItemStack stack = input.getItem();
+        if (!stack.isEmpty())
+        {
+            input.set(ItemStack.EMPTY);
+            input.set(stack);
+        }
+    }
+
     /**
      * Results of recipes available for the current input, in vanilla order. The client receives only result display data, not the recipes.
      */
     public List<SlotDisplay> options()
     {
+        recipesChanged();
         return vanilla.getVisibleRecipes().entries().stream().map(entry -> entry.recipe().optionDisplay()).toList();
     }
 
@@ -91,6 +112,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
      */
     public void select(Player player, int index)
     {
+        recipesChanged();
         vanilla.clickMenuButton(player, index);
     }
 
@@ -142,6 +164,13 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
         {
             super(vanillaResult.container, vanillaResult.getContainerSlot(), vanillaResult.x, vanillaResult.y, vanillaResult.getSection());
             this.vanillaResult = vanillaResult;
+        }
+
+        @Override
+        public boolean mayPickup(@NotNull Player player)
+        {
+            recipesChanged();
+            return hasItem() && vanillaResult.mayPickup(player);
         }
 
         @Override
