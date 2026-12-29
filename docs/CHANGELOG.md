@@ -4,6 +4,10 @@
 
 ### Machines and items
 
+- The Network Feeder and network furnaces explain which items to mark before they can run.
+- Placing a machine tells you why it could not bind to your network.
+- Network tools show their binding, and the Gifter and Destructor Charm explain what using them will do.
+- The Gifter and Destructor Charm tell owners when they need to select another primary network.
 - The Network Feeder skips food that is still on cooldown.
 - Other mods can read the Dimensional Network Generator tooltip on a dedicated server.
 - Breaking a Network Interface, a network furnace or an older Network Terminal drops its contents even when block drops are off.
@@ -30,6 +34,8 @@
 
 ### Storage transfers
 
+- Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
+- Items dropped just after closing the terminal no longer reappear on a slow connection, even after an inventory click or a return from the cursor.
 - When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
 - Picking a potted flower with an empty hand now takes the flower from storage.
 - Storing the held stack no longer duplicates it or deletes another item when an add-on switches hotbar slots.
@@ -48,6 +54,7 @@
 
 ### Access
 
+- When you lose your last network, you get your saved work area items back right away or the next time you log in.
 - Connectors tell you when you join a network or become a manager.
 - The delete-by-player command now tells you when a player has no primary network.
 - Command blocks and `execute store success` now recognize failed `/bdtools` commands.
@@ -63,6 +70,16 @@
 
 ### Interface
 
+- The network switcher tells new players to create or join a network.
+- The screen guide now uses the current controls for pages and side panels.
+- The storage guide now shows how to register rules without crashing at startup.
+- The guide explains which mouse button fills a container and which one empties it.
+- The README lists shortcut conflicts with Xaero's maps and JourneyMap.
+- The Fabric installation guide now lists the right dependencies and compatible mods.
+- The XP Rod window uses the shorter item name, and you can hover over a window title to read it in full.
+- The primary network switcher gives the current network name its own line.
+- Hover over a member in the Network Controller list or Manage panel to see their full name and UUID.
+- Stored items keep their custom tooltip frames.
 - The add-on guides now show where to register add-ons on Fabric.
 - Placing a stack before the server answers a storage click no longer leaves a copy on the cursor.
 - The stonecutter keeps the selected recipe after a data pack reload if the recipe is still available.

@@ -35,7 +35,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
   Chemicals, mana, source and warden souls need Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls, which have no
   Fabric version for Minecraft 26.4.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
-- The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
+- Left-click a stored fluid with a bucket, tank or other container to fill it. Right-click a storage slot to empty it.
 
 ### A terminal for large collections
 
@@ -63,7 +63,7 @@ any chunks loaded. Share it with friends and connect it to pipes, machines and o
 | Network Interface | Pulls resources out of the network, or takes them in from outside |
 | Network Pump | Pulls resources from neighboring containers into the network |
 | Network Hopper | Collects dropped items, XP orbs and fluids |
-| Network Furnace, Blast Furnace and Smoker | Smelters that take inputs and fuel straight from the network |
+| Network Furnace, Blast Furnace and Smoker | Mark inputs on the left and fuel on the right. The furnace takes both from the network. |
 | Stock Emitter | Emits a redstone signal while a resource in the network is above or below a threshold |
 | Network Terminal | Opens the network with a crafting grid |
 | Network Controller | Manages a network's members and permissions |
@@ -76,15 +76,26 @@ copies and pastes their settings in a few clicks.
 The portable terminal shortcut starts unbound on new installations. Minecraft saves default keys too, so an upgrade
 from 0.9.1.2 may keep P, which also opens Social Interactions. You can change the shortcut in Controls.
 
+Xaero's maps also use Y, U and `]` by default. These keys open your network, open the primary network switcher and
+cycle networks. JourneyMap also uses `[` for the minimap, which conflicts with the magnet toggle. Reassign either
+mod's shortcuts in Controls to avoid conflicts.
+
 | Item | What it does |
 | --- | --- |
 | Portable Network Terminal | Your terminal, in the inventory or a Trinkets slot |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
-| Network Feeder | Feeds you automatically |
+| Network Feeder | Mark food to eat from the network. An empty filter allows no food. |
 | Network Restocker | Restocks your inventory automatically |
 | XP Rod | Stores and returns experience, or keeps you at a set level |
+| Network Gifter | The receiving owner right-clicks to merge the bound network into their primary network. The original network disappears and its machines lose their binding. |
+| Network Destructor Charm | The owner holds right-click for five seconds to delete the bound network and everything in it. It must be their primary network. |
 
 ### Shared networks
+
+Select your primary network with U. Owners and managers can bind machines by placing them. Sneak and right-click a
+placed machine with an empty hand or use the same gesture while holding a network tool to bind it. On a bound block
+or tool this removes the binding instead. Check the tooltip first, since crafting can bind a tool automatically.
+Only the owner can bind a Manager Connector, Network Gifter or Network Destructor Charm.
 
 Each network has an owner, managers and members. Bind a **Member Connector** or **Manager Connector** to your network
 and give it to another player. They can join without changing their primary network. Use the network switcher to
