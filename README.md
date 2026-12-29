@@ -147,6 +147,7 @@ Put `build/libs/beyonddimensions-26.4.1-neoforge-0.9.1.jar` in the `mods` folder
 | --- | --- | --- | --- |
 | 26.4 | NeoForge | this branch | Beta (unofficial) |
 | 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | Beta (unofficial) |
+| 26.4 | Fabric | [`26.4-fabric`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-fabric) | Beta (unofficial) |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | Active |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | Active |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | Active |

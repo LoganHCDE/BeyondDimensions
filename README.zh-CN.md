@@ -133,6 +133,7 @@ Minecraft 26.4 上支持应用能源 2、通用机械、Curios、JEI 和 Jade，
 | --- | --- | --- | --- |
 | 26.4 | NeoForge | 当前分支 | 测试版（非官方） |
 | 26.4 | Forge | [`26.4-forge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-forge) | 测试版（非官方） |
+| 26.4 | Fabric | [`26.4-fabric`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-fabric) | 测试版（非官方） |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | 更新中 |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | 更新中 |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | 更新中 |
