@@ -67,6 +67,8 @@ public class EnergyStackKeyRender implements IStackRender
                                            @Nullable Player player,
                                            TooltipFlag tooltipFlag)
     {
+        if (amount < 0)
+            return List.of(getDisplayName(key));
         return List.of(
                 getDisplayName(key),
                 Component.translatable("istack.beyonddimensions.storage_num.long_type", amount)

@@ -62,7 +62,8 @@ public class ChemicalStackKeyRender implements IStackRender
     {
         List<Component> lines = new ArrayList<>();
         lines.add(getDisplayName(key));
-        lines.add(Component.translatable("istack.beyonddimensions.storage_num.fluid", amount));
+        if (amount >= 0)
+            lines.add(Component.translatable("istack.beyonddimensions.storage_num.fluid", amount));
         return lines;
     }
 
