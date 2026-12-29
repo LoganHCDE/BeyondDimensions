@@ -28,16 +28,17 @@ public class ItemStackHelper
      *
      * @param stack       fuel stack, retaining its actual count and components
      * @param blockEntity machine providing block state, position and server world
+     * @param counterpart vanilla block corresponding to the machine
      * @param container   slot view for the query; furnace slots are 0 ingredient, 1 fuel and 2 output
      * @return burn duration in ticks, or 0 on the client, without a world, for an empty stack, missing fuel component or missing value provider
      */
-    public static int getFuelBurnTime(ItemStack stack, BlockEntity blockEntity, SlotProvider container)
+    public static int getFuelBurnTime(ItemStack stack, BlockEntity blockEntity, Block counterpart, SlotProvider container)
     {
         if (!(blockEntity.getLevel() instanceof ServerLevel serverLevel) || stack.isEmpty())
         {
             return 0;
         }
-        LootContext context = fuelContext(serverLevel, stack, blockEntity, blockEntity.getBlockState(), container);
+        LootContext context = fuelContext(serverLevel, stack, blockEntity, counterpart.defaultBlockState(), container);
         return ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
     }
 

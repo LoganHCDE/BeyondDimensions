@@ -82,7 +82,7 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
                 graphics,
                 Minecraft.getInstance().font,
                 resource.key(),
-                resource.amount(),
+                if (slot.isFake) -1L else resource.amount(),
                 x,
                 y
             )
