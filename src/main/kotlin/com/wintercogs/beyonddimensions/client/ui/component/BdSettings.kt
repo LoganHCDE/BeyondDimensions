@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.component
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -296,7 +297,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                             options = control.options,
                             selectedIndex = control.selected,
                             onSelectionChange = pickOption,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().narrate(row.title, control.options.getOrNull(control.selected)),
                             enabled = enabled,
                         )
                     } else {
@@ -305,7 +306,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                             options = indices,
                             selected = control.selected.takeIf { it in control.options.indices },
                             onSelectionChange = pickOption,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().narrate(row.title, control.options.getOrNull(control.selected)),
                             enabled = enabled,
                             optionLabel = { control.options[it] },
                         )
@@ -323,7 +324,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                             pickOption((control.selected + 1) % control.options.size)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().narrate(row.title, control.options.getOrNull(control.selected)),
                     enabled = enabled && control.options.isNotEmpty(),
                     style = OreButtonStyle.Secondary,
                     trailingIcon = { OreIcon(OreGlyph.CycleArrows, Modifier.size(9.dp)) },
@@ -337,7 +338,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                     options = indices,
                     selected = control.selected.takeIf { it in control.options.indices },
                     onSelectionChange = pickOption,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().narrate(row.title, control.options.getOrNull(control.selected)),
                     enabled = enabled,
                     optionLabel = { control.options[it] },
                 )
@@ -345,7 +346,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
 
         is MachineSettingControl.Toggle ->
             BdSettingRow(row.title, row.description) {
-                OreSwitch(checked = control.on, onCheckedChange = { pick(if (it) 0 else 1) }, enabled = enabled)
+                OreSwitch(modifier = Modifier.narrate(row.title, control.on), checked = control.on, onCheckedChange = { pick(if (it) 0 else 1) }, enabled = enabled)
             }
 
         is MachineSettingControl.Chip -> SettingChips(listOf(row), shown, onPick)
@@ -355,7 +356,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                 OreLongField(
                     value = control.value,
                     onValueChange = pick,
-                    modifier = Modifier.width(74.dp),
+                    modifier = Modifier.width(74.dp).narrate(row.title, control.value),
                     range = control.range,
                     enabled = enabled,
                 )
@@ -398,7 +399,7 @@ private fun SettingChips(rows: List<MachineSettingRow>, shown: Boolean, onPick: 
                                     label = chip.label,
                                     selected = chip.on,
                                     onClick = { onPick(MachineSettingPick(row.setting, if (chip.on) 1 else 0)) },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().narrate(row.title, chip.on),
                                     enabled = shown && row.enabled,
                                 )
                             }

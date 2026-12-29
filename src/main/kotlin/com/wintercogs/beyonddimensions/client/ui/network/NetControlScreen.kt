@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.network
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -120,6 +121,7 @@ class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Compon
                                                 if (aloneHelpFocused) Modifier.border(1.dp, colors[OreColors.focus])
                                                 else Modifier
                                             )
+                                            .narrate(text.alone)
                                             .onFocusChanged { aloneHelpFocused = it.isFocused }
                                             .focusable()
                                             .semantics { contentDescription = text.alone },
@@ -139,7 +141,7 @@ class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Compon
                                 OreIconButton(
                                     contentDescription = text.refresh,
                                     onClick = { gameThread.post { container.refresh() } },
-                                    modifier = Modifier.size(14.dp),
+                                    modifier = Modifier.size(14.dp).narrate(text.refresh),
                                     style = OreButtonStyle.Ghost,
                                 ) {
                                     OreIcon(OreGlyph.CycleArrows, Modifier.size(8.dp))
@@ -211,7 +213,7 @@ private fun MemberRow(
     OreListItem(
         selected = selected,
         onClick = if (!selected) onSelect else null,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().narrate(member.name, text.roles.getValue(member.role)),
         striped = striped,
     ) {
         RoleBadge(member.role, text.roles.getValue(member.role))
@@ -260,7 +262,7 @@ private fun MemberPanel(
                 OreTooltip("$label\n$hint", Modifier.fillMaxWidth(), mode = OreTooltipMode.Immediate) {
                     OreButton(
                         onClick = { onAction(action) },
-                        modifier = Modifier.fillMaxWidth().height(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(16.dp).narrate(label, member.name),
                         enabled = enabled,
                         style = if (danger && enabled) OreButtonStyle.Danger else OreButtonStyle.Outlined,
                         contentPadding = PaddingValues(horizontal = 3.dp),

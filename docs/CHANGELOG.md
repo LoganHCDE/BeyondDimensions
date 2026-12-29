@@ -2,6 +2,21 @@
 
 ## 0.9.1.3 for Minecraft 26.4
 
+### Upgrading worlds
+
+- Damaged networks with missing storage, stack lists or amounts stay untouched instead of loading empty.
+- The log names missing networks and explains how to recover them from your backup.
+- The server stops with repair instructions if the old network registry is missing or incomplete.
+- The log warns when a missing or damaged player list changes how the game picks primary networks.
+- A damaged 26.x network registry no longer gets replaced with a new one.
+- On Windows, keep both world folders if Minecraft reports `FailedCleanupFileFixException`. Restarting with the same world name can create an empty world. See the recovery steps in the README.
+- Large imports now run before the server starts timing ticks and report their progress in the log.
+- If two stored variants become identical, any excess stays in Error Data until you make room and reload.
+- Named fluids keep their names and match exact requests after an upgrade.
+- Exact requests now find devices that lost their old network binding during an upgrade.
+- Stored maps and item sounds now upgrade the same way as items in chests.
+- Machine Configuration Talismans from 1.21.1 now paste named filters without adding quotation marks.
+
 ### Machines and items
 
 - The Network Feeder and network furnaces explain which items to mark before they can run.
@@ -40,7 +55,7 @@
 
 - A vanilla hopper with every slot occupied can skip items that would never fit when pulling from a Network Pathway.
 - Saving a large network takes less server time.
-
+- Dropping items or loading a creative hotbar after closing a long-open chest now shows the correct counts.
 - Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
 - The server confirms how many items remain after you close a terminal and drop items.
 - Opening the creative inventory right after a terminal closes keeps the stack on your cursor.
@@ -68,7 +83,7 @@
 
 - Spectators can inspect network blocks they have permission to open without moving items.
 - Opening a terminal as a spectator no longer shows a rejected action in chat.
-
+- Spectators can no longer rename networks.
 - Guests who keep items in a public terminal now find them in the work area when they log back in.
 - When you lose your last network, you get your saved work area items back right away or the next time you log in.
 - Connectors tell you when you join a network or become a manager.
@@ -86,6 +101,9 @@
 
 ### Interface
 
+- The narrator reads focused machine settings, sides, tabs and storage controls.
+- Integration settings now warn when turning one off can hide content in existing worlds.
+- The French integration settings now explain which mods they enable.
 - Terminals keep their current order when only amounts change and the sort order stays the same.
 - Tag searches and categories in an open terminal update when the server reloads tags.
 - The color editor accepts six-digit colors as opaque.
@@ -273,8 +291,9 @@ This version fixes bugs found in a test of all three loaders. Some of them alrea
 - Requires **CompixelUI 0.3.4 or newer** (`[0.3.4,0.4)`) and a compatible Kotlin runtime such as Kotlin for Forge.
 - Back up your world first, because it can't go back to an older version afterwards. Networks from the 26.x versions are converted when they load.
 - Worlds from Minecraft 1.21.1 last saved with 0.9 can be opened too: networks, members, primary networks, machines and bound items keep their contents and settings, and the items in them are converted to the 26.4 format. Resources from mods without a 26.4 version become Error Data items.
-- The import runs when such a world first starts on 26.4. The world doesn't start if a file can't be accessed, the networks can't be written to disk, the old list of network numbers is damaged or incomplete, or another file has the name of an imported network. The error says what to do, and the next start tries again.
-- Nothing is imported if the world was opened on another 26.x version before, and the log says so. In such a world the same number can stand for an old and a new network, so machines from 1.21.1 and all items bound before 26.4 are unbound. They keep their contents and settings; bind them again with Shift + right-click, machines with an empty hand. To keep the old networks, use a backup made on 1.21.1 instead.
+- The import runs when such a world first starts on 26.4. The world doesn't start if a file can't be accessed, the networks can't be written to disk, the old list of network numbers is damaged or incomplete, or another file has the name of an imported network. Follow the instructions for the mod's import error before restarting. If Minecraft failed to move the upgraded world, follow the recovery steps in the README first.
+- Upgrade a copy of your 1.21.1 backup directly to 26.4. Saving with the original mod on 26.1 through 26.3 can erase machines and their contents in loaded chunks. Rebinding cannot recover them.
+- If the world already has 26.x networks, the log explains why the old networks cannot be imported. Network numbers may have been reused. Bind surviving machines and items again with Shift + right-click, using an empty hand for machines.
 - The default key to open the network is <kbd>Y</kbd> on 26.2 and later, because Minecraft uses <kbd>O</kbd>, the key on 1.21.1, for its friends list.
 - The old network files are only read, never changed. A damaged network is skipped and named in the log, and no new network gets its number. To try again, repair the file on a backup made on 1.21.1 and start that backup on 26.4.
 - The configuration was reorganized, and moved or renamed options return to their defaults. The storage screen settings are now in `beyonddimensions-client.toml`, and the Network Interface options are in the server config.

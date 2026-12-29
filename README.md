@@ -123,10 +123,20 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table
 have no 26.4 version yet; they work on the versions of Minecraft they support.
 
-Worlds from the 26.x versions load directly. Networks and machines of a Minecraft 1.21.1 world last saved with 0.9 are
-imported when it first starts on 26.4, but not if the world was opened on another 26.x version before. In that case,
-bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped
-and named in the log, and trying again needs that backup. The [changelog](docs/CHANGELOG.md) has the details.
+Back up your world first. For Minecraft 1.21.1 with Beyond Dimensions 0.9, open a copy of that backup directly on 26.4.
+Saving it with the original mod on 26.1 through 26.3 can erase machines and their contents in loaded chunks.
+If the world already has 26.x networks, the old networks stay separate. Rebind surviving machines and items with
+Shift + right-click. Rebinding cannot recover deleted contents.
+
+Keep the complete backup, including the network registry. Large imports can take several minutes. Check the server log
+for progress and for any skipped networks. Repair a fresh copy of the original backup to retry.
+
+If Minecraft reports `FailedCleanupFileFixException` on Windows, stop the server and keep both the original folder
+and the folder ending in ` upgraded`. Starting again with the same world name can create an empty world.
+Check both folders for `level.dat`, player saves and region files. Close the program that locked the file,
+then upgrade a fresh copy of the complete backup.
+
+The [changelog](docs/CHANGELOG.md) has the details.
 
 All four work areas keep their items and settings when you switch loaders. Before leaving NeoForge, put any
 Dimensional ME Storage Cells in network storage. Fabric and Forge keep them there as Error Data, but Minecraft

@@ -304,6 +304,10 @@ final class NetRegistryIndex extends SavedData
     private static void onServerAboutToStart(ServerAboutToStartEvent event)
     {
         MinecraftServer server = event.getServer();
+        Path file = dataPath(server).resolve(DATA_NAME + ".dat");
+        if (Files.exists(file) && server.getDataStorage().get(SAVED_DATA_TYPE) == null)
+            throw new IllegalStateException("Cannot read the dimensional network registry " + file
+                    + ". Restore it from a backup before restarting to avoid reusing a network number.");
         NetRegistryIndex index = NetRegistryIndex.get(server);
         if (index.origin == SaveOrigin.CURRENT && LegacyNetImport.hasOldData(server))
         {
@@ -314,6 +318,9 @@ final class NetRegistryIndex extends SavedData
                 index.saveImportStart(server);
         }
         SaveOrigin.setWorld(index.origin);
+        // Run the one-time conversion before the dedicated server starts timing ticks.
+        if (index.origin == SaveOrigin.IMPORTED && !index.initialized)
+            index.ensureInitialized(server);
         if (index.origin == SaveOrigin.MIXED)
         {
             BeyondDimensions.LOGGER.warn("This world already had dimensional networks from a 26.x version when 26.4 first found those from Minecraft 1.21.1, so the old dimensional networks are not imported. Items bound before 26.4 are unbound because their network numbers may have been reused. To keep the old networks, open a backup made on 1.21.1");

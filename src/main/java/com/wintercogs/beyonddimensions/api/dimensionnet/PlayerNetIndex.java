@@ -153,6 +153,7 @@ final class PlayerNetIndex extends SavedData
             DimensionsNet net = DimensionsNet.getNetFromId(server, netId);
             if (net == null)
             {
+                BeyondDimensions.LOGGER.warn("Cannot load active dimensional network #{} from {}. Check the file and restore it from a backup before restarting the server.", netId, NetRegistryIndex.netFile(server, netId));
                 continue;
             }
             for (UUID playerId : net.getPlayers())
