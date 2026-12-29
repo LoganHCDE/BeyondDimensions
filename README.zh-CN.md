@@ -132,6 +132,7 @@
 | --- | --- | --- | --- |
 | 26.4 | NeoForge | [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) | 测试版（非官方） |
 | 26.4 | Forge | 当前分支 | 测试版（非官方） |
+| 26.4 | Fabric | [`26.4-fabric`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-fabric) | 测试版（非官方） |
 | 26.3 | NeoForge | [`26.3`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.3) | 更新中 |
 | 26.2 | NeoForge | [`26.2`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.2) | 更新中 |
 | 26.1 | NeoForge | [`26.1`](https://github.com/Frostbite-time/BeyondDimensions/tree/26.1) | 更新中 |
