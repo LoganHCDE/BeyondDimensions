@@ -48,8 +48,9 @@ class InterfaceScreen(menu: NetInterfaceBaseMenu, inventory: Inventory, title: C
                 }
             },
         ) {
+            val compact = LocalCompactMachine.current
             BdSectionLabel(text.slots)
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(if (compact) 1.dp else 3.dp))
             for (row in flagRows.indices) {
                 OreSlotGroup {
                     Column {
@@ -57,10 +58,11 @@ class InterfaceScreen(menu: NetInterfaceBaseMenu, inventory: Inventory, title: C
                         BdSlotGrid(slots, storedRows[row], 9, grouped = false)
                     }
                 }
-                if (row < flagRows.lastIndex) Spacer(Modifier.height(3.dp))
+                if (row < flagRows.lastIndex) Spacer(Modifier.height(if (compact) 1.dp else 3.dp))
             }
-            Spacer(Modifier.height(6.dp))
-            BdInventorySection(text.inventory, playerSlots, slots)
+            Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
+            if (compact) BdPlayerInventory(slots, playerSlots)
+            else BdInventorySection(text.inventory, playerSlots, slots)
         }
     }
 }
