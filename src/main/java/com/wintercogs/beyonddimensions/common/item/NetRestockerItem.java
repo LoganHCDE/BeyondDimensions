@@ -49,12 +49,9 @@ public class NetRestockerItem extends BaseMachineItem
     @Override
     public @NotNull InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
-        super.use(level, player, usedHand);
-        ItemStack itemstack = player.getItemInHand(usedHand);
         if (usedHand != InteractionHand.MAIN_HAND || player.isShiftKeyDown())
-        {
-            return InteractionResult.FAIL;
-        }
+            return super.use(level, player, usedHand);
+        ItemStack itemstack = player.getItemInHand(usedHand);
 
         if (!level.isClientSide())
         {

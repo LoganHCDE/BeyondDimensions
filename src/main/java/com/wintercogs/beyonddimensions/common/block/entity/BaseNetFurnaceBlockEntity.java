@@ -40,6 +40,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
@@ -753,6 +754,12 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
             outputStorageSlots.insert(inputSlot, resultKey, resultCount, false);
             inputStorageSlots.extract(inputSlot, 1, false);
+            if (inputItem.getSource() == Items.WET_SPONGE)
+            {
+                KeyAmount remainder = fuelReturnSlots.getStackBySlot(0);
+                if (remainder.amount() == 1 && remainder.key() instanceof ItemStackKey bucket && bucket.getSource() == Items.BUCKET)
+                    fuelReturnSlots.setStackDirectly(0, new ItemStackKey(new ItemStack(Items.WATER_BUCKET)), 1);
+            }
             storedExperience = Math.clamp(recipeHolder.value().experience() + storedExperience, 0.0D, Integer.MAX_VALUE);
             cookTime.set(inputSlot, 0);
             cookTimeTotal.set(inputSlot, totalCookTime);

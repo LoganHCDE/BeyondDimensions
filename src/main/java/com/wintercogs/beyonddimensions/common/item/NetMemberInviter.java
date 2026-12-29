@@ -18,12 +18,9 @@ public class NetMemberInviter extends NetedItem implements IAddNetMemberHandler
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
-        super.use(level, player, usedHand);
-        ItemStack itemstack = player.getItemInHand(usedHand);
         if (usedHand != InteractionHand.MAIN_HAND || player.isShiftKeyDown())
-        {
-            return InteractionResult.FAIL;
-        }
+            return super.use(level, player, usedHand);
+        ItemStack itemstack = player.getItemInHand(usedHand);
         if (!level.isClientSide())
         {
             if (DimensionsNet.getPrimaryNetFromPlayer(player) == null)
