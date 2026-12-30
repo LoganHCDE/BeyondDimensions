@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "Pressione [%s] para abrir a rede dimensional",
   "tooltip.item.unstable_space_time.long_data": "O espaço-tempo está estabilizando, faltam %s ciclos. Mantenha-o sempre com você.",
   "tooltip.beyonddimensions.item.xp_exchange": "Segurando: Botão direito abre as configurações\nEm GUIs de armazenamento: Botão direito para guardar XP, Botão esquerdo no XP líquido para recuperar XP",
-  "tooltip.jade.beyonddimensions.net.bound": "Rede: %1$s (#%2$s) (%3$s)",
-  "tooltip.jade.beyonddimensions.net.unbound": "Rede: desvinculada",
-  "tooltip.jade.beyonddimensions.net.permission.none": "Nenhuma",
-  "config.jade.plugin_beyonddimensions.net_info": "Informações da rede",
-  "config.jade.plugin_beyonddimensions.contents": "Conteúdo do dispositivo",
 
   "istack.beyonddimensions.storage_num.item": "Armazenado: %s itens",
   "istack.beyonddimensions.storage_num.fluid": "Armazenado: %s mB",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "Varinha de XP",
   "menu.text.beyonddimensions.net.default_name": "Rede #%s",
   "menu.text.beyonddimensions.net.header_name": "Rede",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "Membro",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "Gerente",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "Dono",
 
   "block.beyonddimensions.net_control": "Controlador de Rede",
   "block.beyonddimensions.net_interface": "Interface de Rede",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "Além das Dimensões - Itens",
   "creativetab.beyonddimensions.blocks": "Além das Dimensões - Blocos",
-
-  "beyonddimensions.message.insufficient_materials": "Materiais insuficientes",
 
   "msg.beyonddimensions.network_created": "Você abriu uma fenda no cosmos...",
   "msg.beyonddimensions.item_net_bound": "Item vinculado à rede nº%d",

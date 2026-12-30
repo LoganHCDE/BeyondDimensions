@@ -12,6 +12,7 @@
 - A network file with the wrong number can no longer send your deposits to another network.
 - If the list of active networks is missing or malformed, the game rebuilds it from the network files.
 - A damaged 26.x network registry no longer gets replaced with a new one.
+- Update Beyond Dimensions on both the client and server to 0.9.1.3 or the game will refuse the connection.
 - On Windows, keep both world folders if Minecraft reports `FailedCleanupFileFixException`. Restarting with the same world name can create an empty world. See the recovery steps in the README.
 - Large imports now run before the server starts timing ticks and report their progress in the log.
 - If two stored variants become identical, any excess stays in Error Data until you make room and reload.
@@ -53,7 +54,7 @@
 - The Network Restocker now shows templates in the same order as the slots they fill.
 - A Stock Emitter in fuzzy mode stops counting as soon as it reaches the threshold.
 - The Stock Emitter shows the full threshold and stored amount even for very large numbers.
-- You keep the container if another mod fails while filling or emptying it, even with a version mismatch.
+- You keep your bucket or tank if another mod fails while filling or emptying it, even if that mod targets a different version.
 - Drying a wet sponge in a Network Furnace fills the empty bucket if it is still alone in the fuel return slot.
 - Binding or unbinding an item no longer uses the item in your other hand.
 - Holding Shift and right-click now changes the binding only once per press, even with Use Item set to Toggle or bound to a keyboard key.
@@ -120,7 +121,6 @@
 - The narrator uses the same name for the Network Controller as the block.
 - The creative inventory shows pickups and items removed by commands after you edit a slot.
 - Dropping an item after closing a terminal no longer undoes a quick click in a chest.
-
 - The German feeder hint and the French, Japanese and Korean binding instructions now match the names used in the game.
 - The network switcher centers the message for players without a network, even when it wraps.
 - The network switcher tells new players to create or join a network.
@@ -133,7 +133,7 @@
 - Hover over a member in the Network Controller list or Manage panel to see their full name and UUID.
 - Stored items keep their custom tooltip frames.
 - Placing a stack before the server answers a storage click no longer leaves a copy on the cursor.
-- The stonecutter keeps the selected recipe after a data pack reload if the recipe is still available.
+- The stonecutter keeps the selected recipe and shows its result after a data pack reload if the recipe is still available.
 - Hover over a suggested search term in the category editor to read the full tag.
 - The default All tab follows language changes even after you save your own categories.
 - The All tab keeps its name if you go back to 0.9.1.2 and save your tabs there.
@@ -150,7 +150,6 @@
 - Creative tab sorting works in survival before you open the creative inventory.
 - Q and Ctrl+Q now use the keyboard selection when the mouse rests on another slot.
 - The narrator reads stored energy, fluids and item counts above two billion.
-- The Network Hopper leaves enough room for the Fluids switch.
 - Hover over a Stock Emitter status or Network Controller action to read its full label.
 - New installations leave the portable terminal shortcut unbound, but upgrades from 0.9.1.2 may keep P, the Social Interactions key.
 - The terminal searches once when an input method enters several characters together.

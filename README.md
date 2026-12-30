@@ -123,11 +123,14 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 None of the mods in this table, nor JEI, EMI, Jade and Curios, has a Forge version for Minecraft 26.4 yet. They work on the
 versions and loaders they support.
 
+Update Beyond Dimensions on both the client and server to 0.9.1.3. The held-item shortcut uses a new message format.
+Forge rejects connections that use the old protocol.
+
 Back up your world first. For Minecraft 1.21.1 with Beyond Dimensions 0.9, open a copy of that backup directly on 26.4.
 Worlds saved before Beyond Dimensions 0.7.9 have neither network index. The importer warns and uses the highest
 network file number to choose the next one. If a newer world gives that warning, stop and restore a complete backup
 before playing. Missing network numbers could be reused.
-Saving it with the original mod on 26.1 through 26.3 can erase machines and their contents in loaded chunks.
+Saving a 1.21.1 world with the original mod on 26.1 through 26.3 can erase machines and their contents in loaded chunks.
 If the world already has 26.x networks, the old networks stay separate. Rebind surviving machines and items with
 Shift + right-click. Rebinding cannot recover deleted contents.
 
@@ -140,8 +143,7 @@ and the folder ending in ` upgraded`. Starting again with the same world name ca
 Check both folders for `level.dat`, player saves and region files. Close the program that locked the file,
 then upgrade a fresh copy of the complete backup.
 
-Worlds saved on NeoForge can be opened on Forge too; chemicals in
-them are kept as Error Data items. The [changelog](docs/CHANGELOG.md) has the details.
+Forge can also open worlds saved on NeoForge or Fabric. It keeps chemicals as Error Data items. The [changelog](docs/CHANGELOG.md) has the details.
 
 All four work areas keep their items and settings when you switch loaders. Before leaving NeoForge, put any
 Dimensional ME Storage Cells in network storage. Fabric and Forge keep them there as Error Data, but Minecraft

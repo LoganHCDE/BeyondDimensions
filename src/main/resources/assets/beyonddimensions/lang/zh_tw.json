@@ -17,11 +17,6 @@
   "tooltip.beyonddimensions.network_open_key": "按【%s】開啟維度網路",
   "tooltip.item.unstable_space_time.long_data": "時空仍在穩定中，仍需%s個穩定週期，請保持隨身攜帶",
   "tooltip.beyonddimensions.item.xp_exchange": "手持時：右鍵開啟設定介面\n在倉庫GUI中：右鍵存入經驗，左鍵點擊經驗流體取出經驗",
-  "tooltip.jade.beyonddimensions.net.bound": "網路：%1$s（#%2$s）（%3$s）",
-  "tooltip.jade.beyonddimensions.net.unbound": "網路：未綁定",
-  "tooltip.jade.beyonddimensions.net.permission.none": "無",
-  "config.jade.plugin_beyonddimensions.net_info": "網路資訊",
-  "config.jade.plugin_beyonddimensions.contents": "裝置內容",
 
   "istack.beyonddimensions.storage_num.item": "已儲存：%s個",
   "istack.beyonddimensions.storage_num.fluid": "已儲存：%smB",
@@ -83,9 +78,6 @@
   "menu.title.beyonddimensions.xp_exchange_menu": "經驗棒",
   "menu.text.beyonddimensions.net.default_name": "網路 #%s",
   "menu.text.beyonddimensions.net.header_name": "網路",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.member": "成員",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.manager": "管理員",
-  "menu.text.beyonddimensions.primary_net_switcher.permission.owner": "擁有者",
 
   "block.beyonddimensions.net_control": "網路控制器",
   "block.beyonddimensions.net_interface": "網路介面",
@@ -109,8 +101,6 @@
 
   "creativetab.beyonddimensions.items": "超越維度 - 物品",
   "creativetab.beyonddimensions.blocks": "超越維度 - 方塊",
-
-  "beyonddimensions.message.insufficient_materials": "缺少足夠材料",
 
   "msg.beyonddimensions.network_created": "你從宇宙中撕開了一個裂隙...",
   "msg.beyonddimensions.item_net_bound": "物品被綁定到%d號網路",
