@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.Layout
@@ -21,7 +20,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import com.wintercogs.beyonddimensions.client.ui.component.BdScrollColumn
 import com.wintercogs.beyonddimensions.client.ui.component.BdSlot
 import com.wintercogs.beyonddimensions.client.ui.component.LocalBdPageVisibility
@@ -72,7 +70,6 @@ internal fun StorageSlotBay(
         tween(WORKBENCH_MILLIS, easing = FastOutSlowInEasing),
         label = "storage rows",
     )
-    var pressAt by remember { mutableStateOf(IntOffset.Zero) }
 
     val gridActive = LocalBdPageVisibility.current.current
     Row(
@@ -91,16 +88,13 @@ internal fun StorageSlotBay(
             Modifier.width((gridColumns * SLOT_PITCH).dp)
                 .fillMaxHeight()
                 .clipToBounds()
-                .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) {
-                    pressAt = it.changes.first().position.round()
-                }
         ) {
             OreSlotGroup {
                 StorageSlotGrid(slots, storageStart, gridColumns, gridRows) { firstRowState.value }
             }
             slotMenu?.let { menu ->
                 key(menu.serial) {
-                    SlotMenuPopup(menu, pressAt, gridColumns, gridRows, act, text)
+                    SlotMenuPopup(menu, menu.slot - storageStart, firstRowState.value, gridColumns, gridRows, act, text)
                 }
             }
         }
@@ -162,7 +156,8 @@ private fun StorageSlotGrid(
 @Composable
 private fun SlotMenuPopup(
     menu: SlotMenu,
-    point: IntOffset,
+    index: Int,
+    firstRow: Int,
     gridColumns: Int,
     gridRows: Int,
     act: StorageAct,
@@ -172,9 +167,8 @@ private fun SlotMenuPopup(
     var amount by remember { mutableIntStateOf(menu.takeable / 2 + (menu.takeable and 1)) }
     val dismiss = { act { closeSlotMenu() } }
     val pitchPx = with(LocalDensity.current) { SLOT_PITCH.dp.roundToPx() }.coerceAtLeast(1)
-    val col = (point.x / pitchPx).coerceIn(0, (gridColumns - 1).coerceAtLeast(0))
-    val row = (point.y / pitchPx).coerceIn(0, (gridRows - 1).coerceAtLeast(0))
-    val slotOrigin = IntOffset(col * pitchPx, row * pitchPx)
+    val row = DimensionsNetMenu.displayRow(index / gridColumns, firstRow, gridRows)
+    val slotOrigin = IntOffset(index % gridColumns * pitchPx, row * pitchPx)
 
     Box(Modifier.offset { slotOrigin }.size(SLOT_PITCH.dp)) {
         OrePopover(
@@ -211,10 +205,10 @@ private fun SlotMenuPopup(
                         maxLines = 1,
                     )
                     BdScrollColumn(Modifier.fillMaxWidth().heightIn(max = (16 * MENU_CATEGORY_ROWS).dp)) {
-                        for ((index, name) in menu.categories.withIndex()) {
+                        for ((tab, name) in menu.categories) {
                             OreListItem(
                                 headline = name,
-                                onClick = { act { addToCategory(index) } },
+                                onClick = { act { addToCategory(tab) } },
                                 modifier = Modifier.fillMaxWidth().height(16.dp),
                             )
                         }

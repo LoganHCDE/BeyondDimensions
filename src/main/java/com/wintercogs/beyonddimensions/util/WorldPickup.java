@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.util;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
+import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
 import com.wintercogs.beyonddimensions.common.item.XpExchangeItem;
@@ -100,7 +101,17 @@ public final class WorldPickup
         orb.count -= (int) fits;
         if (orb.count <= 0)
             orb.discard();
-        storage.insert(xp, fits * perOrb, false);
+        storeTaken(storage, xp, fits * perOrb);
+    }
+
+    /**
+     * Store what was just removed from the world. A rule may read the world and now refuse what it accepted before the removal, so the network keeps the rest anyway.
+     */
+    public static void storeTaken(UnifiedStorage storage, IStackKey<?> key, long amount)
+    {
+        long left = storage.insert(key, amount, false).amount();
+        if (left > 0L)
+            storage.putBack(key, left);
     }
 
     /**

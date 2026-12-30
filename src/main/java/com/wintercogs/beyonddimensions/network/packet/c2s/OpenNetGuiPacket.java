@@ -12,6 +12,7 @@ import com.wintercogs.beyonddimensions.integration.ModPresence;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
 import com.wintercogs.beyonddimensions.integration.module.trinkets.TrinketsAccess;
 import com.wintercogs.beyonddimensions.platform.PayloadContext;
+import com.wintercogs.beyonddimensions.util.NetMessages;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.Utf8String;
 import net.minecraft.network.chat.Component;
@@ -64,7 +65,7 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
         {
             if (net == null)
             {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
                 return;
             }
             DimensionsNetMenu.open(player, new SwitchMenuProvider(

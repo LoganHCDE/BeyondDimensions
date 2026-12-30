@@ -124,8 +124,8 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 On Fabric 26.4 the mod works with [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), JEI, Jade and Mod Menu.
 None of the mods in this table has a Fabric version for Minecraft 26.4; they work on the versions and loaders they support.
 
-Update Beyond Dimensions on both the client and server to 0.9.1.3. The held-item shortcut uses a new message format.
-Fabric rejects connections between Beyond Dimensions 0.9.1.3 and older versions.
+Update Beyond Dimensions on both the client and server to 0.9.1.4. The held-item shortcut uses a new message format since 0.9.1.3.
+Fabric rejects connections between Beyond Dimensions 0.9.1.3 or newer and older versions.
 
 Back up your world first. For Minecraft 1.21.1 with Beyond Dimensions 0.9, open a copy of that backup directly on 26.4.
 Worlds saved before Beyond Dimensions 0.7.9 have neither network index. The importer warns and uses the highest
@@ -164,7 +164,7 @@ can discard them in inventories, chests and item frames.
 
 ## Installation
 
-This port is not on CurseForge. Download `beyonddimensions-26.4.1-fabric-0.9.1.3.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-fabric-0.9.1.4.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 and
   [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4, or newer versions for 26.4;
@@ -214,7 +214,7 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1.3`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-fabric:0.9.1.4`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
 
 The files in `src/generated/resources` come from the data generators on the [`26.4-neoforge`](https://github.com/LoganHCDE/BeyondDimensions/tree/26.4-neoforge) branch. Change

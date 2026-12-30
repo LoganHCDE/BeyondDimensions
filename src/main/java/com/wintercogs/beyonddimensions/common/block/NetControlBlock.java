@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions.common.block;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.common.menu.NetControlMenu;
 import com.wintercogs.beyonddimensions.util.MenuOpener;
+import com.wintercogs.beyonddimensions.util.NetMessages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -36,7 +37,7 @@ public class NetControlBlock extends Block
             }
             else
             {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
             }
         }
         return InteractionResult.SUCCESS;

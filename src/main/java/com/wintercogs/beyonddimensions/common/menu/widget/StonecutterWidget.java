@@ -160,7 +160,7 @@ public class StonecutterWidget extends WorkstationWidget<StonecutterWidget.Stone
     // Pay for the ingredient lent for the last craft from storage, then inventory. Take it back if neither has one.
     private void payForInput(Player player, ItemStackKey key)
     {
-        int missing = CraftingWidget.extractFromStorage(storage, key, 1);
+        int missing = CraftingWidget.extractFromStorage(menu, storage, key, 1);
         if (missing > 0)
             missing = CraftingWidget.extractFromInventory(player.getInventory(), key.getReadOnlyStack(), missing);
         if (missing > 0)

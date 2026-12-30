@@ -45,9 +45,10 @@ data class CategoryEditor(
 )
 
 /**
- * Storage slot context menu. [serial] differs each time it opens; [takeable] is the maximum amount that can be taken, or 0 for non-items.
+ * Storage slot context menu. [serial] differs each time it opens; [slot] is the menu slot it belongs to; [takeable] is the maximum amount that can be taken, or 0 for non-items.
+ * [categories] are the names of the tabs it can add to, each with its index among all tabs.
  */
-data class SlotMenu(val serial: Int, val takeable: Int, val categories: List<String>)
+data class SlotMenu(val serial: Int, val slot: Int, val takeable: Int, val categories: List<IndexedValue<String>>)
 
 /** How long to wait after category edits stop before writing the file */
 private const val SAVE_DELAY_MILLIS = 1000L
@@ -483,17 +484,23 @@ class StorageController(
         if (!ClientConfigRuntime.storageRightClickMenu) return false
         val resource = (menu.slots.getOrNull(slotId) as? DisorderedStackTypedSlot)?.stack ?: return false
         val key = resource.key()
-        if (key.isEmpty || (key !is ItemStackKey && categories.isEmpty())) return false
+        if (key.isEmpty || (key !is ItemStackKey && menuCategories().isEmpty())) return false
         menuTarget = MenuTarget(slotId, key, resource.amount(), firstRow)
         menuSerial++
         return true
     }
 
-    // A sort or scroll can put a different resource under the popup while it is open.
+    // The untouched All tab already shows everything; an entry of its own would hide all the rest.
+    private fun menuCategories() = categories.withIndex()
+        .filterNot { (_, tab) -> tab.defaultName && tab.search.isBlank() && tab.keys.isEmpty() }
+        .map { (index, tab) -> IndexedValue(index, tab.displayName) }
+
+    // A sort or scroll can put a different resource under the popup while it is open, and a smaller window can hide the slot.
     private fun currentTarget(): MenuTarget? {
         val target = menuTarget ?: return null
         val slot = menu.slots.getOrNull(target.slot) as? DisorderedStackTypedSlot
-        if (target.firstRow == firstRow && slot?.stack?.key() == target.key) return target
+        val visible = target.slot - menu.storageStartIndex < columns * rows
+        if (visible && target.firstRow == firstRow && slot?.stack?.key() == target.key) return target
         closeSlotMenu()
         return null
     }
@@ -508,8 +515,9 @@ class StorageController(
                 key.vanillaMaxStackSize,
                 Int.MAX_VALUE.toLong()
             ).toInt() else 0
-        if (takeable <= 0 && categories.isEmpty()) return null
-        return SlotMenu(menuSerial, takeable, categories.map { it.displayName })
+        val tabs = menuCategories()
+        if (takeable <= 0 && tabs.isEmpty()) return null
+        return SlotMenu(menuSerial, target.slot, takeable, tabs)
     }
 
     /** Editor: the category being edited is independent of the open category. Recount matching types on category or storage type count changes, otherwise at most once per second. */

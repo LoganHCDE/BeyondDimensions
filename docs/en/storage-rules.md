@@ -97,6 +97,8 @@ UnifiedStorageRules.insertMatching(Identifier.fromNamespaceAndPath("examplemod",
 - A rule only reads and must not change any storage. It is called both when simulating and when carrying out an
   operation, and the same state must give the same plan. Changes to storage go in the plan; other side effects go in
   `onCommit`.
+- A Network Hopper or Network Magnet removes a fluid or an experience orb from the world between these two calls. If a
+  rule then refuses it, the network keeps it anyway, so that nothing is lost.
 - Resources a plan adds or takes pass through the rules too, but each rule applies at most once along the way, so a
   rule can't loop.
 - Matchers run for every insert or extract, so keep them cheap. Rules for one exact resource are looked up directly.
