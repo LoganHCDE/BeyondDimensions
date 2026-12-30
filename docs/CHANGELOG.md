@@ -4,8 +4,13 @@
 
 ### Machines and items
 
+- The Network Feeder skips food that is still on cooldown.
+- Other mods can read the Dimensional Network Generator tooltip on a dedicated server.
+- The Network Magnet respects other mods that block a pickup.
+- Other mods now see the correct number of items the Network Magnet picked up.
+- Taking furnace output into several slots at once counts as one smelting event.
 - Breaking a Network Interface, a network furnace or an older Network Terminal drops its contents even when block drops are off.
-- Crafting a network item keeps its existing binding and reports a new binding only once.
+- Shift-clicking a crafted network item in another mod's standard crafting menu now binds it once and keeps any existing binding.
 - Large stacks of Unstable Space-Time Fragments split into normal stacks when they stabilize.
 - The Network Magnet leaves drops reserved for other players alone.
 - Mobs and armor stands can no longer use a Network Restocker or Network Magnet.
@@ -29,6 +34,12 @@
 
 ### Storage transfers
 
+- When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
+- Picking a potted flower with an empty hand now takes the flower from storage.
+- Storing the held stack no longer duplicates it or deletes another item when an add-on switches hotbar slots.
+- Picking a block from storage keeps any item an add-on puts in your hand during the transfer.
+- Filling a bucket on the cursor no longer strips extra data from a fluid.
+- Closing the terminal during a crafting event no longer returns ingredients you already used.
 - Network members can still return work area items to storage on death or when a terminal breaks, gets dropped or goes out of reach.
 - Reloading data packs updates open work areas before they can spend ingredients on disabled recipes.
 - Deleting a network no longer lets add-ons collect its contents twice.
@@ -59,13 +70,19 @@
 
 ### Interface
 
+- Placing a stack before the server answers a storage click no longer leaves a copy on the cursor.
+- The stonecutter keeps the selected recipe after a data pack reload if the recipe is still available.
+- Hover over a suggested search term in the category editor to read the full tag.
+- The default All tab follows language changes even after you save your own categories.
+- Clicking Done without editing a network name no longer undoes another player's rename.
+- The name editor closes if you lose permission to rename the network.
 - Tab now moves keyboard focus and narration together to the terminal search box.
 - The terminal no longer cuts an emoji in half at the JEI search limit.
 - The storage scale menu makes room for the full name of each option.
 - Machine settings use a dropdown when translated choices would be too wide for separate buttons.
 - The Network Hopper and Magnet leave room for the check box beside each collection option.
-- Sorting storage by creative tab no longer breaks search in the creative inventory.
-- Dropping an item just after closing a screen no longer makes an unchanged slot show its old contents.
+- Sorting storage by creative tab keeps search working in the main creative inventory and other mods' searchable tabs.
+- Dropping an item just after closing a screen now leaves the right count even in a slot you filled while the screen was open.
 - Two quick presses of Shift and Enter now move matching stacks together like a Shift-double-click.
 - The Take menu closes if a different resource moves into its slot.
 - Creative tab sorting works in survival before you open the creative inventory.
@@ -73,7 +90,7 @@
 - The narrator reads stored energy, fluids and item counts above two billion.
 - The Network Hopper leaves enough room for the Fluids switch.
 - Hover over a Stock Emitter status or Network Controller action to read its full label.
-- The portable terminal shortcut starts unbound and keeps any key you already chose.
+- New installations leave the portable terminal shortcut unbound, but upgrades from 0.9.1.2 may keep P, the Social Interactions key.
 - The terminal searches once when an input method enters several characters together.
 - The network switcher keeps Clear and Open terminal visible even with a long list.
 - Renaming a network no longer cuts an emoji in half at the 48-character limit.

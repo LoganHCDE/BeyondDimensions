@@ -63,6 +63,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
 
     // The crafting grid changes slot by slot while consuming ingredients, so rematch the recipe after consumption
     private boolean consumingIngredients;
+    private boolean closeAfterCraft;
     // Recipe reused for consecutive crafts: try it after each craft and synchronize the result after the batch
     private @Nullable RecipeHolder<CraftingRecipe> batchRecipe;
 
@@ -225,6 +226,11 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         finally
         {
             consumingIngredients = false;
+            if (closeAfterCraft)
+            {
+                closeAfterCraft = false;
+                removed(player);
+            }
         }
         updateResult(batchRecipe, batchRecipe == null);
     }
@@ -337,6 +343,12 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     @Override
     public void removed(@NotNull Player player)
     {
+        // A crafting listener can close the screen before the ingredients have been consumed.
+        if (consumingIngredients)
+        {
+            closeAfterCraft = true;
+            return;
+        }
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
