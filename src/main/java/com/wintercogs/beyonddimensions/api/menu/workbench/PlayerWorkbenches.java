@@ -39,6 +39,7 @@ public final class PlayerWorkbenches
 
     private final Map<Identifier, NonNullList<ItemStack>> items = new LinkedHashMap<>();
     private boolean keep;
+    private boolean guest;
     private boolean returnToStorage;
 
     public static PlayerWorkbenches of(Player player)
@@ -92,6 +93,17 @@ public final class PlayerWorkbenches
         return returnToStorage;
     }
 
+    // Public terminals can keep inputs for players who never joined a network.
+    public boolean isGuest()
+    {
+        return guest;
+    }
+
+    public void setGuest(boolean guest)
+    {
+        this.guest = guest;
+    }
+
     public void setPreference(boolean returnToStorage, boolean keep)
     {
         this.returnToStorage = returnToStorage;
@@ -110,6 +122,7 @@ public final class PlayerWorkbenches
         }
         output.putInt(DATA_VERSION, LegacyItemData.currentVersion());
         output.putBoolean("keep", keep);
+        if (guest) output.putBoolean("guest", true);
         output.putBoolean("return_to_storage", returnToStorage);
     }
 
@@ -132,6 +145,7 @@ public final class PlayerWorkbenches
                 items.put(StorageWorkbenchTypes.CRAFTING, grid);
         }
         keep = input.getBooleanOr("keep", false);
+        guest = input.getBooleanOr("guest", false);
         returnToStorage = input.getBooleanOr("return_to_storage", false);
     }
 

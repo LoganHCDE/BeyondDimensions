@@ -366,7 +366,7 @@
   "ui.beyonddimensions.furnace.sorting.hint": "Verteilt jede Zutat gleichmäßig",
 
   "ui.beyonddimensions.feeder.foods": "Nahrungsfilter",
-  "ui.beyonddimensions.feeder.foods_hint": "Markiere, was der Futterautomat aus dem Netzwerk nehmen darf. Bei leerem Filter wird kein Essen entnommen.",
+  "ui.beyonddimensions.feeder.foods_hint": "Markiere, was der Netzwerkfütterer aus dem Netzwerk nehmen darf. Bei leerem Filter wird kein Essen entnommen.",
   "ui.beyonddimensions.feeder.mode": "Füttern bei",
   "ui.beyonddimensions.feeder.mode.saturation_keep": "Gesättigt halten",
   "ui.beyonddimensions.feeder.mode.saturation_keep.hint": "Hält die Sättigung stets über 0",

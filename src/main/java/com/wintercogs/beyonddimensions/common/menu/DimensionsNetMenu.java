@@ -4,6 +4,7 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.menu.BdMenuActions;
 import com.wintercogs.beyonddimensions.api.menu.widget.MenuWidget;
+import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
 import com.wintercogs.beyonddimensions.api.menu.workbench.StorageWorkbenchType;
 import com.wintercogs.beyonddimensions.api.menu.workbench.StorageWorkbenchTypes;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
@@ -151,7 +152,7 @@ public class DimensionsNetMenu extends BDBaseMenu
         }
         else
         {
-            // The server passes null here
+            PlayerWorkbenches.of(player).setGuest(!DimensionsNet.hasAnyNet(player));
             clientNetStorage = null;
         }
 
