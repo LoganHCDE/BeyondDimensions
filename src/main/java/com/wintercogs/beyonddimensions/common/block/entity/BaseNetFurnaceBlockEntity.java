@@ -24,6 +24,7 @@ import com.wintercogs.beyonddimensions.common.machine.setting.PopMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.ReceiveMode;
 import com.wintercogs.beyonddimensions.common.machine.setting.SideMode;
 import com.wintercogs.beyonddimensions.common.menu.NetFurnaceMenu;
+import com.wintercogs.beyonddimensions.mixin.ExperienceOrbInvoker;
 import com.wintercogs.beyonddimensions.platform.FluidStack;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import com.wintercogs.beyonddimensions.util.ItemStackHelper;
@@ -53,6 +54,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -901,8 +904,22 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         int experience = takeStoredExperience(level);
         if (experience > 0)
         {
-            player.giveExperiencePoints(experience);
+            player.giveExperiencePoints(player instanceof ServerPlayer serverPlayer ? repairItems(serverPlayer, experience) : experience);
         }
+    }
+
+    // As when picking up orbs, repair items with Mending first. The orb never enters the world, so nothing else can collect it.
+    private static int repairItems(ServerPlayer player, int experience)
+    {
+        ExperienceOrb orb = new ExperienceOrb(player.level(), player.getX(), player.getY(), player.getZ(), 0);
+        int left = 0;
+        while (experience > 0 && EnchantmentHelper.getRandomItemWith(EnchantmentEffectComponents.REPAIR_WITH_XP, player, ItemStack::isDamaged).isPresent())
+        {
+            int value = ExperienceOrb.getExperienceValue(experience);
+            experience -= value;
+            left += ((ExperienceOrbInvoker) orb).beyonddimensions$repairPlayerItems(player, value);
+        }
+        return left + experience;
     }
 
     // Take all experience. As in a vanilla furnace, round the fractional part of total experience up probabilistically.
