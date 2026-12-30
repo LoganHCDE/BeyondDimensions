@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -102,9 +103,9 @@ public final class NetSaves
             save(server);
         if (!server.isRunning() || !server.isAutoSave())
             return;
-        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L)
-            saveNextPlayer(server);
-        else if (aheadOfPlayers && System.nanoTime() - nextMovedPlayerSave >= 0L)
+        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L && saveNextPlayer(server))
+            return;
+        if (aheadOfPlayers && System.nanoTime() - nextMovedPlayerSave >= 0L)
             saveNextMovedPlayer(server);
     }
 
@@ -181,16 +182,23 @@ public final class NetSaves
 
     // Writing a player file takes milliseconds, so save one per tick at most. At 20 ticks per second 200 players are done after ten seconds.
     // With more players or slower ticks it takes longer.
-    private static void saveNextPlayer(MinecraftServer server)
+    private static boolean saveNextPlayer(MinecraftServer server)
     {
         long start = System.nanoTime();
-        UUID playerId = WAITING_PLAYERS.iterator().next();
-        WAITING_PLAYERS.remove(playerId);
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        if (player != null)
-            savePlayer(server, player);
-        // Counted from when it was due, not from now. Otherwise every player would wait for up to one more tick.
-        nextPlayerSave += Math.min(longestPlayerPause, (System.nanoTime() - start) * PLAYER_COST_FACTOR);
+        for (Iterator<UUID> players = WAITING_PLAYERS.iterator(); players.hasNext(); )
+        {
+            ServerPlayer player = server.getPlayerList().getPlayer(players.next());
+            if (player != null && PlayerMoves.hasUnsavedItems(player))
+                continue;
+            players.remove();
+            if (player != null)
+                savePlayer(server, player);
+            // Counted from when it was due, not from now. Otherwise every player would wait for up to one more tick.
+            nextPlayerSave += Math.min(longestPlayerPause, (System.nanoTime() - start) * PLAYER_COST_FACTOR);
+            return true;
+        }
+        nextPlayerSave = start;
+        return false;
     }
 
     // Less urgent than the others. They never take more than their share of the time, even if some of them wait longer.
