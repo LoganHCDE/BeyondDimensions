@@ -9,6 +9,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.ErrorData;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +19,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -745,6 +747,11 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         tagGeneration++;
     }
 
+    public static int tagGeneration()
+    {
+        return tagGeneration;
+    }
+
     /**
      * Add an amount directly, bypassing insert hooks and capacity and type limits, for loading saves and merging networks.
      * Sends incremental notifications only; the caller invokes {@link #onChange()} after a batch.
@@ -892,9 +899,12 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     {
         final TreeMap<Long, Variant> byOrder = new TreeMap<>();
         @Nullable Variant first;
+        int complexItems;
 
         void add(long order, IStackKey<?> key)
         {
+            if (key instanceof ItemStackKey item && !item.hasSimpleStackingKey())
+                complexItems++;
             var previous = byOrder.lowerEntry(order);
             Variant entry = new Variant(key, previous == null ? first : previous.getValue().next);
             if (previous == null)
@@ -907,6 +917,8 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         void remove(long order)
         {
             Variant entry = byOrder.remove(order);
+            if (entry.key instanceof ItemStackKey item && !item.hasSimpleStackingKey())
+                complexItems--;
             if (first == entry)
                 first = entry.next;
             else
@@ -1050,6 +1062,33 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             return new ArrayList<>(keys);
         }
+    }
+
+    /**
+     * A vanilla hopper with no empty slots can only stack items it already holds.
+     * Return null to keep the full handler when component equality may differ from key equality.
+     */
+    public @Nullable List<ItemStackKey> hopperCandidates(HopperBlockEntity hopper)
+    {
+        for (int i = 0; i < hopper.getContainerSize(); i++)
+            if (hopper.getItem(i).isEmpty()) return null;
+
+        TypeBucket bucket = type2buckets.get(ItemStackKey.ID);
+        if (bucket == null) return List.of();
+        TreeMap<Integer, ItemStackKey> matches = new TreeMap<>();
+        for (int i = 0; i < hopper.getContainerSize(); i++)
+        {
+            var stack = hopper.getItem(i);
+            if (stack.getCount() >= stack.getMaxStackSize()) continue;
+            FuzzyVariants variants = bucket.fuzzyIndex.get(stack.getItem());
+            if (variants == null) continue;
+            ItemStackKey key = new ItemStackKey(stack);
+            if (variants.complexItems != 0 || !key.hasSimpleStackingKey()) return null;
+            Integer index = bucket.pos.get(key);
+            if (index != null && bucket.get(index) instanceof ItemStackKey stored)
+                matches.put(index, stored);
+        }
+        return List.copyOf(matches.values());
     }
 
     protected TypeBucket bucketOf(Identifier type)

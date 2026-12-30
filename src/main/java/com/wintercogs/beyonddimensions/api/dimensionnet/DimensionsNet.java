@@ -3,6 +3,8 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.Encoder;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.data.NetDataType;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.DimensionsNetEvent;
@@ -56,7 +58,20 @@ public class DimensionsNet extends SavedData
     private static final String SAVE_KEY_DELETED = "deleted";
     private static final String SAVE_KEY_CUSTOM_NAME = "custom_name";
 
-    private static final Codec<DimensionsNet> CODEC = CompoundTag.CODEC.comapFlatMap(DimensionsNet::parse, DimensionsNet::toTag);
+    private static final Codec<DimensionsNet> CODEC = Codec.of(new Encoder<DimensionsNet>()
+    {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> DataResult<T> encode(DimensionsNet net, DynamicOps<T> ops, T prefix)
+        {
+            CompoundTag tag = net.toTag();
+            // The save writer runs asynchronously. Detach cached keys and attachment tags before handing it the tree.
+            if (prefix == EndTag.INSTANCE && (ops == NbtOps.INSTANCE
+                    || ops instanceof RegistryOps<?> registry && registry.withParent(NbtOps.INSTANCE) == registry))
+                return DataResult.success((T) tag.copy());
+            return CompoundTag.CODEC.encode(tag, ops, prefix);
+        }
+    }, CompoundTag.CODEC.flatMap(DimensionsNet::parse));
 
     /**
      * Unique network identifier; ids start at 0 and negative ids indicate an invalid network

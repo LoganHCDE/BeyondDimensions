@@ -34,9 +34,13 @@
 
 ### Storage transfers
 
+- A vanilla hopper with every slot occupied can skip items that would never fit when pulling from a Network Pathway.
+- Saving a large network takes less server time.
+
 - Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
-- After you drop items just after closing a terminal, the server corrects the count even on slow connections.
-- Opening the creative inventory right after a terminal closes no longer clears your cursor or undoes your edits.
+- The server confirms how many items remain after you close a terminal and drop items.
+- Opening the creative inventory right after a terminal closes keeps the stack on your cursor.
+- Loading a saved creative hotbar just after closing a terminal no longer leaves the old hotbar on screen.
 - When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
 - Picking a potted flower with an empty hand now takes the flower from storage.
 - Storing the held stack no longer duplicates it or deletes another item when an add-on switches hotbar slots.
@@ -55,6 +59,9 @@
 
 ### Access
 
+- Spectators can inspect network blocks they have permission to open without moving items.
+- Opening a terminal as a spectator no longer shows a rejected action in chat.
+
 - Guests who keep items in a public terminal now find them in the work area when they log back in.
 - When you lose your last network, you get your saved work area items back right away or the next time you log in.
 - Connectors tell you when you join a network or become a manager.
@@ -71,6 +78,15 @@
 - Offline members with no cached name show the last eight digits of their UUID, with the full UUID on hover.
 
 ### Interface
+
+- Terminals keep their current order when only amounts change and the sort order stays the same.
+- Tag searches and categories in an open terminal update when the server reloads tags.
+- The color editor accepts six-digit colors as opaque.
+- The Network Controller no longer cuts off the label for your own account in French.
+- The narrator uses the same name for the Network Controller as the block.
+- Configuration help now uses your language and fits above the Network Interface settings.
+- The creative inventory shows pickups and items removed by commands after you edit a slot.
+- Dropping an item after closing a terminal no longer undoes a quick click in a chest.
 
 - The German feeder hint and the French, Japanese and Korean binding instructions now match the names used in the game.
 - The network switcher centers the message for players without a network, even when it wraps.

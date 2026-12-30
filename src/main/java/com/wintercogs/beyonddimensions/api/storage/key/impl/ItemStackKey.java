@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -153,6 +154,15 @@ public final class ItemStackKey implements IStackKey<ItemStack>
     public Class<ItemStack> getStackClass()
     {
         return ItemStack.class;
+    }
+
+    // Only use the serialized key as a stacking index when vanilla equality implies the same bytes.
+    public boolean hasSimpleStackingKey()
+    {
+        if (patch.isEmpty()) return true;
+        if (patch.size() != 1 || item.components().has(DataComponents.CUSTOM_NAME)) return false;
+        var name = patch.get(item.components(), DataComponents.CUSTOM_NAME);
+        return name != null && name.tryCollapseToString() != null;
     }
 
     @Override
