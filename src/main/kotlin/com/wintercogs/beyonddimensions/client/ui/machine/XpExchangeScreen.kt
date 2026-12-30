@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.machine
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -63,7 +64,7 @@ class XpExchangeScreen(menu: XpExchangeMenu, inventory: Inventory, title: Compon
                 OreIntField(
                     value = target,
                     onValueChange = { level -> gameThread.post { container.requestTarget(level) } },
-                    modifier = Modifier.width(68.dp),
+                    modifier = Modifier.width(68.dp).narrate(text.target, target),
                     range = TARGET_RANGE,
                     enabled = targetEditable,
                 )
@@ -71,6 +72,7 @@ class XpExchangeScreen(menu: XpExchangeMenu, inventory: Inventory, title: Compon
             Spacer(Modifier.height(4.dp))
             BdSettingRow(text.keep, text.keepHint) {
                 OreSwitch(
+                    modifier = Modifier.narrate(text.keep, keep),
                     checked = keep,
                     onCheckedChange = { enabled -> gameThread.post { container.requestKeep(enabled) } },
                     enabled = keepEditable,
@@ -96,6 +98,7 @@ private fun XpLevelHeading(text: XpExchangeText) {
             Box(
                 Modifier.size(14.dp)
                     .then(if (focused) Modifier.border(1.dp, colors[OreColors.focus]) else Modifier)
+                    .narrate(text.usageDescription)
                     .onFocusChanged { focused = it.isFocused }
                     .focusable()
                     .semantics { contentDescription = text.usageDescription },

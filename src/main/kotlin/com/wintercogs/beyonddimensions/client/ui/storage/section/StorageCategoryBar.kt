@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -174,7 +175,7 @@ internal fun StorageCategoryBar(
             OreIconButton(
                 contentDescription = text.addCategory,
                 onClick = { act { addCategory() } },
-                modifier = Modifier.padding(bottom = 1.dp).size(14.dp),
+                modifier = Modifier.padding(bottom = 1.dp).size(14.dp).narrate(text.addCategory),
                 style = OreButtonStyle.Ghost,
             ) {
                 OreIcon(OreGlyph.Plus, Modifier.size(8.dp))
@@ -334,7 +335,7 @@ private fun CategoryListDropdown(
         OreIconButton(
             contentDescription = text.categoryList,
             onClick = { open = !open },
-            modifier = Modifier.padding(bottom = 1.dp).size(14.dp),
+            modifier = Modifier.padding(bottom = 1.dp).size(14.dp).narrate(text.categoryList),
             enabled = categories.isNotEmpty(),
             style = OreButtonStyle.Ghost,
             selected = open,

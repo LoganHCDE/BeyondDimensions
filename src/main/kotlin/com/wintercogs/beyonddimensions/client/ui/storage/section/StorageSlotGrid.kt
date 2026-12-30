@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -241,11 +242,12 @@ private fun TakeAmountRow(
         OreIntField(
             value = amount,
             onValueChange = onAmountChange,
-            modifier = Modifier.weight(1f).widthIn(min = 64.dp),
+            modifier = Modifier.weight(1f).widthIn(min = 64.dp).narrate(text.take, amount),
             range = 1..max,
         )
         OreButton(
             text = text.take,
+            modifier = Modifier.narrate(text.take),
             onClick = {
                 focus.clearFocus()
                 onTake()

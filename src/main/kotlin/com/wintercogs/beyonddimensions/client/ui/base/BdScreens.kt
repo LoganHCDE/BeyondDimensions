@@ -1,11 +1,11 @@
 package com.wintercogs.beyonddimensions.client.ui.base
 
-import com.wintercogs.beyonddimensions.client.ui.theme.BdDesign
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu
 import dev.compixel.forge.ComposeInventoryScreen
 import dev.compixel.forge.ComposeMenuScreen
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.slots.ComposeMenuSlots
+import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
@@ -34,14 +34,20 @@ private val KeyEvent.isPrintable
     get() = keycode() in 0x20..Character.MAX_CODE_POINT && keycode() != 0x7F
 
 /** BD menu screen with vanilla slots. Uses [BdSlotAdapter] to show virtual resources. JEI and EMI integrations identify BD screens by this class. */
-abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
+abstract class BdInventoryScreen<M : BDBaseMenu> private constructor(menu: M, title: Component, private val narration: BdNarration) :
     ComposeInventoryScreen<M>(
         menu,
         title,
         ComposeMenuSlots(menu, BdSlotAdapter(menu)),
         NativeItemOptions(cacheCapacity = 512, preparationsPerFrame = ICONS_PER_FRAME),
-        design = BdDesign,
+        design = narration,
     ) {
+    constructor(menu: M, title: Component) : this(menu, title, BdNarration())
+
+    override fun updateNarratedWidget(output: NarrationElementOutput) {
+        if (focusedSlotWidget != null || !narration.describe(output)) super.updateNarratedWidget(output)
+    }
+
     /** Minimum height in dp for normal layout. Integer scale is reduced if height is insufficient. */
     protected open val minFitHeightDp: Int = 228
 
@@ -77,13 +83,19 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
 }
 
 /** BD menu screen without slots */
-abstract class BdMenuScreen<M : AbstractContainerMenu>(menu: M, title: Component) :
+abstract class BdMenuScreen<M : AbstractContainerMenu> private constructor(menu: M, title: Component, private val narration: BdNarration) :
     ComposeMenuScreen<M>(
         menu,
         title,
         nativeItemOptions = NativeItemOptions(cacheCapacity = 256, preparationsPerFrame = ICONS_PER_FRAME),
-        design = BdDesign,
+        design = narration,
     ) {
+    constructor(menu: M, title: Component) : this(menu, title, BdNarration())
+
+    override fun updateNarratedWidget(output: NarrationElementOutput) {
+        if (!narration.describe(output)) super.updateNarratedWidget(output)
+    }
+
     /** Minimum height in dp for normal layout. Integer scale is reduced if height is insufficient. */
     protected open val minFitHeightDp: Int = 228
 

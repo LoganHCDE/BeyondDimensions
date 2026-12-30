@@ -63,7 +63,7 @@ public class NetTerminalBlockEntity extends NetedBlockEntity implements MenuProv
     {
         super.loadAdditional(input);
         int i = 0;
-        List<ItemStack> saved = BDSaveData.stacks(input, "craft_items", input.getIntOr(CRAFT_ITEMS_VERSION, LegacyItemData.currentVersion()));
+        List<ItemStack> saved = BDSaveData.stacks(input, "craft_items", input.getIntOr(CRAFT_ITEMS_VERSION, LegacyItemData.VERSION_26_1_2));
         // The key in 1.21.1 is CraftItems.
         if (saved.isEmpty())
             saved = BDSaveData.stacks(input, "CraftItems", LegacyItemData.VERSION_1_21_1);

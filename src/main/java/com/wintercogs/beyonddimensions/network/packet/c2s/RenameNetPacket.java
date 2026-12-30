@@ -25,6 +25,9 @@ public record RenameNetPacket(int netId, String customName) implements CustomPac
     private void handleInServer(final CustomPayloadEvent.Context context)
     {
         Player player = context.getSender();
+        if (player == null || player.isSpectator())
+            return;
+
         DimensionsNet net = DimensionsNet.getNetFromId(netId);
         if (net == null || !net.isManager(player))
         {

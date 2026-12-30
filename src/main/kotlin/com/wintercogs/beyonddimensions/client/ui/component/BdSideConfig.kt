@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.component
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -247,6 +248,7 @@ private fun FaceCell(
                         )
                     }
                 }
+                .narrate(face.title, mode?.let(modes::get))
                 .onFocusChanged { focused = it.isFocused }
                 .onKeyEvent {
                     if (it.key != Key.Enter && it.key != Key.NumPadEnter && it.key != Key.Spacebar) return@onKeyEvent false

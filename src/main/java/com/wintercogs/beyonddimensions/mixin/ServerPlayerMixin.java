@@ -47,6 +47,8 @@ abstract class ServerPlayerMixin implements InventoryWatch
     {
         if (!beyonddimensions$replyAfterClose) return;
         beyonddimensions$replyAfterClose = false;
+        // The chest may have stayed open past the original watch. Confirm drops and edits that cross this reply.
+        beyonddimensions$watchTicks = Math.max(beyonddimensions$watchTicks, 60);
         ((ServerPlayer) (Object) this).inventoryMenu.sendAllDataToRemote();
     }
 
