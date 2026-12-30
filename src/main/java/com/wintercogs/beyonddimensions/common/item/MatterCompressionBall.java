@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.common.item;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.dimensionnet.rule.InsertPlan;
 import com.wintercogs.beyonddimensions.api.dimensionnet.rule.UnifiedStorageRules;
@@ -182,6 +183,7 @@ public class MatterCompressionBall extends Item
 
             // Take the orb out of the hand while the network accepts its contents, as storage rules may move what the player holds.
             ItemStack ball = ballStack.split(1);
+            NetSaves.onNetUsed(player);
             try
             {
                 if (networkStorage != null)

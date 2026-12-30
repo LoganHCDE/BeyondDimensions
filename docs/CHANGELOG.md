@@ -31,6 +31,9 @@
 - When a machine breaks, an item that already has 16 orbs, shulker boxes, bundles or other containers inside each other drops as itself. It no longer goes into one more orb.
 - An item with extremely many orbs and containers inside each other no longer makes a whole network, chunk or player file unreadable.
 - The command `/bdtools network deleteNet` can now take a network that cannot be loaded off the list. Its file stays as it is.
+- After a server crash, a network is no longer up to five minutes behind the chests and players around it, which lost or duplicated items. What you moved in the last ten seconds or so can still be lost or doubled. With very large networks or many active players, this can be up to a minute. Items that reach a network through a chest or a terminal of another mod can still differ from your inventory for longer, because Minecraft saves players less often than chests.
+- A crash right after two networks were merged no longer deletes the contents of the merged network. After such a crash, start the world with this version first: version 0.9.1.3 can show the contents in both networks.
+- After a crash, the number of a new network no longer goes to someone else, whose storage your terminals would then open.
 
 ## 0.9.1.3 for Minecraft 26.4
 

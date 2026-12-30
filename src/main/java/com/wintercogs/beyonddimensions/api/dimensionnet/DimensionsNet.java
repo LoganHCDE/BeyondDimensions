@@ -34,7 +34,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 
@@ -62,6 +64,7 @@ public class DimensionsNet extends SavedData
     private static final String SAVE_KEY_UNIFIED_STORAGE = "unified_storage";
     private static final String SAVE_KEY_DELETED = "deleted";
     private static final String SAVE_KEY_CUSTOM_NAME = "custom_name";
+    private static final String SAVE_KEY_ABSORBED = "absorbed_networks";
 
     private static final Codec<DimensionsNet> CODEC = Codec.of(new Encoder<DimensionsNet>()
     {
@@ -138,6 +141,25 @@ public class DimensionsNet extends SavedData
     private final Map<NetDataType<?>, Tag> lastWrittenAttachments = new HashMap<>();
 
     /**
+     * Ids of networks merged into this one whose files may still have their old contents. Saved together with the contents they brought,
+     * so that a start after a crash can tell that those files are out of date
+     */
+    private final Set<Integer> absorbedNets = new HashSet<>();
+
+    /**
+     * The part of {@link #absorbedNets} whose contents are in the file of this network. The thread that writes the files adds to it
+     */
+    private final Set<Integer> absorbedOnDisk = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The network this one was merged into, and the id it had until then
+     */
+    private volatile @Nullable DimensionsNet absorbedBy;
+    private volatile int absorbedAs = DELETED_ID;
+    // Its file no longer has the contents. Something may still change it later, and that needs no other file any more.
+    private volatile boolean emptiedOnDisk;
+
+    /**
      * Networks loaded by the current server, ticked by {@link #tickLoaded} and cleared when the server stops
      */
     private static final Set<DimensionsNet> LOADED = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -159,6 +181,10 @@ public class DimensionsNet extends SavedData
      */
     public static void tickLoaded(ServerTickEvent.Pre event)
     {
+        // Before this tick changes anything, so that the files match the chunks Minecraft saves in this tick
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null)
+            NetSaves.tick(server);
         // Tasks may load other networks, so iterate over a copy; newly loaded networks start on the next tick
         for (DimensionsNet net : List.copyOf(LOADED))
         {
@@ -173,6 +199,15 @@ public class DimensionsNet extends SavedData
     public static void forgetLoaded(ServerStoppedEvent event)
     {
         LOADED.clear();
+        NetSaves.reset();
+    }
+
+    @Override
+    public void setDirty(boolean dirty)
+    {
+        super.setDirty(dirty);
+        if (dirty)
+            NetSaves.markChanged();
     }
 
     // Basic functions
@@ -226,6 +261,8 @@ public class DimensionsNet extends SavedData
             newNet.setDirty();
             newNet.unifiedStorage.setSlotCapacity(defaultSlotCapability);
             newNet.unifiedStorage.setSlotMaxSize(defaultSlotMaxSize);
+            // Players and blocks can carry the number from now on. Its file keeps it from being given out again, even if the server crashes next.
+            ((NetSaves.Storage) server.getDataStorage()).beyonddimensions$writeNew(savedDataType(netDataName), newNet);
             DimensionsNetEvent.Created.BUS.post(new DimensionsNetEvent.Created(newNet));
 
             return newNet;
@@ -559,6 +596,10 @@ public class DimensionsNet extends SavedData
 
         readMembers(tag, SAVE_KEY_MANAGERS, net.managers, net.id);
         readMembers(tag, SAVE_KEY_PLAYERS, net.players, net.id);
+        tag.getIntArray(SAVE_KEY_ABSORBED).ifPresent(ids -> {
+            for (int absorbed : ids)
+                net.absorbedNets.add(absorbed);
+        });
         net.readAttachments(tag, currentRegistryAccess());
         net.deleted = tag.getBooleanOr(SAVE_KEY_DELETED, false);
         if (net.deleted) LOADED.remove(net);
@@ -597,6 +638,8 @@ public class DimensionsNet extends SavedData
         HolderLookup.Provider registryAccess = currentRegistryAccess();
         tag.put(SAVE_KEY_UNIFIED_STORAGE, unifiedStorage.serializeNBT(registryAccess));
         tag.putBoolean(SAVE_KEY_DELETED, this.deleted);
+        if (!absorbedNets.isEmpty())
+            tag.putIntArray(SAVE_KEY_ABSORBED, absorbedNets.stream().mapToInt(Integer::intValue).toArray());
 
         writeAttachments(tag, registryAccess);
 
@@ -1178,8 +1221,103 @@ public class DimensionsNet extends SavedData
         }
 
         // Destroy the other network
+        absorb(otherNet);
         otherNet.destroySelf(contents);
         unifiedStorage.announce(contents);
+    }
+
+    // Remember a merged network until its file no longer has the contents that are now here
+    private void absorb(DimensionsNet otherNet)
+    {
+        otherNet.absorbedBy = this;
+        otherNet.absorbedAs = otherNet.id;
+        absorbedNets.add(otherNet.id);
+        absorbedNets.addAll(otherNet.absorbedNets);
+    }
+
+    Set<Integer> absorbedNets()
+    {
+        return Set.copyOf(absorbedNets);
+    }
+
+    // absorbed: what absorbedNets was when the written file was encoded
+    void onSaved(Set<Integer> absorbed)
+    {
+        absorbedOnDisk.addAll(absorbed);
+    }
+
+    // Whether the file of this deleted network may be emptied, because its contents are in another file or were thrown away
+    boolean isContentSaved()
+    {
+        DimensionsNet keeper = absorbedBy;
+        if (emptiedOnDisk || keeper == null)
+            return true;
+        for (; keeper != null; keeper = keeper.absorbedBy)
+        {
+            if (keeper.absorbedOnDisk.contains(absorbedAs))
+                return true;
+        }
+        return false;
+    }
+
+    void onDeletionSaved()
+    {
+        emptiedOnDisk = true;
+        for (DimensionsNet keeper = absorbedBy; keeper != null; keeper = keeper.absorbedBy)
+            keeper.forgetAbsorbed(absorbedAs);
+    }
+
+    private void forgetAbsorbed(int netId)
+    {
+        absorbedOnDisk.remove(netId);
+        if (absorbedNets.remove(netId))
+            setDirty();
+    }
+
+    /**
+     * Finish merges into this network, even if it was deleted afterwards
+     */
+    static void finishMerges(MinecraftServer server, int id, PlayerNetIndex index)
+    {
+        DimensionsNet net = server.getDataStorage().get(savedDataType(buildNetDataName(id)));
+        if (net != null)
+            net.finishMerges(server, index);
+    }
+
+    static boolean hasUnfinishedMerges(MinecraftServer server, int id)
+    {
+        DimensionsNet net = server.getDataStorage().get(savedDataType(buildNetDataName(id)));
+        return net != null && !net.absorbedNets.isEmpty();
+    }
+
+    /**
+     * Delete networks that were merged into this one shortly before a crash, if their files still have the contents that were here
+     */
+    private void finishMerges(MinecraftServer server, PlayerNetIndex index)
+    {
+        for (int netId : List.copyOf(absorbedNets))
+        {
+            // Its players switched to this network, but the crash may have come before that was saved
+            if (!deleted)
+                index.replacePrimary(netId, id);
+            DimensionsNet other = netId == id ? null : getNetFromId(server, netId);
+            if (other == null)
+            {
+                // Keep the note about an unreadable file, which could come back from a backup
+                if (netId == id || isDeleted(server, netId) || Files.notExists(NetRegistryIndex.netFile(server, netId)))
+                    forgetAbsorbed(netId);
+                continue;
+            }
+            if (deleted)
+                LOGGER.warn("Dimensional network #{} was merged into another network, which was deleted just before the server stopped without saving everything. It is deleted now too", netId);
+            else
+                LOGGER.warn("Dimensional network #{} was merged into #{} just before the server stopped without saving everything. Its contents are in network #{}, so it is deleted now", netId, id, id);
+            other.absorbedBy = this;
+            other.absorbedAs = netId;
+            absorbedOnDisk.add(netId);
+            other.setDirty();
+            other.destroySelf(List.copyOf(other.unifiedStorage.getStorage()));
+        }
     }
 
     /**

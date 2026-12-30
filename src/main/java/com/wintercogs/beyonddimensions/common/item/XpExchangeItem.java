@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.common.item;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.handler.IStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
@@ -176,6 +177,8 @@ public class XpExchangeItem extends NetedItem
 
         long needRemoveXp = XpUtil.xpAbove(player, targetLevel);
         long needAddXp = XpUtil.xpBelow(player, targetLevel);
+        if (needRemoveXp > 0 || needAddXp > 0)
+            NetSaves.onNetUsed(player);
         if (needRemoveXp > 0)
         {
             // Store excess XP as XP fluid.

@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions;
 import com.wintercogs.beyonddimensions.common.init.BDFluids;
 import com.wintercogs.beyonddimensions.common.init.BDPackets;
 import com.wintercogs.beyonddimensions.common.init.BDCapabilities;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 import net.minecraftforge.api.distmarker.Dist;
@@ -23,6 +24,7 @@ import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.FluidHandle
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.AbstractUnorderedStackHandler;
@@ -34,6 +36,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.common.init.*;
 import com.wintercogs.beyonddimensions.integration.IntegrationManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
@@ -58,6 +61,10 @@ public class BeyondDimensions
         // All loaded networks share one tick handler; storage tag indexes rebuild on demand after tags reload
         ServerTickEvent.Pre.BUS.addListener(DimensionsNet::tickLoaded);
         ServerStoppedEvent.BUS.addListener(DimensionsNet::forgetLoaded);
+        PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(event -> {
+            if (event.getEntity() instanceof ServerPlayer player)
+                NetSaves.onLogout(player);
+        });
         TagsUpdatedEvent.BUS.addListener(event -> AbstractUnorderedStackHandler.invalidateTagIndexes());
 
         // Register menus
