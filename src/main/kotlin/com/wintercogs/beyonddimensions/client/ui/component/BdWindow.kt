@@ -149,7 +149,7 @@ fun BdHeader(
 ) {
     val colors = OreTheme.colors
     val colorEditor = LocalColorEditor.current
-    val paletteLabel = remember { tr("ui.beyonddimensions.colors") }
+    val paletteLabel = tr("ui.beyonddimensions.colors")
     Row(
         Modifier.fillMaxWidth()
             .height(HEADER_HEIGHT.dp)
@@ -355,7 +355,7 @@ fun BdMachineWindow(
     modifier: Modifier = Modifier,
     tag: String? = null,
     width: Dp = Dp.Unspecified,
-    settingsLabel: String = remember { tr("ui.beyonddimensions.machine.settings") },
+    settingsLabel: String = tr("ui.beyonddimensions.machine.settings"),
     settingsContent: (@Composable ColumnScope.(shown: Boolean) -> Unit)? = null,
     framed: Boolean = true,
     mainContent: @Composable ColumnScope.(shown: Boolean) -> Unit,

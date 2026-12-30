@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
 import com.wintercogs.beyonddimensions.client.ui.base.narrateOptions
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -40,10 +41,9 @@ private const val FLOW_BARS = (CHART_COLUMNS + 1) / ENERGY_BAR_PITCH
 /** Dimensional network energy pathway: stored amount and flow readings, capacity progress, nearly half a minute of trends and flow bars, and player inventory */
 class EnergyScreen(menu: NetEnergyMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetEnergyMenu>(menu, title) {
-    private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_ENERGY_PATHWAY.get()))
     private val playerSlots = menu.playerSlotIds()
-    private val text = EnergyText(title.string)
-    private val settingsCache = MachineSettingsCache(machineSidesView(menu.be))
+    private val labels = Localized { EnergyText(title.string) }
+    private val settingsCache = Localized { MachineSettingsCache(machineSidesView(menu.be)) }
 
     private var chartsSource = EnergyHistory.Bars.EMPTY
     private var charts = Charts(chartsSource)
@@ -59,14 +59,15 @@ class EnergyScreen(menu: NetEnergyMenu, inventory: Inventory, title: Component) 
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetEnergyMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             settingsLabel = text.settings,
             settingsContent = { shown ->
-                val settings by gameState { settingsCache.rows(container.machineSettings().snapshot()) }
+                val settings by gameState { settingsCache.current().rows(container.machineSettings().snapshot()) }
                 if (settings.firstOrNull()?.section == null) BdSettingsHeading(text.settings)
                 BdMachineSettings(settings, shown) { pick ->
                     gameThread.post { container.requestSetting(pick.setting, pick.value) }
@@ -85,6 +86,7 @@ class EnergyScreen(menu: NetEnergyMenu, inventory: Inventory, title: Component) 
 }
 
 private class EnergyText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_ENERGY_PATHWAY.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val unlimited = tr("ui.beyonddimensions.energy.unlimited")

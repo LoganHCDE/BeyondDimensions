@@ -272,6 +272,12 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         return slotCapacity <= reserved ? 0L : slotCapacity - reserved;
     }
 
+    // A transaction can reuse a withdrawn kind's slot while a rollback still needs it.
+    boolean canAddKind(IStackKey<?> key, int slots)
+    {
+        return slots < slotMaxSize || slots == slotMaxSize && hasReservedSlot(key);
+    }
+
     boolean hasReservedSlot(IStackKey<?> key)
     {
         return pendingRefunds.containsKey(key) || !journal.recording && journal.reservation(key).space() > 0L;
@@ -502,7 +508,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     // All resource transfers pass through these two methods; record changes here during transactions
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
-        if (!storage.containsKey(key) && !hasReservedSlot(key) && slotsInUse() >= slotMaxSize)
+        if (!storage.containsKey(key) && !canAddKind(key, slotsInUse()))
             return new KeyAmount(key, amount);
         if (simulate || !journal.recording)
             return super.insert(key, amount, simulate);

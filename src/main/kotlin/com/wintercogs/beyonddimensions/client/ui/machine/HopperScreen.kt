@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -21,22 +22,22 @@ import net.minecraft.world.item.ItemStack
 /** Network hopper: filter slots and player inventory on the main page; settings are grouped into collection and filtering. */
 class HopperScreen(menu: NetHopperMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetHopperMenu>(menu, title) {
-    private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_HOPPER_BLOCK.get()))
     private val filterSlots = menu.flagSlotIds()
     private val playerSlots = menu.playerSlotIds()
-    private val text = HopperText(title.string)
-    private val settingsCache = MachineSettingsCache()
+    private val labels = Localized { HopperText(title.string) }
+    private val settingsCache = Localized { MachineSettingsCache() }
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetHopperMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             settingsLabel = text.settings,
             settingsContent = { shown ->
-                val settings by gameState { settingsCache.rows(container.machineSettings().snapshot()) }
+                val settings by gameState { settingsCache.current().rows(container.machineSettings().snapshot()) }
                 BdMachineSettings(settings, shown) { pick ->
                     gameThread.post { container.requestSetting(pick.setting, pick.value) }
                 }
@@ -50,6 +51,7 @@ class HopperScreen(menu: NetHopperMenu, inventory: Inventory, title: Component) 
 }
 
 private class HopperText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_HOPPER_BLOCK.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val filters = tr("ui.beyonddimensions.machine.filter_slots")
