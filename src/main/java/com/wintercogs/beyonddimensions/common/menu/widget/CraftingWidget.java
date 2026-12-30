@@ -90,6 +90,22 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     /**
+     * Whether ingredients may come from storage. A storage rule can end access during a craft, so ask before each one.
+     */
+    public boolean mayTakeFromStorage()
+    {
+        return menu.stillValid(menu.player);
+    }
+
+    /**
+     * Whether leftovers may go into storage
+     */
+    public boolean mayReturnToStorage()
+    {
+        return menu.mayReturnToStorage(menu.player);
+    }
+
+    /**
      * Result slot index
      */
     public int resultSlot()
