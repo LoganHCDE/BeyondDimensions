@@ -7,6 +7,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -25,13 +26,33 @@ public class ItemUnifiedStorageHandler implements IItemHandler
     /**
      * Item at the index, or null if out of range
      */
-    private ItemStackKey keyAt(int slot)
+    ItemStackKey keyAt(int slot)
     {
         if (slot < 0) return null;
         IStackKey<?> key = storage.getBucket(ItemStackKey.ID)
                 .map(bucket -> slot < bucket.size() ? bucket.get(slot) : null)
                 .orElse(null);
         return key instanceof ItemStackKey item ? item : null;
+    }
+
+    public ItemUnifiedStorageHandler forHopper(HopperBlockEntity hopper)
+    {
+        var candidates = storage.hopperCandidates(hopper);
+        if (candidates == null) return this;
+        return new ItemUnifiedStorageHandler(storage)
+        {
+            @Override
+            public int getSlots()
+            {
+                return candidates.size();
+            }
+
+            @Override
+            ItemStackKey keyAt(int slot)
+            {
+                return slot >= 0 && slot < candidates.size() ? candidates.get(slot) : null;
+            }
+        };
     }
 
     @Override

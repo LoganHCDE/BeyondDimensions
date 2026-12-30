@@ -24,9 +24,12 @@ abstract class ClientPacketListenerMixin
             target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket;getItem()Lnet/minecraft/world/item/ItemStack;"))
     private void beyonddimensions$checkCreativeSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci)
     {
-        if (Minecraft.getInstance().gui.screen() instanceof CreativeEdits screen
-                && (packet.getContainerId() != 0 || screen.beyonddimensions$editedSlots().get(packet.getSlot())))
+        if (!(Minecraft.getInstance().gui.screen() instanceof CreativeEdits screen)) return;
+        if (packet.getContainerId() != 0)
             ci.cancel();
+        else if (packet.getSlot() >= 0)
+            // Pickups and commands update individual inventory slots even while the picker is open.
+            screen.beyonddimensions$editedSlots().clear(packet.getSlot());
     }
 
     // The creative cursor exists only on the client. A snapshot in flight when
