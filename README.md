@@ -150,8 +150,7 @@ This port is not on CurseForge. Download `beyonddimensions-26.4.1-forge-0.9.1.3.
 
 - CompixelUI, the library its screens are built with. It has no official Forge 26.4 version, so this branch contains a port
   in [`compixelui-forge`](compixelui-forge), and the releases page has it as
-  `compixel-forge-26.4-0.3.4.jar`. It includes
-  Kotlin.
+  `compixel-forge-26.4-0.3.5.jar`. It includes Kotlin. Replace the 0.3.4 jar when upgrading.
 
 To build it yourself, install Java 25 and run `./gradlew build`. The jar is in `build/libs`, and the CompixelUI one
 in `compixelui-forge/build/libs`.

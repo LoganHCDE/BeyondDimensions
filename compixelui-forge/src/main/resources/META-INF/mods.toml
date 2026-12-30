@@ -6,7 +6,7 @@ showAsResourcePack=false
 
 [[mods]]
 modId="compixel"
-version="0.3.4"
+version="0.3.5"
 displayName="CompixelUI"
 displayURL="https://github.com/Frostbite-time/CompixelUI"
 logoFile="compixel-logo.png"

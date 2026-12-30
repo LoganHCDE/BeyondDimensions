@@ -12,7 +12,8 @@
     "StructureTemplateMixin"
   ],
   "client": [
-    "InventorySyncMixin",
+    "CreativeInventoryMixin",
+    "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",
     "SlotWidgetMixin",
     "MinecraftMixin",
