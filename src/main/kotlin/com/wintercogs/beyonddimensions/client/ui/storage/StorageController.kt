@@ -302,7 +302,7 @@ class StorageController(
             search = when {
                 search.isEmpty() -> text
                 Minecraft.getInstance().hasShiftDown() -> "$search $text"
-                else -> "$search|$text"
+                else -> ClientNetStorageSearchHelper.Query.addAlternative(category.search, text)
             }
         )
     }

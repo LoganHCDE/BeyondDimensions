@@ -82,7 +82,7 @@ class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Compon
 
         BdScreenFrame {
             if (members.isNotEmpty()) {
-                val selected = members.find { it.id == chosen } ?: members.find { it.self } ?: members.first()
+                val selected = members.find { if (chosen == null) it.self else it.id == chosen }
                 val windowWidth = (if (pages.isEmpty) 264 else 264 + MACHINE_RAIL_CHROME_WIDTH).dp
 
                 BdMachineWindow(
@@ -162,9 +162,13 @@ class NetControlScreen(menu: NetControlMenu, inventory: Inventory, title: Compon
                                 }
                             }
                         }
-                        MemberPanel(selected, text, Modifier.width(PANEL_WIDTH.dp)) { action ->
-                            gameThread.post {
-                                container.request(NetControlMenu.Request(selected.id, action, selected.role))
+                        if (selected == null) {
+                            Spacer(Modifier.width(PANEL_WIDTH.dp))
+                        } else {
+                            MemberPanel(selected, text, Modifier.width(PANEL_WIDTH.dp)) { action ->
+                                gameThread.post {
+                                    container.request(NetControlMenu.Request(selected.id, action, selected.role))
+                                }
                             }
                         }
                     }
@@ -211,16 +215,22 @@ private fun MemberRow(
         striped = striped,
     ) {
         RoleBadge(member.role, text.roles.getValue(member.role))
-        OreText(
-            member.name,
-            Modifier.weight(1f, fill = false),
-            color = colors[OreColors.text],
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        MemberName(member, Modifier.weight(1f, fill = false))
         if (member.self) {
             OreText(text.you, color = colors[OreColors.mutedText], style = OreTheme.typography.caption, maxLines = 1)
         }
+    }
+}
+
+@Composable
+private fun MemberName(member: MemberView, modifier: Modifier = Modifier) {
+    OreTooltip(
+        tooltip = { OreText(member.id.toString(), style = OreTheme.typography.caption) },
+        modifier = modifier,
+        mode = OreTooltipMode.Immediate,
+        maxWidth = 240.dp,
+    ) {
+        OreText(member.name, color = OreTheme.colors[OreColors.text], maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -236,7 +246,7 @@ private fun MemberPanel(
         BdSectionLabel(text.manage, Modifier.heightIn(min = 14.dp))
         OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
             Column(Modifier.fillMaxWidth().padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                OreText(member.name, color = colors[OreColors.text], maxLines = 1, overflow = TextOverflow.Ellipsis)
+                MemberName(member)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp)

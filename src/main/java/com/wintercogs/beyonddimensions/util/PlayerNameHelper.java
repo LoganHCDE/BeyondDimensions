@@ -31,6 +31,6 @@ public class PlayerNameHelper
 
         // Cache lookup
         // profileResolver performs network lookups on the current thread, so read only local usercache.json here
-        return infoProvider.services().nameToIdCache().get(uuid).map(NameAndId::name).orElse(UNKNOWN_PLAYER);
+        return infoProvider.services().nameToIdCache().get(uuid).map(NameAndId::name).orElseGet(() -> "#" + uuid.toString().substring(28));
     }
 }

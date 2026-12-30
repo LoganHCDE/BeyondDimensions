@@ -14,7 +14,7 @@ import dev.compixel.forge.slots.ComposeMenuSlots
 import dev.compixel.host.GameThread
 import net.minecraft.client.gui.screens.Screen
 
-/** A workstation in the dropdown, read once when the screen opens. If [holdsItems], its menu widget holds player items and shows a return direction button. */
+/** A workstation in the dropdown, in the current language. If [holdsItems], its menu widget holds player items and shows a return direction button. */
 @Immutable
 data class WorkbenchInfo(val id: String, val title: String, val holdsItems: Boolean)
 
@@ -43,13 +43,15 @@ class StorageWorkbenchHost(
 
     /** Workstations on this screen in dropdown order */
     val info: List<WorkbenchInfo>
+        get() = mounted.map { (id, entry) ->
+            WorkbenchInfo(id, entry.workbench.title(entry.context).string, entry.holdsItems)
+        }
 
     /** Workstation content width and height: the largest of all workstations, keeping the work area size unchanged when switching. */
     val contentWidth: Int
     val contentHeight: Int
 
     init {
-        val described = ArrayList<WorkbenchInfo>()
         var width = 0
         var height = 0
         for (workbenchId in menu.workbenches()) {
@@ -69,14 +71,12 @@ class StorageWorkbenchHost(
                 )
             width = maxOf(width, size.width.coerceAtMost(StorageWorkbenches.MAX_WIDTH))
             height = maxOf(height, size.height.coerceAtMost(StorageWorkbenches.MAX_HEIGHT))
-            mounted[id] = Mounted(workbench, context)
-            described += WorkbenchInfo(
-                id,
-                workbench.title(context).string,
+            mounted[id] = Mounted(
+                workbench,
+                context,
                 menu.workbenchWidget(workbenchId) is ClearableWidget,
             )
         }
-        info = described
         contentWidth = width
         contentHeight = height
     }
@@ -99,7 +99,7 @@ class StorageWorkbenchHost(
         key(id) { mounted[id]?.let { it.workbench.Content(it.context, scope) } }
     }
 
-    private class Mounted(val workbench: StorageWorkbench, val context: StorageWorkbenchContext)
+    private class Mounted(val workbench: StorageWorkbench, val context: StorageWorkbenchContext, val holdsItems: Boolean)
 
     private companion object {
         val logger = LogUtils.getLogger()

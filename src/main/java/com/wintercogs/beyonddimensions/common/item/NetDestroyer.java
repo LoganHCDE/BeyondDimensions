@@ -33,13 +33,8 @@ public class NetDestroyer extends NetedItem
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
-        super.use(level, player, usedHand);
-        ItemStack itemstack = player.getItemInHand(usedHand);
-        // Main hand only and not sneaking.
         if (usedHand != InteractionHand.MAIN_HAND || player.isShiftKeyDown())
-        {
-            return InteractionResult.FAIL;
-        }
+            return super.use(level, player, usedHand);
         // Start using.
         player.startUsingItem(usedHand);
         return InteractionResult.CONSUME;
