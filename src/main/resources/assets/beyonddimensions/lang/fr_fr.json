@@ -110,8 +110,6 @@
   "creativetab.beyonddimensions.items": "Au-delà des Dimensions - Objets",
   "creativetab.beyonddimensions.blocks": "Au-delà des Dimensions - Blocs",
 
-  "beyonddimensions.message.insufficient_materials": "Matériaux insuffisants",
-
   "msg.beyonddimensions.network_created": "Vous avez déchiré une brèche dans le cosmos...",
   "msg.beyonddimensions.item_net_bound": "Objet lié au réseau n°%d",
   "msg.beyonddimensions.item_net_unbound": "Objet délié du réseau n°%d",

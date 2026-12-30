@@ -132,8 +132,6 @@ val PING: MenuAction<DimensionsNetMenu, Int> =
     }
 ```
 
-Register the action during common initialization on both sides.
-
 ```kotlin
 BdMenuActions.register(DimensionsNetMenu::class.java, PING)
 ```

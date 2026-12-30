@@ -438,8 +438,11 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
         {
             // Effects may open new transactions, so clear the journal before running them
             List<Runnable> pending = List.copyOf(effects);
+            // HashMap.clear scans the entire table, even on a small transfer after a large one.
+            for (Change change : changes)
+                if (change.previousReservation() == Reservation.NONE)
+                    reservations.remove(change.before().key());
             changes.clear();
-            reservations.clear();
             effects.clear();
             for (Runnable effect : pending)
             {
