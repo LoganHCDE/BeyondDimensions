@@ -7,13 +7,17 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerPermissionInfo;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.DimensionsNetEvent;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.menu.BdMenuActions;
+import com.wintercogs.beyonddimensions.api.menu.workbench.PlayerWorkbenches;
+import com.wintercogs.beyonddimensions.common.menu.widget.CraftingWidget;
 import dev.compixel.forge.sync.MenuAction;
 import dev.compixel.forge.sync.MenuSync;
 import dev.compixel.sync.state.SyncCodec;
 import dev.compixel.sync.state.SyncCodecs;
 import dev.compixel.sync.state.SyncSchema;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -295,6 +299,9 @@ public class NetControlMenu extends BDBaseMenu
     public static void memberChanged(DimensionsNetEvent.MemberChanged event)
     {
         changed(event.getNet());
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null && !event.getNet().getPlayers().contains(event.getChangedPlayer()))
+            checkWorkArea(server, event.getChangedPlayer());
     }
 
     @SubscribeEvent
@@ -311,6 +318,8 @@ public class NetControlMenu extends BDBaseMenu
             return;
         for (ServerPlayer viewer : server.getPlayerList().getPlayers())
         {
+            if (event.getMembers().contains(viewer.getUUID()))
+                checkWorkArea(server, viewer.getUUID());
             if (viewer.containerMenu instanceof NetControlMenu menu && menu.networkId == event.getDestroyedId())
                 viewer.closeContainer();
         }
@@ -321,10 +330,36 @@ public class NetControlMenu extends BDBaseMenu
     {
         if (!(event.getEntity() instanceof ServerPlayer online))
             return;
+        returnWorkArea(online);
         for (ServerPlayer viewer : online.level().getServer().getPlayerList().getPlayers())
         {
             if (viewer.containerMenu instanceof NetControlMenu menu && menu.net != null && menu.net.getPlayers().contains(online.getUUID()))
                 menu.dirty = true;
+        }
+    }
+
+    private static void checkWorkArea(MinecraftServer server, UUID id)
+    {
+        // Membership can change inside a crafting callback, before the recipe consumes its inputs.
+        server.schedule(new TickTask(server.getTickCount(), () -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null)
+                returnWorkArea(player);
+        }));
+    }
+
+    private static void returnWorkArea(ServerPlayer player)
+    {
+        if (player.hasDisconnected() || DimensionsNet.hasAnyNet(player))
+            return;
+        // The anvil, smithing table and stonecutter hold live copies of the saved inputs.
+        if (player.containerMenu instanceof DimensionsNetMenu)
+            player.closeContainer();
+        var stacks = PlayerWorkbenches.of(player).takeAll();
+        if (!stacks.isEmpty())
+        {
+            stacks.forEach(stack -> CraftingWidget.giveTo(player, stack));
+            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.work_area_returned"));
         }
     }
 }

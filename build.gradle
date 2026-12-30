@@ -62,6 +62,10 @@ repositories {
         }
         filter { includeGroup 'com.github.promeg' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeModule 'maven.modrinth', 'mouse-tweaks' }
+    }
     mavenCentral()
     google()
 }
@@ -81,6 +85,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly "maven.modrinth:mouse-tweaks:26.4-2.32.1-forge"
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
 
     // Install CompixelUI separately in the mods folder at runtime; it embeds the Kotlin runtime.

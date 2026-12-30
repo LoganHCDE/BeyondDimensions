@@ -62,6 +62,10 @@ public class NetDestroyer extends NetedItem
                         stack.consume(1, player);
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_destroyed"));
                     }
+                    else if (itemNet.isOwner(player))
+                    {
+                        player.sendSystemMessage(Component.translatable("msg.beyonddimensions.select_network_first", itemNet.getId()));
+                    }
                     else
                     {
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.cant_delete_net"));

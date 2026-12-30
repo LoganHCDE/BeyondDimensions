@@ -14,10 +14,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraftforge.event.network.CustomPayloadEvent;
-import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.payload.PayloadFlow;
+import net.minecraftforge.network.SimpleChannel;
+import net.minecraftforge.network.simple.SimpleFlow;
 
 import java.util.function.BiConsumer;
 
@@ -26,35 +26,35 @@ import java.util.function.BiConsumer;
  */
 public final class BDPackets
 {
-    // Set the current network version.
-    private static final int VERSION = 1;
+    // Forge assigns message IDs in registration order. One channel keeps the login channel list small.
+    private static final int VERSION = 2;
 
-    private static final Channel<CustomPacketPayload> CHANNEL = create();
+    private static final SimpleChannel CHANNEL = create();
 
     private BDPackets()
     {
     }
 
-    private static Channel<CustomPacketPayload> create()
+    private static SimpleChannel create()
     {
-        PayloadFlow<RegistryFriendlyByteBuf, CustomPacketPayload> flow = ChannelBuilder.named(BeyondDimensions.makeId("main"))
+        SimpleFlow<RegistryFriendlyByteBuf, Object> flow = ChannelBuilder.named(BeyondDimensions.makeId("main"))
                 .networkProtocolVersion(VERSION)
-                .payloadChannel()
+                .simpleChannel()
                 .play()
                 .serverbound();
-        add(flow, OpenNetGuiPacket.TYPE, OpenNetGuiPacket.STREAM_CODEC, OpenNetGuiPacket::handle);
-        add(flow, PickBlockFromNetPacket.TYPE, PickBlockFromNetPacket.STREAM_CODEC, PickBlockFromNetPacket::handle);
-        add(flow, PutHandItemToNetPacket.TYPE, PutHandItemToNetPacket.STREAM_CODEC, PutHandItemToNetPacket::handle);
-        add(flow, ToggleMagnetPacket.TYPE, ToggleMagnetPacket.STREAM_CODEC, ToggleMagnetPacket::handle);
-        add(flow, OpenMagnetGuiPacket.TYPE, OpenMagnetGuiPacket.STREAM_CODEC, OpenMagnetGuiPacket::handle);
-        add(flow, OpenPrimaryNetSwitcherPacket.TYPE, OpenPrimaryNetSwitcherPacket.STREAM_CODEC, OpenPrimaryNetSwitcherPacket::handle);
-        add(flow, PrimaryNetSwitchActionPacket.TYPE, PrimaryNetSwitchActionPacket.STREAM_CODEC, PrimaryNetSwitchActionPacket::handle);
-        add(flow, RenameNetPacket.TYPE, RenameNetPacket.STREAM_CODEC, RenameNetPacket::handle);
-        add(flow, ConfigCardPacket.TYPE, ConfigCardPacket.STREAM_CODEC, ConfigCardPacket::handle);
+        add(flow, OpenNetGuiPacket.class, OpenNetGuiPacket.STREAM_CODEC, OpenNetGuiPacket::handle);
+        add(flow, PickBlockFromNetPacket.class, PickBlockFromNetPacket.STREAM_CODEC, PickBlockFromNetPacket::handle);
+        add(flow, PutHandItemToNetPacket.class, PutHandItemToNetPacket.STREAM_CODEC, PutHandItemToNetPacket::handle);
+        add(flow, ToggleMagnetPacket.class, ToggleMagnetPacket.STREAM_CODEC, ToggleMagnetPacket::handle);
+        add(flow, OpenMagnetGuiPacket.class, OpenMagnetGuiPacket.STREAM_CODEC, OpenMagnetGuiPacket::handle);
+        add(flow, OpenPrimaryNetSwitcherPacket.class, OpenPrimaryNetSwitcherPacket.STREAM_CODEC, OpenPrimaryNetSwitcherPacket::handle);
+        add(flow, PrimaryNetSwitchActionPacket.class, PrimaryNetSwitchActionPacket.STREAM_CODEC, PrimaryNetSwitchActionPacket::handle);
+        add(flow, RenameNetPacket.class, RenameNetPacket.STREAM_CODEC, RenameNetPacket::handle);
+        add(flow, ConfigCardPacket.class, ConfigCardPacket.STREAM_CODEC, ConfigCardPacket::handle);
         return flow.build();
     }
 
-    private static <T extends CustomPacketPayload> void add(PayloadFlow<RegistryFriendlyByteBuf, CustomPacketPayload> flow, CustomPacketPayload.Type<T> type,
+    private static <T extends CustomPacketPayload> void add(SimpleFlow<RegistryFriendlyByteBuf, Object> flow, Class<T> type,
                                                            StreamCodec<? super RegistryFriendlyByteBuf, T> codec, BiConsumer<T, CustomPayloadEvent.Context> handler)
     {
         flow.add(type, codec.cast(), (packet, context) -> {

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -91,7 +92,7 @@ public class ItemStackKeyRender implements IStackRender
                 clientTooltips,
                 mouseX, mouseY,
                 DefaultTooltipPositioner.INSTANCE,
-                null,
+                renderStack.get(DataComponents.TOOLTIP_STYLE),
                 TOOLTIP_TITLE_LINES,
                 renderStack
         );
