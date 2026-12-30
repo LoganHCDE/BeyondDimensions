@@ -105,7 +105,7 @@ count toward your crafting statistics. You cannot put items in the output slots.
 XP in the machine. With automatic collection enabled, the machine sends XP to the network as fluid instead.
 Breaking the block releases any remaining XP.
 
-When every slot in a vanilla hopper below a Network Pathway holds an item, the hopper checks only matching stacks
+When every slot in a vanilla hopper or hopper minecart below a Network Pathway holds an item, it checks only matching stacks
 for plain items and simple custom names. It can still scan the whole network if a slot is empty or an item has
 other components. On very large networks, a filtered Network Interface limits the check to its own slots.
-A redstone signal locks an idle hopper and stops the checks.
+A redstone signal locks an idle hopper and stops the checks. For a hopper minecart, use a powered activator rail.

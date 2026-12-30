@@ -8,7 +8,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.Hopper;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -47,7 +47,7 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
                 .orElse(null);
     }
 
-    public ResourceUnifiedStorageHandler<R> forHopper(HopperBlockEntity hopper)
+    public ResourceUnifiedStorageHandler<R> forHopper(Hopper hopper)
     {
         if (!(this instanceof ItemUnifiedStorageHandler)) return this;
         var candidates = storage.hopperCandidates(hopper);
