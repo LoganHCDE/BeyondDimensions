@@ -92,7 +92,7 @@ Inventory Profiles Next is turned off in Beyond Dimensions' screens.
 
 ## Installation
 
-Download `beyonddimensions-26.4.1-neoforge-0.9.1.3.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put it in your `mods` folder along with [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4 and [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) or another compatible Kotlin runtime.
+Download `beyonddimensions-26.4.1-neoforge-0.9.1.4.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put it in your `mods` folder along with [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4 and [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) or another compatible Kotlin runtime.
 
 ## Supported versions
 
