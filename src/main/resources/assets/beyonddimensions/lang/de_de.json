@@ -502,7 +502,7 @@
   "beyonddimensions.configuration.space_time.tooltip": "Bestimmt Umwandlungs- und Erzeugungszeiten.",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "Sekunden für die Umwandlung eines Fragments.",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "Sekunden zwischen Kristallen. 0 schaltet die Erzeugung aus.",
-  "beyonddimensions.configuration.integrations.tooltip": "Änderungen gelten nach einem Neustart des Spiels.",
+  "beyonddimensions.configuration.integrations.tooltip": "Starte das Spiel neu, um die Änderungen zu übernehmen. Integrationen, die Blöcke, Gegenstände oder Speichertypen hinzufügen, müssen auf Client und Server gleich eingestellt sein. Solange eine Integration deaktiviert ist, werden ihre Inhalte in bestehenden Welten nicht geladen.",
   "beyonddimensions.configuration.enable_all.tooltip": "Ausschalten, um alle Integrationen zu deaktivieren.",
   "beyonddimensions.configuration.disabled_modules.tooltip": "Deaktiviert die angegebenen Mod-IDs. * steht für alle.",
   "beyonddimensions.configuration.modules.tooltip": "Abhängige Module werden ebenfalls deaktiviert.",

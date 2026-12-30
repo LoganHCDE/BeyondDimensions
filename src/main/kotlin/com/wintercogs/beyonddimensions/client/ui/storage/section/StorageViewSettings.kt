@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ internal fun StorageViewOptions(
         OreIntField(
             value = preferredColumns,
             onValueChange = { columns -> act { setPreferredSize(columns, preferredRows) } },
-            modifier = Modifier.width(68.dp),
+            modifier = Modifier.width(68.dp).narrate(text.columns, preferredColumns),
             range = 9..99,
             enabled = shown,
         )
@@ -59,7 +60,7 @@ internal fun StorageViewOptions(
         OreIntField(
             value = preferredRows,
             onValueChange = { rows -> act { setPreferredSize(preferredColumns, rows) } },
-            modifier = Modifier.width(68.dp),
+            modifier = Modifier.width(68.dp).narrate(text.rows, preferredRows),
             range = 2..99,
             enabled = shown,
         )
@@ -80,7 +81,7 @@ internal fun StorageViewOptions(
                     OreIntField(
                         value = autoMinRows,
                         onValueChange = { rows -> act { setAutoMinRows(rows) } },
-                        modifier = Modifier.width(68.dp),
+                        modifier = Modifier.width(68.dp).narrate(text.autoMinRows, autoMinRows),
                         range = 2..99,
                         enabled = shown,
                     )
@@ -89,25 +90,25 @@ internal fun StorageViewOptions(
         }
     }
     BdSettingRow(text.screenTransitions, text.screenTransitionsHint) {
-        OreSwitch(checked = screenTransitions, onCheckedChange = { act { setScreenTransitions(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.screenTransitions, screenTransitions), checked = screenTransitions, onCheckedChange = { act { setScreenTransitions(it) } }, enabled = shown)
     }
     BdSettingsHeading(text.interaction, first = false)
     BdSettingRow(text.rightClickMenu, text.rightClickMenuHint) {
-        OreSwitch(checked = rightClickMenu, onCheckedChange = { act { setRightClickMenu(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.rightClickMenu, rightClickMenu), checked = rightClickMenu, onCheckedChange = { act { setRightClickMenu(it) } }, enabled = shown)
     }
     BdSettingRow(text.dropKey, text.dropKeyHint) {
-        OreSwitch(checked = dropKey, onCheckedChange = { act { setDropKey(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.dropKey, dropKey), checked = dropKey, onCheckedChange = { act { setDropKey(it) } }, enabled = shown)
     }
     BdSettingsHeading(text.searchTitle, first = false)
     BdSettingRow(text.keepSearch) {
-        OreSwitch(checked = keepSearch, onCheckedChange = { act { setKeepSearch(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.keepSearch, keepSearch), checked = keepSearch, onCheckedChange = { act { setKeepSearch(it) } }, enabled = shown)
     }
     BdSettingRow(text.syncSearch, text.syncSearchHint) {
-        OreSwitch(checked = syncSearch, onCheckedChange = { act { setSyncSearch(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.syncSearch, syncSearch), checked = syncSearch, onCheckedChange = { act { setSyncSearch(it) } }, enabled = shown)
     }
     BdSettingsHeading(text.workbench, first = false)
     BdSettingRow(text.keepCrafting, text.keepCraftingHint) {
-        OreSwitch(checked = keepCrafting, onCheckedChange = { act { setKeepCrafting(it) } }, enabled = shown)
+        OreSwitch(modifier = Modifier.narrate(text.keepCrafting, keepCrafting), checked = keepCrafting, onCheckedChange = { act { setKeepCrafting(it) } }, enabled = shown)
     }
 }
 
@@ -149,7 +150,7 @@ private fun ScaleChooser(
                 options = options,
                 selected = selected,
                 onSelectionChange = onSelect,
-                modifier = if (stacked) Modifier.fillMaxWidth() else Modifier.width(width),
+                modifier = (if (stacked) Modifier.fillMaxWidth() else Modifier.width(width)).narrate(text.uiScale, label(selected)),
                 enabled = enabled,
                 optionLabel = label,
             )

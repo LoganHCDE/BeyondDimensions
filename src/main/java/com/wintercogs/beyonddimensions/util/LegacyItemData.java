@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.IntConsumer;
 
 /**
  * Convert item data written by older versions to the current version. Item id and component formats change between game versions, and vanilla converts only known locations.
@@ -35,6 +36,9 @@ public final class LegacyItemData
      * Data version for 1.21.1
      */
     public static final int VERSION_1_21_1 = 3955;
+
+    // Fallback for unversioned 26.x machine data outside a chunk, such as a structure.
+    public static final int VERSION_26_1_2 = 4790;
 
     private static final String DATA_VERSION = "data_version";
 
@@ -100,8 +104,10 @@ public final class LegacyItemData
             return stack;
         try
         {
-            return DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack),
+            Tag updated = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack),
                     version, currentVersion()).getValue();
+            markItemVersions(updated, version);
+            return updated;
         }
         catch (RuntimeException e)
         {
@@ -111,13 +117,21 @@ public final class LegacyItemData
     }
 
     /**
-     * Convert an item resource key; return other resource key types unchanged
+     * Convert item stacks and vanilla component patches on other resources without changing their resource IDs.
      */
     public static Tag updateKey(Tag key, int version)
     {
-        if (!(key instanceof CompoundTag tag) || !tag.contains("item")
-                || !tag.getStringOr("type", "").equals(ItemStackKey.ID.toString()))
+        if (version >= currentVersion() || !(key instanceof CompoundTag tag))
             return key;
+        if (!tag.contains("item") || !tag.getStringOr("type", "").equals(ItemStackKey.ID.toString()))
+        {
+            if (!(tag.get("components") instanceof CompoundTag components))
+                return key;
+            CompoundTag result = tag.copy();
+            result.put("components", DataFixers.getDataFixer().update(References.DATA_COMPONENTS,
+                    new Dynamic<>(NbtOps.INSTANCE, components.copy()), version, currentVersion()).getValue());
+            return result;
+        }
 
         CompoundTag stack = new CompoundTag();
         stack.put("id", tag.get("item"));
@@ -136,6 +150,51 @@ public final class LegacyItemData
         return result;
     }
 
+    // Vanilla converts the surrounding inventory but does not know the contents of our item components.
+    public static void markItemVersions(Tag value, int version)
+    {
+        if (value instanceof ListTag list)
+        {
+            for (Tag entry : list)
+                markItemVersions(entry, version);
+        }
+        else if (value instanceof CompoundTag tag)
+        {
+            if (tag.get("components") instanceof CompoundTag components)
+            {
+                if (components.get("beyonddimensions:machine_config_card") instanceof CompoundTag card
+                        && card.get("config") instanceof CompoundTag config && config.get("slots") instanceof ListTag slots
+                        && !config.contains(DATA_VERSION))
+                {
+                    // Older readers paste these raw slots directly. Save the converted values on the card too.
+                    ListTag converted = new ListTag();
+                    for (Tag slot : slots)
+                        converted.add(slot instanceof CompoundTag entry ? updateSlot(entry.copy(), version) : slot);
+                    config.put("slots", converted);
+                    markVersion(config, currentVersion());
+                }
+                markSlots(components.get("beyonddimensions:istack_slots"), version);
+                markSlots(components.get("beyonddimensions:craft_slots"), version);
+            }
+            for (Tag child : tag.values())
+                markItemVersions(child, version);
+        }
+    }
+
+    private static void markSlots(Tag slots, int version)
+    {
+        if (slots instanceof ListTag list)
+            for (Tag slot : list)
+                if (slot instanceof CompoundTag tag && !tag.isEmpty())
+                    markMissingVersion(tag, version);
+    }
+
+    public static void markMissingVersion(CompoundTag tag, int version)
+    {
+        if (!tag.contains(DATA_VERSION))
+            markVersion(tag, version);
+    }
+
     /**
      * Record the storage handler NBT data version for {@link #updateStorage}
      */
@@ -149,18 +208,30 @@ public final class LegacyItemData
      */
     public static void updateStorage(CompoundTag handler)
     {
+        updateStorage(handler, null);
+    }
+
+    public static void updateStorage(CompoundTag handler, IntConsumer progress)
+    {
         int version = handler.getIntOr(DATA_VERSION, unrecordedVersion());
         if (version >= currentVersion())
             return;
-        markVersion(handler, currentVersion());
-
-        // Before 0.5 the list was named Stacks with a capital letter
-        ListTag slots = handler.getListOrEmpty(handler.getListOrEmpty("stacks").isEmpty() ? "Stacks" : "stacks");
-        if (slots.isEmpty())
+        // Before 0.5 the list was named Stacks with a capital letter. A missing list is not an empty one.
+        ListTag slots = handler.getList(handler.contains("stacks") ? "stacks" : "Stacks").orElse(null);
+        if (slots == null)
             return;
+        long lastReport = System.nanoTime();
         ListTag updated = new ListTag();
         for (Tag slot : slots)
+        {
             updated.add(slot instanceof CompoundTag tag ? updateSlot(tag, version) : slot);
+            if (progress != null && System.nanoTime() - lastReport >= 5_000_000_000L)
+            {
+                progress.accept(updated.size());
+                lastReport = System.nanoTime();
+            }
+        }
+        markVersion(handler, currentVersion());
         handler.remove("Stacks");
         handler.put("stacks", updated);
     }

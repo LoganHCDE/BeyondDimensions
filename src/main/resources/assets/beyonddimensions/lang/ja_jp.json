@@ -502,7 +502,7 @@
   "beyonddimensions.configuration.space_time.tooltip": "素材の変換と生成にかかる時間です。",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "欠片1個の変換にかかる秒数です。",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "結晶の生成間隔を秒で指定します。0で停止します。",
-  "beyonddimensions.configuration.integrations.tooltip": "ゲームの再起動後に反映します。",
+  "beyonddimensions.configuration.integrations.tooltip": "変更を反映するにはゲームを再起動してください。ブロック、アイテム、ストレージの種類を追加する連携機能は、クライアントとサーバーで設定を合わせてください。連携機能を無効にしている間は、既存のワールド内にあるその機能のコンテンツは読み込まれません。",
   "beyonddimensions.configuration.enable_all.tooltip": "オフにするとすべての連携を無効にします。",
   "beyonddimensions.configuration.disabled_modules.tooltip": "無効にするMod IDを指定します。* はすべてを指します。",
   "beyonddimensions.configuration.modules.tooltip": "依存するモジュールも無効になります。",

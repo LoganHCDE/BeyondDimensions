@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.network
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -79,6 +80,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
 
     @Composable
     override fun Content() {
+        val spectator by gameState { container.player.isSpectator }
         val primary by gameState { container.currentPrimaryNetId }
         val options by gameState { container.options }
         val colors = OreTheme.colors
@@ -147,7 +149,8 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                                 option = option,
                                 selected = option.netId() == primary,
                                 striped = index % 2 == 1,
-                                renaming = renaming == option.netId() && option.permission() != NetPermissionlevel.Member,
+                                renaming = renaming == option.netId(),
+                                canRename = !spectator && option.permission() != NetPermissionlevel.Member,
                                 text = text,
                                 onSelect = { gameThread.post { selectNet(option.netId()) } },
                                 onRename = { renaming = option.netId() },
@@ -181,12 +184,14 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                 }
                 OreButton(
                     text = text.clear,
+                    modifier = Modifier.narrate(text.clear),
                     onClick = { gameThread.post { clearPrimary() } },
                     enabled = current != null,
                     style = OreButtonStyle.InlineTonal,
                 )
                 OreButton(
                     text = text.open,
+                    modifier = Modifier.narrate(text.open),
                     onClick = { gameThread.post { openTerminal() } },
                     enabled = current != null,
                     style = OreButtonStyle.InlinePrimary,
@@ -216,6 +221,7 @@ private fun NetworkRow(
     selected: Boolean,
     striped: Boolean,
     renaming: Boolean,
+    canRename: Boolean,
     text: PrimaryNetText,
     onSelect: () -> Unit,
     onRename: () -> Unit,
@@ -226,10 +232,10 @@ private fun NetworkRow(
     OreListItem(
         selected = selected,
         onClick = if (!selected && !renaming) onSelect else null,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().narrate(name, selected),
         striped = striped,
     ) {
-        if (renaming) {
+        if (canRename && renaming) {
             key(option.netId()) { RenameField(name, onCommit) }
         } else {
             OreText(
@@ -246,11 +252,11 @@ private fun NetworkRow(
                 maxLines = 1,
             )
             RoleBadge(option.permission(), text.roles.getValue(option.permission()))
-            if (option.permission() != NetPermissionlevel.Member) {
+            if (canRename) {
                 OreIconButton(
                     contentDescription = text.rename,
                     onClick = onRename,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(14.dp).narrate(text.rename, name),
                     style = OreButtonStyle.Ghost,
                 ) {
                     OreIcon(OreGlyph.Pencil, Modifier.size(8.dp))
@@ -283,6 +289,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
     )
     OreIconButton(
         contentDescription = remember { tr("gui.done") },
+        modifier = Modifier.narrate(tr("gui.done")),
         onClick = done,
         style = OreButtonStyle.InlinePrimary,
     ) {
@@ -290,6 +297,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
     }
     OreIconButton(
         contentDescription = remember { tr("gui.cancel") },
+        modifier = Modifier.narrate(tr("gui.cancel")),
         onClick = { onCommit(null) },
         style = OreButtonStyle.InlineTonal,
     ) {

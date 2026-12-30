@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -206,7 +207,7 @@ private fun ReturnToggle(toStorage: Boolean, text: StorageText, onChange: (Boole
         OreIconButton(
             contentDescription = "",
             onClick = { onChange(!toStorage) },
-            modifier = Modifier.size(LABEL_HEIGHT.dp),
+            modifier = Modifier.size(LABEL_HEIGHT.dp).narrate(if (toStorage) text.returnStorage else text.returnInventory),
             style = OreButtonStyle.Ghost,
         ) {
             OreIcon(if (toStorage) OreGlyph.ArrowUp else OreGlyph.ArrowDown, Modifier.size(8.dp))
@@ -241,7 +242,7 @@ private fun WorkbenchChooser(
         OreTooltip(current.title + "\n" + text.chooseWorkbench, enabled = !open, mode = OreTooltipMode.Immediate) {
             OreButton(
                 onClick = { open = !open },
-                modifier = Modifier.height(LABEL_HEIGHT.dp),
+                modifier = Modifier.height(LABEL_HEIGHT.dp).narrate(text.chooseWorkbench, current.title),
                 style = OreButtonStyle.Ghost,
                 selected = open,
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
