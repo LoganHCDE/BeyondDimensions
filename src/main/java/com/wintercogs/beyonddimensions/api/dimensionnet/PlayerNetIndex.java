@@ -34,6 +34,7 @@ final class PlayerNetIndex extends SavedData
     private static final String PLAYER_ID = "player_id";
     private static final String PRIMARY_NET_ID = "primary_net_id";
     private static final String ORIGIN = "origin";
+    private static final String NEXT_NET_ID = "next_net_id";
     private static final Codec<PlayerNetIndex> CODEC = CompoundTag.CODEC.xmap(PlayerNetIndex::fromTag, PlayerNetIndex::toTag);
     private static final SavedDataType<PlayerNetIndex> SAVED_DATA_TYPE = new SavedDataType<>(
             BeyondDimensions.makeId(DATA_NAME),
@@ -67,6 +68,11 @@ final class PlayerNetIndex extends SavedData
      * Copy of the world's origin, in case the network registry is lost.
      */
     private SaveOrigin origin = SaveOrigin.CURRENT;
+
+    /**
+     * Copy of the registry's next network ID, in case the registry is lost. 0 if no version has saved it yet.
+     */
+    private int nextNetId;
 
     /**
      * Get the player network index, creating it if absent.
@@ -127,6 +133,7 @@ final class PlayerNetIndex extends SavedData
             }
         }));
         index.origin = SaveOrigin.CODEC.byName(tag.getStringOr(ORIGIN, ""), SaveOrigin.CURRENT);
+        index.nextNetId = Math.max(0, tag.getIntOr(NEXT_NET_ID, 0));
         return index;
     }
 
@@ -155,12 +162,33 @@ final class PlayerNetIndex extends SavedData
         {
             tag.putString(ORIGIN, origin.getSerializedName());
         }
+        if (nextNetId > 0)
+        {
+            tag.putInt(NEXT_NET_ID, nextNetId);
+        }
         return tag;
     }
 
     SaveOrigin savedOrigin()
     {
         return origin;
+    }
+
+    int savedNextNetId()
+    {
+        return nextNetId;
+    }
+
+    /**
+     * Copy the registry's next network ID. It never goes down, as machines and items may remember every number below it.
+     */
+    void saveNextNetId(int netId)
+    {
+        if (nextNetId < netId)
+        {
+            nextNetId = netId;
+            setDirty();
+        }
     }
 
     /**
@@ -192,6 +220,7 @@ final class PlayerNetIndex extends SavedData
         replacedPrimaryNetIds.clear();
         boolean allLoaded = true;
         NetRegistryIndex registry = NetRegistryIndex.get(server);
+        saveNextNetId(registry.reserveNetIds(nextNetId));
         registry.addUnlistedNets(server);
         for (int netId : registry.getActiveNetIds(server))
         {
