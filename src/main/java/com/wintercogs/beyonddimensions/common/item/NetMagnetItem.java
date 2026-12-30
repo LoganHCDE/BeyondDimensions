@@ -123,7 +123,7 @@ public class NetMagnetItem extends BaseMachineItem
         List<KeyAmount> filterSlots = slots.subList(0, Math.min(FILTER_SLOTS, slots.size()));
         List<KeyAmount> exceptionSlots = slots.subList(Math.min(FILTER_SLOTS, slots.size()), Math.min(capacity, slots.size()));
 
-        AABB searchArea = WorldPickup.area(hopperRangeMode, level, entity.getOnPos());
+        AABB searchArea = WorldPickup.area(hopperRangeMode, level, entity.blockPosition());
 
         List<ItemEntity> itemEntities = hopperItemMode == HopperItemMode.ALLOW ? refreshItemEntityCache(hopperNBTMode, level, searchArea) : new ArrayList<>();
         List<ExperienceOrb> xpEntities = hopperXpMode == HopperXpMode.ALLOW ? refreshXpEntityCache(level, searchArea) : new ArrayList<>();
@@ -346,7 +346,7 @@ public class NetMagnetItem extends BaseMachineItem
                     if (filterMode.passes(filterSlots, fluidKey, fuzzy))
                     {
                         if (storage.insert(fluidKey, amount, true).isEmpty() && WorldPickup.takeFluid(level, pos))
-                            storage.insert(fluidKey, amount, false);
+                            WorldPickup.storeTaken(storage, fluidKey, amount);
                     }
                 }
             }

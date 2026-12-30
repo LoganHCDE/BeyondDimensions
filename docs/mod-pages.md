@@ -92,7 +92,7 @@ Inventory Profiles Next is turned off in Beyond Dimensions' screens.
 
 ## Installation
 
-Download `beyonddimensions-26.4.1-forge-0.9.1.3.jar` and `compixel-forge-26.4-0.3.5.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put both jars in your `mods` folder. Replace the old CompixelUI jar when upgrading. This Forge port includes Kotlin.
+Download `beyonddimensions-26.4.1-forge-0.9.1.4.jar` and `compixel-forge-26.4-0.3.5.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put both jars in your `mods` folder. Replace the old CompixelUI jar when upgrading. This Forge port includes Kotlin.
 
 ## Supported versions
 
