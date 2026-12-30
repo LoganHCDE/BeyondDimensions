@@ -28,6 +28,7 @@
 - Holding Space while crafting no longer puts more items into an inventory slot than its own limit allows. Such slots come from other mods.
 - Fire, lava, lightning, explosions and cacti no longer destroy a Compressed Matter Orb lying on the ground.
 - When a machine breaks, an item that already has 16 orbs, shulker boxes, bundles or other containers inside each other drops as itself. It no longer goes into one more orb.
+- An item with extremely many orbs and containers inside each other no longer makes a whole network, chunk or player file unreadable.
 
 ## 0.9.1.3 for Minecraft 26.4
 
