@@ -40,7 +40,7 @@ public class NetCreater extends Item
     {
         super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
         Component key = FMLEnvironment.getDist() == Dist.CLIENT
-                ? BDShortKeys.OPEN_GUI_KEY.getKey().getDisplayName()
+                ? BDShortKeys.OPEN_GUI_KEY.getTranslatedKeyMessage()
                 : Component.translatable("key.beyonddimensions.open_gui");
         tooltipAdder.accept(Component.translatable("tooltip.beyonddimensions.network_open_key", key)
                 .withStyle(ChatFormatting.DARK_GRAY));
