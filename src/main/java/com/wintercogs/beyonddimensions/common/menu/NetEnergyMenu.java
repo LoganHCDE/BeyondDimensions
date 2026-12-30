@@ -148,7 +148,7 @@ public class NetEnergyMenu extends BDBaseMenu implements MachineMenu
         }
         inventoryEndIndex = slots.size();
 
-        synchronization = BdMenuActions.attach(this, MenuSync.bind(this, SCHEMA).action(SET_SETTING));
+        synchronization = BdMenuActions.attach(this, commands().inventory(MenuSync.bind(this, SCHEMA)).action(SET_SETTING));
     }
 
     /**

@@ -358,7 +358,7 @@ final class StorageTransaction
         if (amount <= 0L || admits != null && !admits.test(key))
             return 0L;
         long current = amountOf(key);
-        if (current <= 0L && slotsInUse >= storage.slotMaxSize)
+        if (current <= 0L && slotsInUse >= storage.slotMaxSize && !storage.hasReservedSlot(key))
             return 0L;
         long limit = storage.insertionLimit(key);
         long room = current >= limit ? 0L : limit - current;
@@ -387,7 +387,7 @@ final class StorageTransaction
         Long previous = changes.get(key);
         journal.add(new Undo(key, previous == null ? 0L : previous, previous != null));
         changes.put(key, (previous == null ? 0L : previous) + delta);
-        countSlot(before, before + delta);
+        countSlot(key, before, before + delta);
     }
 
     private void rollback(int mark, int effectMark)
@@ -400,14 +400,16 @@ final class StorageTransaction
                 changes.put(undo.key(), undo.previous());
             else
                 changes.remove(undo.key());
-            countSlot(before, amountOf(undo.key()));
+            countSlot(undo.key(), before, amountOf(undo.key()));
         }
         while (effects.size() > effectMark)
             effects.remove(effects.size() - 1);
     }
 
-    private void countSlot(long before, long after)
+    private void countSlot(IStackKey<?> key, long before, long after)
     {
+        if (storage.hasReservedSlot(key))
+            return;
         if (before <= 0L && after > 0L)
             slotsInUse++;
         else if (before > 0L && after <= 0L)

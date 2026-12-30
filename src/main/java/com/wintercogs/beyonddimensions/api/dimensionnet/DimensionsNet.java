@@ -277,6 +277,12 @@ public class DimensionsNet extends SavedData
         DimensionsNet net = server.getDataStorage().get(savedDataType(buildNetDataName(id)));
         if (net != null && !net.deleted)
         {
+            if (net.id != id)
+            {
+                if (LOADED.remove(net))
+                    LOGGER.error("Ignoring {}.dat because it contains network #{} instead of #{}", buildNetDataName(id), net.id, id);
+                return null;
+            }
             return net;
         }
         return null;
@@ -315,7 +321,8 @@ public class DimensionsNet extends SavedData
             return null;
         }
 
-        return getNetFromId(server, primaryNetId);
+        DimensionsNet net = getNetFromId(server, primaryNetId);
+        return net != null && net.players.contains(player.getUUID()) ? net : null;
     }
 
     /**
@@ -502,6 +509,7 @@ public class DimensionsNet extends SavedData
         readMembers(tag, SAVE_KEY_PLAYERS, net.players, net.id);
         net.readAttachments(tag, currentRegistryAccess());
         net.deleted = tag.getBooleanOr(SAVE_KEY_DELETED, false);
+        if (net.deleted) LOADED.remove(net);
 
         return net;
     }
@@ -1075,7 +1083,7 @@ public class DimensionsNet extends SavedData
             return;
         if (!canMerge(otherNet))
         {
-            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents or another merge is running", id, otherNet.id);
+            LOGGER.warn("Dimensional network #{}: did not merge network #{}, because one network cannot hold their combined contents or a transfer or merge is running", id, otherNet.id);
             return;
         }
         merging = true;
@@ -1126,7 +1134,7 @@ public class DimensionsNet extends SavedData
      */
     public boolean canMerge(DimensionsNet otherNet)
     {
-        if (merging || otherNet.merging || unifiedStorage.hasPendingRefund() || otherNet.unifiedStorage.hasPendingRefund())
+        if (merging || otherNet.merging || unifiedStorage.hasPendingTransfer() || otherNet.unifiedStorage.hasPendingTransfer())
             return false;
         for (KeyAmount stack : otherNet.unifiedStorage.getStorage())
         {
@@ -1137,11 +1145,12 @@ public class DimensionsNet extends SavedData
     }
 
     /**
-     * Destroy the current network
+     * Destroy the current network unless a transfer or merge is still in progress.
      */
     public void destroySelf()
     {
-        destroySelf(List.copyOf(this.unifiedStorage.getStorage()));
+        if (!merging && !unifiedStorage.hasPendingTransfer())
+            destroySelf(List.copyOf(this.unifiedStorage.getStorage()));
     }
 
     // contents: what the network held, for listeners
@@ -1164,6 +1173,7 @@ public class DimensionsNet extends SavedData
         );
 
         this.deleted = true;
+        LOADED.remove(this);
         List<UUID> playerIds = new ArrayList<>(this.players);
         for (UUID playerId : playerIds)
         {

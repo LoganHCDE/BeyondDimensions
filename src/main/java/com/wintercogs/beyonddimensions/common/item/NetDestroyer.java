@@ -59,6 +59,7 @@ public class NetDestroyer extends NetedItem
                     if (playerNet != null && playerNet.getId() == itemNet.getId() && playerNet.isOwner(player))
                     {
                         playerNet.destroySelf();
+                        if (!playerNet.deleted) return stack;
                         stack.consume(1, player);
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_destroyed"));
                     }

@@ -9,9 +9,9 @@ network events and keep their own data on a network. Everything on this page run
 
 | Method on `DimensionsNet` | Returns |
 | --- | --- |
-| `getPrimaryNetFromPlayer(player)` | The player's primary network, or `null` |
+| `getPrimaryNetFromPlayer(player)` | The player's primary network, or `null` if unset, unavailable or the player is no longer a member |
 | `getAllNetFromPlayer(player)` | Every network the player belongs to |
-| `getNetFromId(id)` | The network with this ID, or `null` if there is none or it was deleted |
+| `getNetFromId(id)` | The network with this ID, or `null` if missing, deleted or saved under the wrong number |
 | `hasAnyNet(player)`, `hasPrimaryNet(player)` | Whether the player belongs to a network, or has a primary one |
 | `createNewNetForPlayer(player, capacity, kinds)` | A new network owned by the player that holds `kinds` kinds of resources and up to `capacity` of each; the player's primary network if they already have one |
 
@@ -29,7 +29,7 @@ A network knows its ID (`getId()`), name (`getNetworkName()`, `setCustomName(nam
 | `insert(key, amount, simulate)` | Stores up to `amount`; returns the rest, as the same resource |
 | `extract(key, amount, simulate)` | Takes up to `amount`; returns what was taken |
 | `extract(key, amount, simulate, true)` | The same, ignoring components: takes the variant the network holds most of |
-| `extractInto(key, amount, fuzzy, accepts, place)` | Takes only what the destination accepts, without putting anything back |
+| `extractInto(key, amount, fuzzy, accepts, place)` | Reserves space for the refund and returns the amount the destination kept |
 | `getStackByKey(key)` | How much of `key` the network holds |
 | `getStorage()` | Everything the network holds |
 | `setSlotCapacity(amount)`, `setSlotMaxSize(kinds)` | The limits; `slotCapacity` and `slotMaxSize` read them |
@@ -65,6 +65,8 @@ a new binding posts `NetedItemEvent.Bound` once per result, including on Shift-c
 the preview unbound.
 
 Merging two networks destroys the one merged in, so it posts `Destroyed`.
+Wait until a transfer finishes before deleting or merging either network. During delivery,
+`canMerge` returns false and `destroySelf` leaves the network intact.
 
 ## Keep data on a network
 

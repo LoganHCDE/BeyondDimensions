@@ -4,10 +4,13 @@
 
 ### Upgrading worlds
 
-- Damaged networks with missing storage, stack lists or amounts stay untouched instead of loading empty.
+- Networks with missing storage, stack lists or amounts, including energy amounts in old saves, stay untouched.
 - The log names missing networks and explains how to recover them from your backup.
-- The server stops with repair instructions if the old network registry is missing or incomplete.
+- Worlds saved before Beyond Dimensions 0.7.9 can start without either network index, with a warning in the log.
+- A damaged old network registry or a missing registry beside an existing player index stops the import with repair instructions.
 - The log warns when a missing or damaged player list changes how the game picks primary networks.
+- A network file with the wrong number can no longer send your deposits to another network.
+- If the list of active networks is missing or malformed, the game rebuilds it from the network files.
 - A damaged 26.x network registry no longer gets replaced with a new one.
 - On Windows, keep both world folders if Minecraft reports `FailedCleanupFileFixException`. Restarting with the same world name can create an empty world. See the recovery steps in the README.
 - Large imports now run before the server starts timing ticks and report their progress in the log.
@@ -16,9 +19,13 @@
 - Exact requests now find devices that lost their old network binding during an upgrade.
 - Stored maps and item sounds now upgrade the same way as items in chests.
 - Machine Configuration Talismans from 1.21.1 now paste named filters without adding quotation marks.
+- Named items in old work areas and machine filters also keep their names if you skipped loading them on 26.1 through 26.3.
+- New talismans copied from handheld machines record their data version, so older copies with the same settings can appear separately and miss exact matches.
 
 ### Machines and items
 
+- Shift-click works again in the Energy Pathway and XP Rod screens.
+- The Stock Emitter shows its signal status in full in German.
 - The Network Feeder and network furnaces explain which items to mark before they can run.
 - Placing a machine tells you why it could not bind to your network.
 - Network tools show their binding, and the Gifter and Destructor Charm explain what using them will do.
@@ -59,7 +66,7 @@
 - Replace the old Forge CompixelUI jar with `compixel-forge-26.4-0.3.5.jar` before starting the game. This version requires it and also works when another mod supplies a newer Kotlin standard library.
 - Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
 - The server confirms how many items remain after you close a terminal and drop items.
-- Opening the creative inventory right after a terminal closes keeps the stack on your cursor.
+- Opening the creative inventory right after closing a terminal no longer loses or duplicates a stack.
 - Loading a saved creative hotbar just after closing a terminal no longer leaves the old hotbar on screen.
 - When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
 - Picking a potted flower with an empty hand now takes the flower from storage.
@@ -71,7 +78,8 @@
 - Network members can still return work area items to storage on death or when a terminal breaks, gets dropped or goes out of reach.
 - Reloading data packs updates open work areas before they can spend ingredients on disabled recipes.
 - Deleting a network no longer lets add-ons collect its contents twice.
-- A deposit can no longer use the space needed for a refund at the storage limit.
+- Refused transfers now respect both the amount per resource and the number of kinds the network can hold.
+- You cannot delete a network while a transfer is in progress.
 - All four work areas keep their items and settings when you open a Fabric world.
 - Closing a terminal after returning a stack to its original slot now restores its count.
 - The terminal accepts a short burst of clicks after a lag spike.
@@ -103,9 +111,11 @@
 ### Interface
 
 - The narrator reads focused machine settings, sides, tabs and storage controls.
+- The narrator identifies the network search field and rename button, each setting choice and the plus and minus buttons.
+- A focused switch announces its new state even if the server takes time to reply.
 - Terminals keep their current order when only amounts change and the sort order stays the same.
 - Tag searches and categories in an open terminal update when the server reloads tags.
-- The color editor accepts six-digit colors as opaque.
+- The terminal palette accepts six-digit colors as opaque.
 - The Network Controller no longer cuts off the label for your own account in French.
 - The narrator uses the same name for the Network Controller as the block.
 - The creative inventory shows pickups and items removed by commands after you edit a slot.
@@ -126,6 +136,8 @@
 - The stonecutter keeps the selected recipe after a data pack reload if the recipe is still available.
 - Hover over a suggested search term in the category editor to read the full tag.
 - The default All tab follows language changes even after you save your own categories.
+- The All tab keeps its name if you go back to 0.9.1.2 and save your tabs there.
+- The German drop key hint now says Strg.
 - Clicking Done without editing a network name no longer undoes another player's rename.
 - The name editor closes if you lose permission to rename the network.
 - Tab now moves keyboard focus and narration together to the terminal search box.
@@ -158,6 +170,12 @@
 - The category editor fits beside the storage grid in narrow windows.
 - The hotbar stays visible with the work area open at 320 by 240.
 - An open terminal refreshes its labels, clear buttons and search results when you reload resources or change language.
+
+### Add-on compatibility
+
+- The new `ItemStackHelper.getFuelBurnTime` overload accepts the corresponding vanilla block. The old overload still uses the machine block.
+- Recompile Kotlin add-ons that use `StorageCategory.copy` or its default constructor arguments.
+- `PutHandItemToNetPacket` now identifies the slot, item and pick target. Update callers that passed or read an `InteractionHand`.
 
 ## 0.9.1.2 for Minecraft 26.4
 

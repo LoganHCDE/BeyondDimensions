@@ -106,6 +106,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                 leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
                 modifier =
                     Modifier.fillMaxWidth()
+                        .narrate(text.search, query.ifEmpty { null })
                         .clearFocusOnOutsidePress()
                         .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
                             if (event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
@@ -232,7 +233,7 @@ private fun NetworkRow(
     OreListItem(
         selected = selected,
         onClick = if (!selected && !renaming) onSelect else null,
-        modifier = Modifier.fillMaxWidth().narrate(name, selected),
+        modifier = Modifier.fillMaxWidth().then(if (selected || renaming) Modifier else Modifier.narrate(name)),
         striped = striped,
     ) {
         if (canRename && renaming) {
@@ -285,7 +286,7 @@ private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
         onValueChange = { value = DimensionsNet.limitNetworkName(it) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { done() }),
-        modifier = Modifier.weight(1f).focusRequester(focus),
+        modifier = Modifier.weight(1f).focusRequester(focus).narrate(tr("ui.beyonddimensions.primary.rename"), value),
     )
     OreIconButton(
         contentDescription = remember { tr("gui.done") },

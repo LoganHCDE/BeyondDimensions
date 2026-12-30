@@ -1,6 +1,8 @@
 package com.wintercogs.beyonddimensions.client.ui.component
 
 import com.wintercogs.beyonddimensions.client.ui.base.narrate
+import com.wintercogs.beyonddimensions.client.ui.base.narrateNumber
+import com.wintercogs.beyonddimensions.client.ui.base.narrateOptions
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -297,7 +299,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                             options = control.options,
                             selectedIndex = control.selected,
                             onSelectionChange = pickOption,
-                            modifier = Modifier.fillMaxWidth().narrate(row.title, control.options.getOrNull(control.selected)),
+                            modifier = Modifier.fillMaxWidth().narrateOptions(row.title, control.options, control.selected),
                             enabled = enabled,
                         )
                     } else {
@@ -356,7 +358,7 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
                 OreLongField(
                     value = control.value,
                     onValueChange = pick,
-                    modifier = Modifier.width(74.dp).narrate(row.title, control.value),
+                    modifier = Modifier.width(74.dp).narrateNumber(row.title, control.value),
                     range = control.range,
                     enabled = enabled,
                 )
