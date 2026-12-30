@@ -55,7 +55,7 @@ final class DropletTransfer
             return 0L;
         long kept = FluidRemainders.of(net, fluid);
         long wanted = insert(tank, fluid, offer(c.extract(fluid, amount, true).amount(), kept), false);
-        if (wanted <= 0L)
+        if (wanted <= 0L || !keepsComponents(held, fluid, wanted))
             return 0L;
         // Take whole millibuckets, rounded up, for the part that the remainder does not cover
         long needed = Math.ceilDiv(Math.max(0L, wanted - kept), FluidStack.DROPLETS);
@@ -135,6 +135,28 @@ final class DropletTransfer
     private static long offer(long amount, long kept)
     {
         return Math.min(amount, Integer.MAX_VALUE) * FluidStack.DROPLETS + kept;
+    }
+
+    // Bottles accept a fluid with components but keep only the plain fluid
+    private static boolean keepsComponents(HeldContainer held, FluidStackKey fluid, long droplets)
+    {
+        FluidVariant variant = fluid.copyStackWithCount(1).getVariant();
+        if (!variant.hasComponents())
+            return true;
+        try (Transaction tx = Transaction.openOuter())
+        {
+            held.fluids().insert(variant, droplets, tx);
+            Storage<FluidVariant> filled = held.fluids();
+            if (filled != null)
+            {
+                for (StorageView<FluidVariant> view : filled.nonEmptyViews())
+                {
+                    if (view.getResource().equals(variant))
+                        return true;
+                }
+            }
+            return false;
+        }
     }
 
     private static long insert(Storage<FluidVariant> tank, FluidStackKey fluid, long droplets, boolean commit)
