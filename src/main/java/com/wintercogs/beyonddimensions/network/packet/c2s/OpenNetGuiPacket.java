@@ -57,8 +57,13 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
 
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
         NetMenuType targetMenu = this.target();
-        if (targetMenu == NetMenuType.NET_MENU && net != null)
+        if (targetMenu == NetMenuType.NET_MENU)
         {
+            if (net == null)
+            {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                return;
+            }
             DimensionsNetMenu.open(player, new SimpleMenuProvider(
                     (containerId, playerInventory, _player) -> new DimensionsNetMenu(BDMenus.Dimensions_Net_Menu.get(), containerId, playerInventory, net.getUnifiedStorage()),
                     Component.translatable("menu.title.beyonddimensions.dimensionnetmenu")
@@ -68,7 +73,7 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
         {
             // Take the first terminal that works; one without a network must not hide it
             ItemStack terminalStack = null;
-            boolean unusable = false;
+            ItemStack unusable = null;
             List<ItemStack> carried = new ArrayList<>(List.of(player.getMainHandItem(), player.getOffhandItem()));
             carried.addAll(player.getInventory().getNonEquipmentItems());
             for (ItemStack itemStack : carried)
@@ -80,7 +85,7 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
                     terminalStack = itemStack;
                     break;
                 }
-                unusable = true;
+                unusable = itemStack;
             }
 
             if (terminalStack != null)
@@ -88,9 +93,9 @@ public record OpenNetGuiPacket(String uuid, NetMenuType target) implements Custo
                 NetTerminalItem.contextMap.put(player, new NetTerminalItem.MenuTriggerContext(InteractionHand.MAIN_HAND, terminalStack));
                 DimensionsNetMenu.open(player, (NetTerminalItem) terminalStack.getItem());
             }
-            else if (unusable)
+            else if (unusable != null)
             {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_need_bound"));
+                player.sendSystemMessage(NetedItem.missingNetworkMessage(unusable));
             }
         }
     }

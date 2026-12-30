@@ -145,19 +145,22 @@ public class MatterCompressionBall extends Item
 
             // Take the orb out of the hand while the network accepts its contents, as storage rules may move what the player holds.
             ItemStack ball = ballStack.split(1);
-            if (networkStorage != null)
+            try
             {
-                remainingContents.replaceAll(content -> networkStorage.insert(content.key(), content.amount(), false));
-                remainingContents.removeIf(KeyAmount::isEmpty);
+                if (networkStorage != null)
+                    remainingContents.replaceAll(content -> networkStorage.insert(content.key(), content.amount(), false));
             }
-
-            if (!remainingContents.isEmpty())
+            finally
             {
-                ball.set(BDDataComponents.ISTACK_SLOTS.get(), remainingContents);
-                if (player.getItemInHand(usedHand).isEmpty())
-                    player.setItemInHand(usedHand, ball);
-                else
-                    player.getInventory().placeItemBackInInventory(ball, Prediction.SERVER_ONLY);
+                remainingContents.removeIf(KeyAmount::isEmpty);
+                if (!remainingContents.isEmpty())
+                {
+                    ball.set(BDDataComponents.ISTACK_SLOTS.get(), remainingContents);
+                    if (player.getItemInHand(usedHand).isEmpty())
+                        player.setItemInHand(usedHand, ball);
+                    else
+                        player.getInventory().placeItemBackInInventory(ball, Prediction.SERVER_ONLY);
+                }
             }
         }
 

@@ -5,7 +5,6 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
-import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.block.NetStockEmitterBlock;
 import com.wintercogs.beyonddimensions.common.init.BDBlockEntities;
 import com.wintercogs.beyonddimensions.common.init.BDMachineSettings;
@@ -89,19 +88,14 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
     {
         DimensionsNet net = getNet();
         IStackKey<?> key = markSlot.getStackBySlot(0).key();
-        if (net == null || key.isEmpty())
-            return 0;
-        UnifiedStorage storage = net.getUnifiedStorage();
-        if (setting(BDMachineSettings.FUZZY.get()) != FuzzyMode.ENABLE)
-            return storage.getStackByKey(key).amount();
-        long total = 0;
-        for (KeyAmount variant : storage.getFuzzyMatches(key))
-        {
-            total += variant.amount();
-            if (total < 0)
-                return Long.MAX_VALUE;
-        }
-        return total;
+        return net == null || key.isEmpty() ? 0L : amount(net.getUnifiedStorage(), key, Long.MAX_VALUE);
+    }
+
+    private long amount(UnifiedStorage storage, IStackKey<?> key, long limit)
+    {
+        return setting(BDMachineSettings.FUZZY.get()) == FuzzyMode.ENABLE
+                ? storage.fuzzyAmount(key, limit)
+                : storage.getStackByKey(key).amount();
     }
 
     /**
@@ -109,9 +103,11 @@ public class NetStockEmitterBlockEntity extends BaseMachineBlockEntity implement
      */
     public boolean shouldEmit()
     {
-        if (getNet() == null || markSlot.getStackBySlot(0).key().isEmpty())
+        DimensionsNet net = getNet();
+        IStackKey<?> key = markSlot.getStackBySlot(0).key();
+        if (net == null || key.isEmpty())
             return false;
-        long amount = amount();
+        long amount = amount(net.getUnifiedStorage(), key, threshold);
         return switch (setting(BDMachineSettings.EMIT.get()))
         {
             case AT_LEAST -> amount >= threshold;

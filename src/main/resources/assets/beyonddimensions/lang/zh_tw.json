@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "方塊從%d號網路解除綁定",
   "msg.beyonddimensions.item_need_bound": "物品需要被綁定後才能使用",
   "msg.beyonddimensions.error_item_net": "物品綁定的網路已不可用",
+  "msg.beyonddimensions.network_required": "請先建立或加入一個網路",
+  "msg.beyonddimensions.already_has_network": "你已有網路",
   "msg.beyonddimensions.cant_merge_net": "無法合併目標網路，你必須是網路擁有者才能合併其他網路",
   "msg.beyonddimensions.merge_too_large": "無法合併網路，合併後某種資源的數量會超過單個網路的儲存上限",
   "msg.beyonddimensions.no_right_to_bound_item": "你無權更改此物品的網路綁定",

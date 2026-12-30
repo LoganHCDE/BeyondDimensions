@@ -60,16 +60,6 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
      */
     protected final Multimap<TagKey<?>, IStackKey<?>> tag2stackMap = HashMultimap.create();
 
-    /* ---- Fuzzy matching index: (type, fuzzy group) to variants, in insertion order ---- */
-    private record FuzzyGroup(Identifier type, Object group)
-    {
-        static FuzzyGroup of(IStackKey<?> key)
-        {
-            return new FuzzyGroup(key.getTypeId(), key.fuzzyGroup());
-        }
-    }
-
-    private final Map<FuzzyGroup, TreeMap<Long, IStackKey<?>>> fuzzyIndex = new HashMap<>();
     /**
      * Sequence number assigned when each key is added. Variants use it for ordering; rollback restores it, preserving order among equal amounts.
      */
@@ -422,7 +412,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         type2buckets.clear();
         tag2stackMap.clear();
         tagIndexGeneration = -1;
-        fuzzyIndex.clear();
+        joinOrder.clear();
         encodedKeys.clear();
         loadedKeys.clear();
         creationTimeMap.clear();
@@ -666,12 +656,13 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
      */
     protected @Nullable IStackKey<?> mostAbundantVariant(IStackKey<?> key)
     {
-        TreeMap<Long, IStackKey<?>> variants = fuzzyIndex.get(FuzzyGroup.of(key));
+        FuzzyVariants variants = fuzzyVariants(key);
         if (variants == null) return null;
         IStackKey<?> best = null;
         long most = 0L;
-        for (IStackKey<?> variant : variants.values())
+        for (Variant entry = variants.first; entry != null; entry = entry.next)
         {
+            IStackKey<?> variant = entry.key;
             long amount = storage.getOrDefault(variant, 0L);
             if (amount > most && variant.isSame(key))
             {
@@ -682,15 +673,35 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         return best;
     }
 
+    /** Count matching stock up to the requested limit without collecting the variants. */
+    public long fuzzyAmount(IStackKey<?> key, long limit)
+    {
+        if (key == null || limit <= 0L) return 0L;
+        if (storage.getOrDefault(key, 0L) >= limit) return limit;
+        FuzzyVariants variants = fuzzyVariants(key);
+        if (variants == null) return 0L;
+        long total = 0L;
+        for (Variant entry = variants.first; entry != null; entry = entry.next)
+        {
+            IStackKey<?> variant = entry.key;
+            long amount = storage.getOrDefault(variant, 0L);
+            if (amount <= 0L || !variant.isSame(key)) continue;
+            if (amount >= limit - total) return limit;
+            total += amount;
+        }
+        return total;
+    }
+
     @Override
     public List<KeyAmount> getFuzzyMatches(IStackKey<?> key)
     {
         if (key == null) return List.of();
-        TreeMap<Long, IStackKey<?>> variants = fuzzyIndex.get(FuzzyGroup.of(key));
+        FuzzyVariants variants = fuzzyVariants(key);
         if (variants == null) return List.of();
-        List<KeyAmount> out = new ArrayList<>(variants.size());
-        for (IStackKey<?> variant : variants.values())
+        List<KeyAmount> out = new ArrayList<>(variants.byOrder.size());
+        for (Variant entry = variants.first; entry != null; entry = entry.next)
         {
+            IStackKey<?> variant = entry.key;
             long amount = storage.getOrDefault(variant, 0L);
             if (amount > 0L && variant.isSame(key)) out.add(new KeyAmount(variant, amount));
         }
@@ -858,19 +869,67 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         posMap.put(slotIndex.get(b), b);
     }
 
+    private static final class Variant
+    {
+        final IStackKey<?> key;
+        @Nullable Variant next;
+
+        Variant(IStackKey<?> key, @Nullable Variant next)
+        {
+            this.key = key;
+            this.next = next;
+        }
+    }
+
+    // Polling emitters follow the links without allocating an iterator. The tree locates
+    // the previous variant when a transaction restores a key at its original position.
+    private static final class FuzzyVariants
+    {
+        final TreeMap<Long, Variant> byOrder = new TreeMap<>();
+        @Nullable Variant first;
+
+        void add(long order, IStackKey<?> key)
+        {
+            var previous = byOrder.lowerEntry(order);
+            Variant entry = new Variant(key, previous == null ? first : previous.getValue().next);
+            if (previous == null)
+                first = entry;
+            else
+                previous.getValue().next = entry;
+            byOrder.put(order, entry);
+        }
+
+        void remove(long order)
+        {
+            Variant entry = byOrder.remove(order);
+            if (first == entry)
+                first = entry.next;
+            else
+                byOrder.lowerEntry(order).getValue().next = entry.next;
+        }
+    }
+
+    private @Nullable FuzzyVariants fuzzyVariants(IStackKey<?> key)
+    {
+        TypeBucket bucket = type2buckets.get(key.getTypeId());
+        return bucket == null ? null : bucket.fuzzyIndex.get(key.fuzzyGroup());
+    }
+
     private void joinFuzzyGroup(IStackKey<?> key, long order)
     {
         joinOrder.put(key, order);
-        fuzzyIndex.computeIfAbsent(FuzzyGroup.of(key), g -> new TreeMap<>()).put(order, key);
+        bucketOf(key.getTypeId()).fuzzyIndex.computeIfAbsent(key.fuzzyGroup(), g -> new FuzzyVariants()).add(order, key);
     }
 
     private void leaveFuzzyGroup(IStackKey<?> key)
     {
         Long order = joinOrder.remove(key);
         if (order == null) return;
-        FuzzyGroup group = FuzzyGroup.of(key);
-        TreeMap<Long, IStackKey<?>> variants = fuzzyIndex.get(group);
-        if (variants != null && variants.remove(order) != null && variants.isEmpty()) fuzzyIndex.remove(group);
+        var fuzzyIndex = bucketOf(key.getTypeId()).fuzzyIndex;
+        Object group = key.fuzzyGroup();
+        FuzzyVariants variants = fuzzyIndex.get(group);
+        variants.remove(order);
+        if (variants.first == null) fuzzyIndex.remove(group);
     }
 
     /* ---- Index maintenance: O(1) swap with last ---- */
@@ -922,6 +981,8 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     /* ---- Type buckets ---- */
     public static final class TypeBucket
     {
+        // Keep the fuzzy groups by type so a lookup needs no composite key.
+        private final Map<Object, FuzzyVariants> fuzzyIndex = new HashMap<>();
         final ArrayList<IStackKey<?>> keys = new ArrayList<>();
         final Map<IStackKey<?>, Integer> pos = new HashMap<>();
 

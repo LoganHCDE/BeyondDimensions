@@ -89,7 +89,22 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
         }
     }
 
+    private var sentShiftDouble = false
+    private var releasing = false
+
+    // Vanilla repeats a quick move per matching stack on release. The server already received the batch.
+    internal fun release(action: () -> Boolean): Boolean {
+        releasing = sentShiftDouble
+        return try {
+            action()
+        } finally {
+            releasing = false
+            sentShiftDouble = false
+        }
+    }
+
     override fun execute(slotId: Int, button: Int, type: ContainerInput) {
+        if (releasing && type == ContainerInput.QUICK_MOVE) return
         val slot = menu.slots.getOrNull(slotId)
         when {
             slot is AbstractStackTypedSlot -> clickResource(slotId, slot, button, type)
@@ -156,6 +171,8 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
         val current = KeyAmount(ItemStackKey(stack), stack.count.toLong())
         // The second double-click includes the item from the first click: the first click usually emptied the slot.
         val first = firstOfDoubleClick(slotId, button, current)
+        sentShiftDouble = type == ContainerInput.QUICK_MOVE && button == 0 && first != null &&
+                slotId in menu.inventoryStartIndex until menu.inventoryEndIndex
         menu.commands()
             .click(slotId, first ?: current, button, heldModifiers(type == ContainerInput.QUICK_MOVE, first != null))
     }

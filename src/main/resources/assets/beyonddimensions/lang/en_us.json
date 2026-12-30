@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "Block unbound from network #%d",
   "msg.beyonddimensions.item_need_bound": "Item must be bound before use",
   "msg.beyonddimensions.error_item_net": "The network this item is bound to is no longer available",
+  "msg.beyonddimensions.network_required": "Create or join a network first",
+  "msg.beyonddimensions.already_has_network": "You already have a network",
   "msg.beyonddimensions.cant_merge_net": "Cannot merge the target network. You must be a network owner to merge other networks",
   "msg.beyonddimensions.merge_too_large": "Cannot merge the networks. Together they would hold more of a resource than one network can store",
   "msg.beyonddimensions.no_right_to_bound_item": "You are not allowed to change this item's network binding",

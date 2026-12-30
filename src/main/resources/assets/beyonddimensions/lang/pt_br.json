@@ -119,6 +119,8 @@
   "msg.beyonddimensions.block_net_unbound": "Bloco desvinculado da rede nº%d",
   "msg.beyonddimensions.item_need_bound": "O item precisa ser vinculado antes de ser usado",
   "msg.beyonddimensions.error_item_net": "A rede vinculada a este item não está disponível",
+  "msg.beyonddimensions.network_required": "Primeiro crie uma rede ou entre em uma",
+  "msg.beyonddimensions.already_has_network": "Você já tem uma rede",
   "msg.beyonddimensions.cant_merge_net": "Não é possível mesclar a rede alvo. Você deve ser o dono da rede para mesclar outras redes",
   "msg.beyonddimensions.merge_too_large": "Não é possível mesclar as redes. Juntas, elas teriam mais de um recurso do que uma rede pode armazenar",
   "msg.beyonddimensions.no_right_to_bound_item": "Você não tem permissão para alterar o vínculo de rede deste item",
