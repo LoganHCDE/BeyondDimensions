@@ -18,6 +18,7 @@
 - The Network Magnet now also fills a matching stack in your off hand, like a normal pickup.
 - Hoppers can still unpack a Compressed Matter Orb into a network that takes no new types.
 - The tooltip of the Dimensional Network Generator now shows Shift, Ctrl or Alt if you use it in the shortcut for the network.
+- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
 
 ## 0.9.1.3 for Minecraft 26.4
 
