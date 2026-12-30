@@ -91,21 +91,34 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
 
     private var sentShiftDouble = false
     private var releasing = false
+    private var releaseSlot: Slot? = null
+    private var releaseBatch = false
 
-    // Vanilla repeats a quick move per matching stack on release. The server already received the batch.
+    // With a carried item vanilla sends the entire Shift double-click loop on release.
+    // Wait until the loop ends to distinguish it from one ordinary Shift-click.
     internal fun release(action: () -> Boolean): Boolean {
-        releasing = sentShiftDouble
+        releasing = true
         return try {
-            action()
+            val handled = action()
+            releaseSlot?.let { clickVanilla(it.index, it, 0, ContainerInput.QUICK_MOVE, releaseBatch) }
+            handled
         } finally {
+            releaseSlot = null
+            releaseBatch = false
             releasing = false
             sentShiftDouble = false
         }
     }
 
     override fun execute(slotId: Int, button: Int, type: ContainerInput) {
-        if (releasing && type == ContainerInput.QUICK_MOVE) return
         val slot = menu.slots.getOrNull(slotId)
+        if (releasing && type == ContainerInput.QUICK_MOVE) {
+            if (sentShiftDouble) return
+            if (button == 0 && slot != null && slotId in menu.inventoryStartIndex until menu.inventoryEndIndex) {
+                if (releaseSlot == null) releaseSlot = slot else releaseBatch = true
+                return
+            }
+        }
         when {
             slot is AbstractStackTypedSlot -> clickResource(slotId, slot, button, type)
             slot != null && (type == ContainerInput.QUICK_MOVE || isSpaceClick(slotId, button, type)) ->
@@ -166,11 +179,11 @@ class BdSlotAdapter<M : BDBaseMenu>(private val menu: M) : VanillaMenuSlotAdapte
     }
 
     /** Shift-click and Space plus left-click on ordinary slots use server-side BD commands without an additional vanilla click. */
-    private fun clickVanilla(slotId: Int, slot: Slot, button: Int, type: ContainerInput) {
+    private fun clickVanilla(slotId: Int, slot: Slot, button: Int, type: ContainerInput, batch: Boolean = false) {
         val stack = slot.item.copy()
         val current = KeyAmount(ItemStackKey(stack), stack.count.toLong())
         // The second double-click includes the item from the first click: the first click usually emptied the slot.
-        val first = firstOfDoubleClick(slotId, button, current)
+        val first = if (batch) current.also { lastStack = null } else firstOfDoubleClick(slotId, button, current)
         sentShiftDouble = type == ContainerInput.QUICK_MOVE && button == 0 && first != null &&
                 slotId in menu.inventoryStartIndex until menu.inventoryEndIndex
         menu.commands()

@@ -98,10 +98,15 @@ Override `isSettingAvailable` to lock a setting for now; the talisman then skips
 copy than its settings, such as filter slots, overrides `exportConfig` and `applyConfig` and calls the default
 implementations first.
 
-## Fuel and hopper speed
+## Furnace results, fuel and hopper speed
 
 Network Furnaces, Blast Furnaces and Smokers use the matching vanilla block to look up item fuel duration and cooking
 speed. One coal lasts 1,600 ticks in a furnace and 800 ticks in a blast furnace or smoker.
+
+Take an item from an output slot to unlock the recipes used and claim the stored XP. Only the items you take
+count toward your crafting statistics. You cannot put items in the output slots. Automatic extraction leaves
+XP in the machine. With automatic collection enabled, the machine sends XP to the network as fluid instead.
+Breaking the block releases any remaining XP.
 
 A vanilla hopper below a Network Pathway can check every item variant each tick when none fits. On large networks,
 use a Network Interface with filters for the items you want. The hopper then checks only the interface slots.
