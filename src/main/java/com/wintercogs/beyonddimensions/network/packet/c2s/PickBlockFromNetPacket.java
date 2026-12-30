@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.network.packet.c2s;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
@@ -58,6 +59,7 @@ public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPac
         {
             var inventory = player.getInventory();
             int slot = inventory.getSelectedSlot();
+            NetSaves.onNetUsed(player);
             ItemStack extract = (ItemStack) storage.extract(target, target.getVanillaMaxStackSize(), false, false).toStack();
             if (inventory.getItem(slot).isEmpty())
                 inventory.setItem(slot, extract);

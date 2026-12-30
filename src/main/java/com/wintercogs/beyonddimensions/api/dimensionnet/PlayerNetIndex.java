@@ -90,6 +90,14 @@ final class PlayerNetIndex extends SavedData
         return server.getDataStorage().get(SAVED_DATA_TYPE);
     }
 
+    @Override
+    public void setDirty(boolean dirty)
+    {
+        super.setDirty(dirty);
+        if (dirty)
+            NetSaves.markChanged();
+    }
+
     /**
      * Read the player primary network mapping from disk.
      * <p>
