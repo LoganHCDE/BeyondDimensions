@@ -346,7 +346,7 @@ public class NetMagnetItem extends BaseMachineItem
                     if (filterMode.passes(filterSlots, fluidKey, fuzzy))
                     {
                         if (storage.insert(fluidKey, amount, true).isEmpty() && WorldPickup.takeFluid(level, pos))
-                            storage.insert(fluidKey, amount, false);
+                            WorldPickup.storeTaken(storage, fluidKey, amount);
                     }
                 }
             }
