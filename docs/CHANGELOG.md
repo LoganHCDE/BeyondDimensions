@@ -12,6 +12,12 @@
 - The Network Magnet now reaches as far up as down from the block at your feet. On a full block it used to reach one block lower, so it no longer drains that lowest layer.
 - If an add-on ends your access to a network while you fill or clear the work area, your items come back to you instead of going into that network.
 - A Network Terminal block whose network is gone now speaks of the block instead of an item.
+- If the mod has to rebuild its network list while the file of a network is damaged, that network stays in the list. Its members get it back once you restore the file.
+- The number of a network whose file is missing no longer goes to a new network if a player still has it as their primary network, and the log names the missing network.
+- If a network cannot be loaded, players use another of their networks for the time being and return to their chosen one once you restore the file. A cleared primary network stays cleared.
+- The Network Magnet now also fills a matching stack in your off hand, like a normal pickup.
+- If a network takes no new types, hoppers can still unpack a Compressed Matter Orb into it and add to an item it holds more than two billion of.
+- The tooltip of the Dimensional Network Generator now shows Shift, Ctrl or Alt if you use it in the shortcut for the network.
 
 ## 0.9.1.3 for Minecraft 26.4
 
