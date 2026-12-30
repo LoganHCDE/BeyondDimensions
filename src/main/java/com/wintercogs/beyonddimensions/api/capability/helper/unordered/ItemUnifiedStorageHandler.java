@@ -58,8 +58,8 @@ public class ItemUnifiedStorageHandler implements IItemHandler
     @Override
     public int getSlots()
     {
-        int kinds = storage.getBucket(ItemStackKey.ID).map(UnifiedStorage.TypeBucket::size).orElse(0);
-        return storage.isFullSlotsSize() ? Math.max(kinds, 1) : kinds + 1;
+        // Always offer an empty slot at the end. Hoppers skip an inventory without one, but a network that takes no new types still accepts more of a stored item and unpacks orbs.
+        return storage.getBucket(ItemStackKey.ID).map(UnifiedStorage.TypeBucket::size).orElse(0) + 1;
     }
 
     // Pipes repeatedly traverse all indices. One item type occupies one index in the network, so change the cached stack count directly instead of copying each time.
@@ -88,10 +88,10 @@ public class ItemUnifiedStorageHandler implements IItemHandler
         return left <= 0L ? ItemStack.EMPTY : stack.copyWithCount(BDMath.clampLongToInt(left));
     }
 
-    // For an existing item use its index; otherwise use the empty slot at the end. When types are full, the first index accepts items that rules replace with another resource.
+    // For an existing item use its index; otherwise use the empty slot at the end.
     private boolean ownSlot(int slot, ItemStackKey key)
     {
-        return storage.hasStack(key) ? key.equals(keyAt(slot)) : keyAt(slot) == null || slot == 0 && storage.isFullSlotsSize();
+        return storage.hasStack(key) ? key.equals(keyAt(slot)) : keyAt(slot) == null;
     }
 
     @Override
