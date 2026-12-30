@@ -123,7 +123,7 @@ to Dark or Light, or to adjust individual colors. Resource packs can add more sc
 On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table
 have no 26.4 version yet; they work on the versions of Minecraft they support.
 
-Update Beyond Dimensions on both the client and server to 0.9.1.3. The held-item shortcut uses a new message format.
+Update Beyond Dimensions on both the client and server to 0.9.1.4. The held-item shortcut uses a new message format since 0.9.1.3.
 NeoForge rejects connections that use the old protocol.
 
 Back up your world first. For Minecraft 1.21.1 with Beyond Dimensions 0.9, open a copy of that backup directly on 26.4.
@@ -162,7 +162,7 @@ can discard them in inventories, chests and item frames.
 
 ## Installation
 
-This port is not on CurseForge. Download `beyonddimensions-26.4.1-neoforge-0.9.1.3.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
+This port is not on CurseForge. Download `beyonddimensions-26.4.1-neoforge-0.9.1.4.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases), put it in the `mods` folder, and also install:
 
 - [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4, the library its screens are built with;
 - Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another
@@ -207,7 +207,7 @@ For add-on developers:
 ## For developers
 
 This port is not published to a Maven repository. Run `./gradlew publishToMavenLocal` to install it locally as
-`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1.3`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
+`com.wintercogs.beyonddimensions:beyonddimensions-26.4.1-neoforge:0.9.1.4`. The [original repository](https://github.com/Frostbite-time/BeyondDimensions) explains how
 to depend on the official versions.
 
 ## Contributing

@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions.common.block;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.block.entity.NetedBlockEntity;
+import com.wintercogs.beyonddimensions.util.NetMessages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -34,7 +35,7 @@ public class NetedBlock extends Block
 
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
         if (net == null)
-            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+            player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
         else if (!net.isManager(player))
             player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_block"));
         else
@@ -76,7 +77,7 @@ public class NetedBlock extends Block
                     }
                     else
                     {
-                        player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                        player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
                     }
                 }
                 else

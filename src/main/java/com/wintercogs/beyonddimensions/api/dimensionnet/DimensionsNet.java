@@ -1120,9 +1120,9 @@ public class DimensionsNet extends SavedData
                 addManager(entry.getKey());
             else if (entry.getValue().level() == NetPermissionlevel.Member)
                 addPlayer(entry.getKey());
-            // Joining switches the primary network. Someone who had chosen a third network keeps it.
-            if (primary != PlayerNetIndex.NO_PRIMARY_NET && primary != otherNet.getId())
-                index.setPrimary(entry.getKey(), primary);
+            // Joining switches the primary network, but a member of both networks does not join again. Keep a third choice; this network replaces the one that disappears.
+            if (primary != PlayerNetIndex.NO_PRIMARY_NET)
+                index.setPrimary(entry.getKey(), primary == otherNet.getId() ? id : primary);
         }
 
         // Destroy the other network

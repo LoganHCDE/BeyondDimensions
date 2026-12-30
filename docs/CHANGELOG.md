@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.1.4 for Minecraft 26.4
+
+- If your primary network merges into another network you already belong to, the merged network becomes your primary one instead of an unrelated one.
+- The Network Hopper and Network Magnet no longer lose a fluid or experience they just took if an add-on's storage rule changes its answer at that moment.
+- Auto balance now also works in a Network Furnace, Smoker or Blast Furnace without a network.
+- The right-click menu in the storage screen no longer offers the untouched All tab. Choosing it hid everything except that one item.
+- The right-click menu in the storage screen stays on its item when the window changes size.
+- If you cleared your primary network, messages now ask you to choose one and name the key instead of telling you to join a network.
+- The Network Gifter tells players without a network to create or join one first.
+- The Network Magnet now reaches as far up as down from the block at your feet. On a full block it used to reach one block lower, so it no longer drains that lowest layer.
+- If an add-on ends your access to a network while you fill or clear the work area, your items come back to you instead of going into that network.
+- A Network Terminal block whose network is gone now speaks of the block instead of an item.
+
 ## 0.9.1.3 for Minecraft 26.4
 
 ### Upgrading worlds
