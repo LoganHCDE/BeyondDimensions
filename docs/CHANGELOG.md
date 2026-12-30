@@ -16,6 +16,7 @@
 - The number of a network whose file is missing no longer goes to a new network if a player still has it as their primary network, and the log names the missing network.
 - If a network cannot be loaded, players use another of their networks for the time being and return to their chosen one once you restore the file. A cleared primary network stays cleared.
 - Network Interfaces no longer put water with extra data, such as a custom name, into cauldrons, and glass bottles no longer take it. Both kept only the plain water.
+- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
 
 ## 0.9.1.3 for Minecraft 26.4
 
