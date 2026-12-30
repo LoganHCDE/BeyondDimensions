@@ -702,6 +702,9 @@ public final class BuiltinSlotInteractions
             Slot target = c.menu().slots.get(index);
             if (target instanceof AbstractStackTypedSlot typed)
             {
+                // A storage rule can end access while a click runs, so ask before each stack
+                if (typed.getStorage() instanceof UnifiedStorage && !c.menu().mayReturnToStorage(c.player()))
+                    continue;
                 if (typed.isOrdered() || storages.add(typed.getStorage()))
                     remaining.setCount((int) typed.safeInsert(new ItemStackKey(remaining), remaining.getCount(), simulate).amount());
             }
@@ -788,6 +791,8 @@ public final class BuiltinSlotInteractions
                 if (crafted.isEmpty())
                     return;
                 putAway(c, crafted, targets);
+                if (!c.menu().stillValid(c.player()))
+                    return;
             }
         });
     }
@@ -829,6 +834,8 @@ public final class BuiltinSlotInteractions
             if (taken.isEmpty())
                 break;
             putAway(c, taken, targets);
+            if (!c.menu().stillValid(c.player()))
+                break;
         }
         return true;
     }

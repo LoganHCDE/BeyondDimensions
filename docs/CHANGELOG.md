@@ -22,7 +22,7 @@
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 - Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
-- If an add-on ends your access to a network while you craft, crafting takes nothing more from that network and leftovers such as empty buckets come back to you.
+- If an add-on ends your access to a network while you craft, crafting takes nothing more from that network. The items you crafted and leftovers such as empty buckets come to you instead of going into it.
 - Items left in the crafting grid of an old Network Terminal are no longer doubled if an add-on opens or breaks the terminal while they return. Spectators no longer empty the grid of an old portable terminal.
 - Flowing water or lava that an older version kept in a network turns into normal water or lava instead of Error Data.
 - Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
