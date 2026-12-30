@@ -29,6 +29,7 @@
 - Fire, lava, lightning, explosions and cacti no longer destroy a Compressed Matter Orb lying on the ground.
 - When a machine breaks, an item that already has 16 orbs, shulker boxes, bundles or other containers inside each other drops as itself. It no longer goes into one more orb.
 - An item with extremely many orbs and containers inside each other no longer makes a whole network, chunk or player file unreadable.
+- The command `/bdtools network deleteNet` can now take a network that cannot be loaded off the list. Its file stays as it is.
 
 ## 0.9.1.3 for Minecraft 26.4
 

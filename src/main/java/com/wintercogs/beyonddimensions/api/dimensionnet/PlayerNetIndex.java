@@ -390,6 +390,17 @@ public final class PlayerNetIndex extends SavedData
     }
 
     /**
+     * Forget a network that cannot be loaded, so players keep the network they use now.
+     */
+    void forgetLostNet(int netId)
+    {
+        if (replacedPrimaryNetIds.values().removeIf(id -> id == netId))
+        {
+            setDirty();
+        }
+    }
+
+    /**
      * Get the player's primary network ID.
      *
      * @param playerId player UUID
