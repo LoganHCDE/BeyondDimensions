@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.common.item;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
@@ -83,6 +84,7 @@ public class NetCreater extends Item
             {
                 ItemStack timeCrystal = new ItemStack(BDItems.SHATTERED_SPACE_TIME_CRYSTALLIZATION.get());
                 newNet.getUnifiedStorage().insert(new ItemStackKey(timeCrystal), 64, false);
+                NetSaves.onNetUsed(player);
             }
         }
 

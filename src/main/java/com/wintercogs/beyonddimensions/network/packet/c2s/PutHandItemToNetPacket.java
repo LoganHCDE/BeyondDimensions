@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.network.packet.c2s;
 
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
@@ -70,6 +71,7 @@ public record PutHandItemToNetPacket(int slot, Item item, Optional<BlockPos> pic
         }
         UnifiedStorage storage = net.getUnifiedStorage();
         ItemStack offered = inventory.removeItemNoUpdate(slot);
+        NetSaves.onNetUsed(player);
         KeyAmount remaining = storage.insert(new ItemStackKey(offered), offered.getCount(), false);
         if (!remaining.isEmpty())
         {

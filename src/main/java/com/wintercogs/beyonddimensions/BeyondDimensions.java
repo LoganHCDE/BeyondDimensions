@@ -13,6 +13,7 @@ import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.FluidHandle
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.StackHandlerWrapperHelper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.NetRegistryIndex;
 import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerNetIndex;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
@@ -33,6 +34,7 @@ import com.wintercogs.beyonddimensions.integration.IntegrationManager;
 import com.wintercogs.beyonddimensions.platform.Platform;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -102,6 +104,7 @@ public class BeyondDimensions implements ModInitializer
             if (blockEntity instanceof NetedBlockEntity neted)
                 neted.onLoad();
         });
+        ServerPlayerEvents.LEAVE.register(NetSaves::onLogout);
         NetControlMenu.registerListeners();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> ServerCommands.register(dispatcher));
     }
