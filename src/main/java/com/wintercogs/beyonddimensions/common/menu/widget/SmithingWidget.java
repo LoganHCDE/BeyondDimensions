@@ -19,6 +19,12 @@ public class SmithingWidget extends WorkstationWidget<SmithingWidget.Smithing>
         super(menu, StorageWorkbenchTypes.SMITHING, storage, new Smithing(menu.player.getInventory(), access(menu.player)), "smithing", 3);
     }
 
+    @Override
+    public void recipesChanged()
+    {
+        vanilla.createResult();
+    }
+
     /**
      * Vanilla smithing table that notifies the widget when inputs change
      */

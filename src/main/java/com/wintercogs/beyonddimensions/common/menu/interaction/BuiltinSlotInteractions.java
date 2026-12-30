@@ -324,7 +324,7 @@ public final class BuiltinSlotInteractions
     {
         if (!(key instanceof ItemStackKey item))
             return amount;
-        if (!item.getReadOnlyStack().getItem().canFitInsideContainerItems())
+        if (!item.getReadOnlyStack().canFitInsideContainerItems())
             return 0L;
         BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle == null)

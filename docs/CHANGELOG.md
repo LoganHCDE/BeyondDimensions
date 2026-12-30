@@ -21,16 +21,23 @@
 
 ### Storage transfers
 
+- Network members can still return work area items to storage on death or when a terminal breaks, gets dropped or goes out of reach.
+- Reloading data packs updates open work areas before they can spend ingredients on disabled recipes.
+- Deleting a network no longer lets add-ons collect its contents twice.
+- A deposit can no longer use the space needed for a refund at the storage limit.
+- All four work areas keep their items and settings when you open a Fabric or Forge world.
 - Closing a screen right after a transfer no longer leaves ghost items or hides items in your inventory.
 - The terminal accepts a short burst of clicks after a lag spike.
 - If you lose access to a network, the work area returns your items to you or drops them at your feet.
-- The terminal no longer puts shulker boxes inside other shulker boxes.
+- The terminal respects nesting restrictions on shulker boxes and on individual modded item stacks.
 - Clicks and recipe transfers can still identify a resource that just ran out.
 - Storage rules only charge for the amount the destination actually accepts.
 - The network saves changes and updates open terminals even if the destination throws an error.
 
 ### Access
 
+- Connectors tell you when you join a network or become a manager.
+- The delete-by-player command now tells you when a player has no primary network.
 - Command blocks and `execute store success` now recognize failed `/bdtools` commands.
 - The configuration guide now points to `config/beyonddimensions-synced.toml`.
 - Member and Manager Connectors let you join another network without changing your primary one.
@@ -50,7 +57,8 @@
 - The narrator reads stored energy, fluids and item counts above two billion.
 - The Network Hopper leaves enough room for the Fluids switch.
 - Hover over a Stock Emitter status or Network Controller action to read its full label.
-- The portable terminal now defaults to N, and existing bindings stay unchanged.
+- The portable terminal shortcut starts unbound and keeps any key you already chose.
+- The terminal searches once when an input method enters several characters together.
 - The network switcher keeps Clear and Open terminal visible even with a long list.
 - Renaming a network no longer cuts an emoji in half at the 48-character limit.
 - The Network Interface, Magnet and Restocker show the whole hotbar at 320 by 240.
