@@ -286,6 +286,15 @@ public class DimensionsNet extends SavedData
     }
 
     /**
+     * Whether the save file marks this network as deleted. An unreadable or missing file does not
+     */
+    static boolean isDeleted(@NotNull MinecraftServer server, int id)
+    {
+        DimensionsNet net = server.getDataStorage().get(savedDataType(buildNetDataName(id)));
+        return net != null && net.deleted;
+    }
+
+    /**
      * Try to get a dimensional network from a player; call only on the server
      *
      * @param player player
