@@ -112,7 +112,7 @@ public class AutoRefillResultSlot extends ResultSlot
                         remainderCount = 0;
                     }
                     // Then storage, the player inventory, or the ground
-                    if (remainderCount > 0)
+                    if (remainderCount > 0 && crafting.mayReturnToStorage())
                         remainderCount = (int) crafting.storage().insert(remainderKey, remainderCount, false).amount();
                     if (remainderCount > 0)
                         CraftingWidget.giveTo(this.player, remainderKey.copyStackWithCount(remainderCount));
@@ -132,10 +132,10 @@ public class AutoRefillResultSlot extends ResultSlot
         return this.index < player.containerMenu.slots.size() && player.containerMenu.slots.get(this.index) == this;
     }
 
-    // One such item from the network, or from the main inventory if the network has none
+    // One such item from the network, or from the main inventory if the network has none or the player has lost access
     private ItemStack takeReplacement(Player player, ItemStackKey key)
     {
-        if (!crafting.storage().extract(key, 1, false, false).isEmpty())
+        if (crafting.mayTakeFromStorage() && !crafting.storage().extract(key, 1, false, false).isEmpty())
             return key.copyStackWithCount(1);
         for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++)
         {
