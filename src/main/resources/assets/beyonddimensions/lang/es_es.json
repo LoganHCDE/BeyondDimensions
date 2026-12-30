@@ -113,8 +113,6 @@
   "creativetab.beyonddimensions.items": "Más Allá de las Dimensiones - Objetos",
   "creativetab.beyonddimensions.blocks": "Más Allá de las Dimensiones - Bloques",
 
-  "beyonddimensions.message.insufficient_materials": "Materiales insuficientes",
-
   "msg.beyonddimensions.network_created": "Has desgarrado una grieta en el cosmos...",
   "msg.beyonddimensions.item_net_bound": "Objeto vinculado a la red nº%d",
   "msg.beyonddimensions.item_net_unbound": "Objeto desvinculado de la red nº%d",

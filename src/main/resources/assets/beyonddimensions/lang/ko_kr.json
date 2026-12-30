@@ -113,8 +113,6 @@
   "creativetab.beyonddimensions.items": "차원을 넘어 - 아이템",
   "creativetab.beyonddimensions.blocks": "차원을 넘어 - 블록",
 
-  "beyonddimensions.message.insufficient_materials": "재료가 부족합니다",
-
   "msg.beyonddimensions.network_created": "당신은 우주에 균열을 만들었습니다...",
   "msg.beyonddimensions.item_net_bound": "아이템이 %d번 네트워크에 바인딩됨",
   "msg.beyonddimensions.item_net_unbound": "아이템이 %d번 네트워크에서 바인딩 해제됨",
