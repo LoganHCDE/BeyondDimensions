@@ -65,6 +65,7 @@ a new binding posts `NetedItemEvent.Bound` once per result, including on Shift-c
 the preview unbound.
 
 Merging two networks destroys the one merged in, so it posts `Destroyed`.
+Members who had it as their primary network get the surviving network instead. Everyone else keeps their primary network.
 Wait until a transfer finishes before deleting or merging either network. During delivery,
 `canMerge` returns false and `destroySelf` leaves the network intact. The same applies while
 a transaction has uncommitted changes. Independent transfers cannot take a pending deposit
