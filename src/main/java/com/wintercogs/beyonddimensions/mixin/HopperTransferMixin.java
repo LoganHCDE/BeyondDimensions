@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
+import net.minecraft.world.level.block.entity.Hopper;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,8 +28,8 @@ abstract class HopperTransferMixin
         if (amount == 1 && transaction == null && source == from
                 && source instanceof ItemUnifiedStorageHandler items && source.getClass() == ItemUnifiedStorageHandler.class
                 && to instanceof ContainerStorageAccessor target
-                && target.beyonddimensions$container() instanceof HopperBlockEntity hopper
-                && hopper.getClass() == HopperBlockEntity.class && to == ContainerStorage.of(hopper, Direction.UP))
+                && target.beyonddimensions$container() instanceof Hopper hopper
+                && (hopper.getClass() == HopperBlockEntity.class || hopper.getClass() == MinecartHopper.class) && to == ContainerStorage.of(hopper, Direction.UP))
             return items.hopperViews(hopper);
         return original.call(source);
     }

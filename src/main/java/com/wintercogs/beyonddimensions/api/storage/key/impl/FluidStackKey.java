@@ -1,6 +1,10 @@
 package com.wintercogs.beyonddimensions.api.storage.key.impl;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
@@ -14,6 +18,7 @@ import com.wintercogs.beyonddimensions.util.BDMath;
 import com.wintercogs.beyonddimensions.util.DataComponentPatchHelper;
 import com.wintercogs.beyonddimensions.util.RegistryAccessResolver;
 import com.wintercogs.beyonddimensions.util.RegistryUtil;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
@@ -31,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -41,9 +47,23 @@ public final class FluidStackKey implements IStackKey<FluidStack>
 
     private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // Custom stack size
 
+    // Before 26.4 the flowing state was a separately registered fluid. Read it from old saves as the fluid it belongs to.
+    private static final Map<String, String> LEGACY_FLOWING = Map.of(
+            "minecraft:flowing_water", "minecraft:water",
+            "minecraft:flowing_lava", "minecraft:lava");
+    private static final Codec<Holder<Fluid>> FLUID_CODEC = Codec.of(BuiltInRegistries.FLUID.holderByNameCodec(), new Decoder<>()
+    {
+        @Override
+        public <T> DataResult<Pair<Holder<Fluid>, T>> decode(DynamicOps<T> ops, T input)
+        {
+            String current = ops.getStringValue(input).result().map(LEGACY_FLOWING::get).orElse(null);
+            return BuiltInRegistries.FLUID.holderByNameCodec().decode(ops, current == null ? input : ops.createString(current));
+        }
+    });
+
     private static final MapCodec<FluidStackKey> TYPE_CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                    BuiltInRegistries.FLUID.holderByNameCodec().fieldOf("fluid")
+                    FLUID_CODEC.fieldOf("fluid")
                             .forGetter(t -> RegistryUtil.holderOf(t.fluid)),
                     DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY)
                             .forGetter(t -> t.patch)

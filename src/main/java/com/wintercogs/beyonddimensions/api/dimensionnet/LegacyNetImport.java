@@ -9,6 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 import java.util.regex.Matcher;
@@ -33,6 +35,7 @@ import static com.wintercogs.beyonddimensions.BeyondDimensions.LOGGER;
 final class LegacyNetImport
 {
     private static final Pattern NET_FILE = Pattern.compile("BDNet_(\\d{1,9})\\.dat");
+    private static final Pattern SAVED_NET_FILE = Pattern.compile("bd_net_(\\d{1,9})\\.dat");
     private static final String PLAYER_INDEX_FILE = "BDPlayerNetIndex.dat";
     private static final String REGISTRY_FILE = "BDNetRegistryIndex.dat";
 
@@ -184,6 +187,116 @@ final class LegacyNetImport
                     + ". Check the free space and the permissions of this folder, then start the world again. The old files are left as they are");
         if (!restored.isEmpty())
             LOGGER.info("Finished saving {} imported dimensional networks from Minecraft 1.21.1. The old files are unchanged.", restored.size());
+    }
+
+    /**
+     * Look for a reason to doubt that the saved networks come from an import of the old ones. An import saves every old network, deleted ones included,
+     * under its number and with its owner, and new networks get higher numbers. A network that cannot be compared proves nothing: its number may belong to another player.
+     *
+     * @return the first reason, or {@code null} if all networks match
+     * @throws IllegalStateException a file is inaccessible because it is in use or due to a disk error, so the next start may find it readable
+     */
+    static @Nullable String findImportDoubt(MinecraftServer server)
+    {
+        Path data = dataPath(server);
+        TreeSet<Integer> ids = netIds(data, NET_FILE);
+        int next = ids.isEmpty() ? 0 : ids.last() + 1;
+        Path registryFile = data.resolve(REGISTRY_FILE);
+        if (Files.exists(registryFile))
+        {
+            byte[] file = bytes(registryFile);
+            try
+            {
+                CompoundTag registry = parse(file).getCompound("data").orElseThrow();
+                for (Tag active : registry.getList("ActiveNetIds").orElseThrow())
+                    ids.add(active.asInt().orElseThrow());
+                next = Math.max(next, registry.getInt("NextNetId").orElseThrow());
+            }
+            catch (IOException | RuntimeException e)
+            {
+                return "cannot read " + registryFile;
+            }
+        }
+        // Before 0.7.9 the numbered files were the only record of allocated networks
+        else if (Files.exists(data.resolve(PLAYER_INDEX_FILE)))
+        {
+            return registryFile + " is missing";
+        }
+        ids.addAll(netIds(NetRegistryIndex.dataPath(server), SAVED_NET_FILE).headSet(next));
+
+        boolean compared = false;
+        for (int id : ids)
+        {
+            Path path = NetRegistryIndex.netFile(server, id);
+            CompoundTag net = readNet(path);
+            if (net == null)
+                return path + " is missing or unreadable";
+            // Nothing can connect to a deleted network
+            if (net.getBooleanOr("deleted", false))
+                continue;
+            Path oldPath = data.resolve("BDNet_" + id + ".dat");
+            CompoundTag old = readNet(oldPath);
+            if (old == null)
+                return oldPath + " is missing or unreadable";
+            Optional<UUID> owner = uuid(old, "Owner");
+            if (old.getBooleanOr("Deleted", false) || old.getIntOr("Id", -1) != id || net.getIntOr("id", -1) != id
+                    || owner.isEmpty() || !owner.get().toString().equals(net.getStringOr("owner", "")))
+                return "network #" + id + " differs from the one in " + oldPath;
+            compared = true;
+        }
+        return compared ? null : "no network is left to compare";
+    }
+
+    /**
+     * Networks that an import saved, but whose 26.x file is gone
+     */
+    static List<Integer> findLostImports(MinecraftServer server)
+    {
+        Path data = dataPath(server);
+        List<Integer> lost = new ArrayList<>();
+        for (int id : netIds(data, NET_FILE))
+        {
+            if (Files.exists(NetRegistryIndex.netFile(server, id)))
+                continue;
+            CompoundTag old = readNet(data.resolve("BDNet_" + id + ".dat"));
+            if (old != null && !old.getBooleanOr("Deleted", false) && old.getIntOr("Id", -1) == id)
+                lost.add(id);
+        }
+        return lost;
+    }
+
+    private static TreeSet<Integer> netIds(Path folder, Pattern name)
+    {
+        TreeSet<Integer> ids = new TreeSet<>();
+        if (!Files.isDirectory(folder))
+            return ids;
+        try (var paths = Files.list(folder))
+        {
+            paths.map(path -> name.matcher(path.getFileName().toString())).filter(Matcher::matches).forEach(matcher -> ids.add(Integer.parseInt(matcher.group(1))));
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException("Failed to list the saved dimensional networks", e);
+        }
+        return ids;
+    }
+
+    /**
+     * Data of a network file, or null if the file is missing or damaged
+     */
+    private static @Nullable CompoundTag readNet(Path path)
+    {
+        if (!Files.exists(path))
+            return null;
+        byte[] file = bytes(path);
+        try
+        {
+            return parse(file).getCompound("data").orElse(null);
+        }
+        catch (IOException | RuntimeException e)
+        {
+            return null;
+        }
     }
 
     private static void importPrimaryNets(MinecraftServer server, Path path)
