@@ -6,6 +6,9 @@
   "mixins": [
     "StorageDataVersionMixin",
     "SavedDataStorageMixin",
+    "HopperPickupMixin",
+    "PlayerListMixin",
+    "PlayerMixin",
     "HopperTransferMixin",
     "ExperienceOrbInvoker",
     "ItemEntityAccessor",
