@@ -274,7 +274,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             return;
         // Empty the grid first: returning an item may run a storage rule that closes the menu, which clears the grid again
         for (ItemStack stack : takeGrid())
-            returnStack(player, storage, stack, toStorageFirst);
+            returnStack(menu, storage, stack, toStorageFirst);
     }
 
     private List<ItemStack> takeGrid()
@@ -283,6 +283,18 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         craftSlots.clearContent();
         resultSlots.clearContent();
         return taken;
+    }
+
+    /**
+     * Return a stack from the work area of this menu as {@link #returnStack(Player, IStackHandler, ItemStack, boolean)} does, but keep it out of storage once the player has lost access.
+     * A storage rule can end access while a stack is moving, so ask again for each stack.
+     */
+    static void returnStack(BDBaseMenu menu, IStackHandler storage, ItemStack stack, boolean toStorageFirst)
+    {
+        if (menu.mayReturnToStorage(menu.player))
+            returnStack(menu.player, storage, stack, toStorageFirst);
+        else
+            giveTo(menu.player, stack);
     }
 
     /**
@@ -354,8 +366,6 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (workbenches.keep() || serverPlayer.hasDisconnected())
             resultSlots.clearContent();
-        else if (!menu.mayReturnToStorage(player))
-            takeGrid().forEach(stack -> giveTo(player, stack));
         else
             cleanGrid(workbenches.returnToStorage());
     }
@@ -409,7 +419,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             for (ItemStack stack : previous)
             {
                 if (!stack.isEmpty())
-                    returnStack(player, storage, stack, PlayerWorkbenches.of(player).returnToStorage());
+                    returnStack(menu, storage, stack, PlayerWorkbenches.of(player).returnToStorage());
             }
         }
         return true;
@@ -431,7 +441,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
             // Copy stacks only for actual transfers; the number of slots is limited, so overall performance is manageable
             int remaining = extractFromStacks(previous, itemStackKey.copyStack(), need);
             remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), remaining);
-            if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
+            if (remaining > 0) remaining = extractFromStorage(menu, storage, itemStackKey, remaining);
 
             int got = need - remaining;
             if (got <= 0) continue;
@@ -483,7 +493,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
                 int need = (int) Math.min(Integer.MAX_VALUE, needL);
                 int remaining = extractFromStacks(previous, itemStackKey.copyStack(), need);
                 remaining = extractFromInventory(player.getInventory(), itemStackKey.copyStack(), remaining);
-                if (remaining > 0) remaining = extractFromStorage(storage, itemStackKey, remaining);
+                if (remaining > 0) remaining = extractFromStorage(menu, storage, itemStackKey, remaining);
 
                 int extracted = need - remaining;
                 if (extracted > 0)
@@ -491,7 +501,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
                     packedContents.add(new KeyAmount(itemStackKey, extracted));
                 }
             }
-            else
+            else if (menu.stillValid(player))
             {
                 KeyAmount extracted = storage.extract(key, needL, false, false);
                 if (!extracted.isEmpty())
@@ -546,9 +556,11 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         return remaining;
     }
 
-    // Take items from storage and return the amount still needed
-    static int extractFromStorage(IStackHandler storage, IStackKey<?> type, int amount)
+    // Take items from storage and return the amount still needed. A storage rule can end access after an earlier ingredient.
+    static int extractFromStorage(BDBaseMenu menu, IStackHandler storage, IStackKey<?> type, int amount)
     {
+        if (!menu.stillValid(menu.player))
+            return amount;
         KeyAmount extraction = storage.extract(type, amount, false, false);
         return extraction.amount() > 0 ? amount - (int) extraction.amount() : amount;
     }

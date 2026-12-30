@@ -190,7 +190,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
             int remaining = CraftingWidget.extractFromStacks(previous, template, need);
             remaining = CraftingWidget.extractFromInventory(player.getInventory(), template, remaining);
             if (remaining > 0)
-                remaining = CraftingWidget.extractFromStorage(storage, key, remaining);
+                remaining = CraftingWidget.extractFromStorage(menu, storage, key, remaining);
             if (need <= remaining)
                 continue;
             // A storage rule may have closed the screen or filled the slot in the meantime
@@ -220,12 +220,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
         // Retained or disconnected items are already saved in player data and are restored on reopening
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (!workbenches.keep() && !serverPlayer.hasDisconnected())
-        {
-            if (menu.mayReturnToStorage(player))
-                returnInputs(workbenches.returnToStorage());
-            else
-                takeInputs().forEach(stack -> CraftingWidget.giveTo(player, stack));
-        }
+            returnInputs(workbenches.returnToStorage());
     }
 
     private NonNullList<ItemStack> kept()
@@ -266,7 +261,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
         for (ItemStack stack : stacks)
         {
             if (!stack.isEmpty())
-                CraftingWidget.returnStack(menu.player, storage, stack, toStorageFirst);
+                CraftingWidget.returnStack(menu, storage, stack, toStorageFirst);
         }
     }
 }
