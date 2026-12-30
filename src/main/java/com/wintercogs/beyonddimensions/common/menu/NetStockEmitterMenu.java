@@ -99,7 +99,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
         addPlayerInv(playerInventory);
         this.addSlot(new FlagStackTypedSlot(this, this.storage, 0));
         synchronization = BdMenuActions.attach(this,
-                commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING).action(SET_THRESHOLD).onActionResult(requestedThreshold::answered));
+                commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING).action(SET_THRESHOLD).onActionResult(result -> requestedThreshold.answered(result, threshold)));
     }
 
     /**

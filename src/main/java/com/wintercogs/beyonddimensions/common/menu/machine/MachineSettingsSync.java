@@ -221,6 +221,11 @@ public final class MachineSettingsSync
                 T current = value.current(synced);
                 return current.equals(synced) ? settings : settings.with(entry.setting(), current);
             }
+
+            void answered(ActionResult result, MachineSettings settings)
+            {
+                value.answered(result, entry.valueIn(settings));
+            }
         }
 
         private final Map<MachineSetting<?>, Requested<?>> requests = new LinkedHashMap<>();
@@ -257,7 +262,7 @@ public final class MachineSettingsSync
 
         public void answered(ActionResult result)
         {
-            requests.values().forEach(request -> request.value().answered(result));
+            requests.values().forEach(request -> request.answered(result, snapshot.settings()));
         }
 
         void set(Snapshot snapshot)
