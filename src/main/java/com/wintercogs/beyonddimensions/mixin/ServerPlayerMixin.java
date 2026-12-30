@@ -1,16 +1,23 @@
 package com.wintercogs.beyonddimensions.mixin;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerMoves;
 import com.wintercogs.beyonddimensions.common.init.BDCapabilities;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import com.wintercogs.beyonddimensions.common.menu.InventoryWatch;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerMixin implements InventoryWatch
@@ -20,6 +27,32 @@ abstract class ServerPlayerMixin implements InventoryWatch
     private void beyonddimensions$readOtherLoaders(ValueInput input, CallbackInfo ci)
     {
         BDCapabilities.readOtherLoaders((ServerPlayer) (Object) this, input);
+    }
+
+    @Inject(method = "initMenu", at = @At("TAIL"))
+    private void beyonddimensions$watchMoves(AbstractContainerMenu menu, CallbackInfo ci)
+    {
+        PlayerMoves.onMenuOpened((ServerPlayer) (Object) this, menu);
+    }
+
+    @Inject(method = "doCloseContainer", at = @At("HEAD"))
+    private void beyonddimensions$onMenuClosing(CallbackInfo ci)
+    {
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        PlayerMoves.onMenuClosing(player, player.containerMenu);
+    }
+
+    @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("RETURN"))
+    private void beyonddimensions$onItemDropped(ItemStack stack, boolean thrownFromHand, Prediction prediction, CallbackInfoReturnable<ItemEntity> cir)
+    {
+        if (cir.getReturnValue() != null)
+            PlayerMoves.onItemGivenAway((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "die", at = @At("HEAD"))
+    private void beyonddimensions$onInventoryDropped(DamageSource source, CallbackInfo ci)
+    {
+        PlayerMoves.onItemGivenAway((ServerPlayer) (Object) this);
     }
 
     @Unique private int beyonddimensions$watchTicks;
