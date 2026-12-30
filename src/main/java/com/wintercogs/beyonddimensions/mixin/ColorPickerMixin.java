@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.mixin;
 
+import com.wintercogs.beyonddimensions.client.ui.base.BdNarration;
 import com.wintercogs.beyonddimensions.client.ui.theme.BdDesign;
 import dev.compixel.ui.ore.input.OreColorPickerKt;
 import net.minecraft.client.Minecraft;
@@ -16,7 +17,7 @@ abstract class ColorPickerMixin
     {
         if (alpha && text.length() == (text.startsWith("#") ? 7 : 6)
                 && Minecraft.getInstance().gui.screen() instanceof ColorEditorAccessor editor
-                && editor.beyonddimensions$design() == BdDesign.INSTANCE)
+                && (editor.beyonddimensions$design() == BdDesign.INSTANCE || editor.beyonddimensions$design() instanceof BdNarration))
             return text + "FF";
         return text;
     }
