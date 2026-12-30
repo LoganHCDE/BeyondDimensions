@@ -205,7 +205,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     private final List<Float> fuelSpeed = new ArrayList<>(Collections.nCopies(capacity, 0.0F));
 
     /**
-     * Vanilla block corresponding to this machine, used to look up the fuel speed multiplier
+     * Vanilla block corresponding to this machine, used to look up burn time and cooking speed
      */
     protected abstract Block vanillaCounterpart();
 
@@ -233,6 +233,16 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             return key instanceof ItemStackKey itemKey && level instanceof ServerLevel serverLevel && quickChecks.get(slot).getRecipeFor(new SingleRecipeInput(itemKey.getReadOnlyStack()), serverLevel).isPresent();
         }
     };
+
+    /** The client knows the recipe input sets, but only the server can match a full recipe. */
+    public boolean acceptsInputPreview(IStackKey<?> key)
+    {
+        if (!(key instanceof ItemStackKey item) || level == null)
+            return false;
+        var inputs = recipeType == RecipeType.BLASTING ? RecipePropertySet.BLAST_FURNACE_INPUT
+                : recipeType == RecipeType.SMOKING ? RecipePropertySet.SMOKER_INPUT : RecipePropertySet.FURNACE_INPUT;
+        return level.recipeAccess().propertySet(inputs).test(item.getReadOnlyStack());
+    }
 
     public StackHandler getInputFilterSlots()
     {
@@ -619,7 +629,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                     ItemStack result = outputStorageSlots.getStackBySlot(litSlot).toStack() instanceof ItemStack outputItem
                             ? outputItem : ItemStack.EMPTY;
                     SimpleContainer slots = new SimpleContainer(ingredient, fuel, result);
-                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, this, slots);
+                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, this, vanillaCounterpart(), slots);
                     if (burnTime <= 0) continue;
 
                     ItemStackTemplate returnTemplate = fuelItem.getReadOnlyStack().getCraftingRemainder();

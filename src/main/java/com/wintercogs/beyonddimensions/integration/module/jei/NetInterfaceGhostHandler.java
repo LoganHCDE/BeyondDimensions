@@ -5,6 +5,8 @@ import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.StackKeyRegistry;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.ui.InventoryScreenAccess;
+import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
+import com.wintercogs.beyonddimensions.common.menu.NetFurnaceMenu;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import com.wintercogs.beyonddimensions.integration.ModPresence;
 import com.wintercogs.beyonddimensions.integration.OtherModIds;
@@ -19,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-// Register JEI drag support for the Network Interface
+// Register JEI drag support for machine filters
 public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredientHandler<S>
 {
 
@@ -30,9 +32,12 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
 
         var menu = InventoryScreenAccess.menu(screen);
         if (menu == null) return targets;
+        IStackKey<?> key = ingredientKey(ingredient.getIngredient());
+        if (key.isEmpty()) return targets;
         for (Slot slot : menu.slots)
         {
-            if (slot.isActive() && slot.isFake() && slot instanceof AbstractStackTypedSlot sSlot && InventoryScreenAccess.slot(screen, slot) != null)
+            if (slot.isActive() && slot.isFake() && slot instanceof AbstractStackTypedSlot sSlot
+                    && accepts(menu, sSlot, key) && InventoryScreenAccess.slot(screen, slot) != null)
             {
                 targets.add(new IStackTarget<>(sSlot, screen));
             }
@@ -46,10 +51,51 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
     {
     }
 
+    private static boolean accepts(BDBaseMenu menu, AbstractStackTypedSlot slot, IStackKey<?> key)
+    {
+        if (menu instanceof NetFurnaceMenu furnace)
+            return furnace.acceptsFilterPreview(slot.getStorage(), slot.getSlotIndex(), key);
+        return slot.getStorage().isStackValid(slot.getSlotIndex(), key);
+    }
+
+    private static IStackKey<?> ingredientKey(Object ingredient)
+    {
+        IStackKey<?> dragging = ItemStackKey.EMPTY;
+        for (IStackKey<?> type : StackKeyRegistry.getAllTypes())
+        {
+            if (type.getStackClass().isAssignableFrom(ingredient.getClass()))
+            {
+                KeyAmount ka = type.fromStackObject(ingredient);
+                if (ka != null)
+                {
+                    dragging = ka.key();
+                }
+
+                break;
+            }
+        }
+
+        // Support for generic stacks wrapped by AE2
+        if (ModPresence.isLoaded(OtherModIds.AE2))
+        {
+            if (dragging instanceof ItemStackKey draggingItemKey && !dragging.isEmpty())
+            {
+                appeng.api.stacks.GenericStack genericContent = appeng.api.stacks.GenericStack.fromItemStack(draggingItemKey.copyStack());
+
+                if (genericContent != null)
+                {
+                    dragging = AEHelper.fromAEKeyToIStack(genericContent.what()).orElse(ItemStackKey.EMPTY);
+                }
+
+            }
+        }
+        return dragging;
+    }
+
     private static class IStackTarget<I> implements Target<I>
     {
         private final AbstractStackTypedSlot slot;
-        private final com.wintercogs.beyonddimensions.common.menu.BDBaseMenu menu;
+        private final BDBaseMenu menu;
         private final Rect2i area;
 
 
@@ -70,40 +116,9 @@ public class NetInterfaceGhostHandler<S extends Screen> implements IGhostIngredi
         @Override // I is a type like ItemStack
         public void accept(@NotNull I ingredient)
         {
-            Object stackKey = ingredient;
-            IStackKey<?> dragging = ItemStackKey.EMPTY;
-            for (IStackKey<?> type : StackKeyRegistry.getAllTypes())
-            {
-                if (type.getStackClass().isAssignableFrom(stackKey.getClass()))
-                {
-                    KeyAmount ka = type.fromStackObject(ingredient);
-                    if (ka != null)
-                    {
-                        dragging = ka.key();
-                    }
-
-                    break;
-                }
-            }
-
-            // Support for generic stacks wrapped by AE2
-            if (ModPresence.isLoaded(OtherModIds.AE2))
-            {
-                if (dragging instanceof ItemStackKey draggingItemKey && !dragging.isEmpty())
-                {
-                    appeng.api.stacks.GenericStack genericContent = appeng.api.stacks.GenericStack.fromItemStack(draggingItemKey.copyStack());
-
-                    if (genericContent != null)
-                    {
-                        dragging = AEHelper.fromAEKeyToIStack(genericContent.what()).orElse(ItemStackKey.EMPTY);
-                    }
-
-                }
-            }
-
-            // An ingredient the mod does not store must not clear the slot
-            if (menu != null && !dragging.isEmpty()) menu.commands().ghost(slot.index, new KeyAmount(dragging, 1));
-
+            IStackKey<?> key = ingredientKey(ingredient);
+            if (menu != null && !key.isEmpty() && accepts(menu, slot, key))
+                menu.commands().ghost(slot.index, new KeyAmount(key, 1));
         }
     }
 }

@@ -55,7 +55,8 @@ public class ItemStackKeyRender implements IStackRender
         {
             ItemStack renderStack = itemKey.getRenderStack();
             List<Component> tooltips = renderStack.getTooltipLines(tooltipContext, player, tooltipFlag);
-            tooltips.add(Component.translatable("istack.beyonddimensions.storage_num.item", amount));
+            if (amount >= 0)
+                tooltips.add(Component.translatable("istack.beyonddimensions.storage_num.item", amount));
             return tooltips;
         }
         return new ArrayList<>();
