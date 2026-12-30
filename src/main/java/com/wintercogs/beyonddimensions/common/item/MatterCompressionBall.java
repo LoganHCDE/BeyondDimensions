@@ -14,6 +14,7 @@ import com.wintercogs.beyonddimensions.util.InventoryHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.DamageTypeTags;
@@ -25,6 +26,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ContainerComponent;
 import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -42,7 +44,7 @@ public class MatterCompressionBall extends Item
     private static final TagKey<DamageType> RESISTED_DAMAGE = TagKey.create(Registries.DAMAGE_TYPE, BeyondDimensions.makeId("matter_orb_resists"));
 
     /**
-     * Maximum nesting depth of matter orbs; an orb without another orb inside counts as one layer. Saves with deeper nesting cannot be read.
+     * Maximum nesting depth of matter orbs, shulker boxes, bundles and other item containers; a container without another one inside counts as one layer. Saves with deeper nesting cannot be read.
      */
     public static final int MAX_NESTING = 16;
 
@@ -59,11 +61,11 @@ public class MatterCompressionBall extends Item
     }
 
     /**
-     * A matter orb containing one resource; if the resource is itself a matter orb, return it directly without wrapping it again
+     * A matter orb containing one resource; a resource that {@link #staysUnpacked} is returned directly without wrapping it
      */
     public static ItemStack holding(IStackKey<?> key, long amount)
     {
-        if (key instanceof ItemStackKey item && isBall(key))
+        if (key instanceof ItemStackKey item && staysUnpacked(key))
             return item.copyStackWithCount(amount);
         ItemStack ball = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
         ball.set(BDDataComponents.ISTACK_SLOTS, List.of(new KeyAmount(key, amount)));
@@ -98,26 +100,43 @@ public class MatterCompressionBall extends Item
     }
 
     /**
-     * Whether this resource can fit in a matter orb: an orb already nested {@link #MAX_NESTING} layers cannot be wrapped again
+     * Whether this resource can fit in a matter orb: an item already nested {@link #MAX_NESTING} layers cannot be wrapped again
      */
     public static boolean canBePacked(IStackKey<?> key)
     {
-        return nesting(key, MAX_NESTING) < MAX_NESTING;
+        return !(key instanceof ItemStackKey item) || nesting(item.getReadOnlyStack(), MAX_NESTING) < MAX_NESTING;
     }
 
-    // Count matter orb nesting layers, or 0 for a non-orb, up to limit.
-    private static int nesting(IStackKey<?> key, int limit)
+    /**
+     * Whether this resource leaves a machine as itself instead of inside a new matter orb: another matter orb, or an item nested too deep
+     */
+    public static boolean staysUnpacked(IStackKey<?> key)
     {
-        if (limit <= 0 || !isBall(key))
+        return isBall(key) || !canBePacked(key);
+    }
+
+    // Count the layers of matter orbs and other item containers in this stack, or 0 if it holds nothing, up to limit.
+    private static int nesting(ItemStack stack, int limit)
+    {
+        if (limit <= 0)
             return 0;
-        List<KeyAmount> entries = ((ItemStackKey) key).getReadOnlyStack().getOrDefault(BDDataComponents.ISTACK_SLOTS, List.of());
-        int inner = 0;
-        for (KeyAmount entry : entries)
+        int layers = stack.getItem() instanceof MatterCompressionBall ? 1 : 0;
+        for (KeyAmount entry : stack.getOrDefault(BDDataComponents.ISTACK_SLOTS, List.<KeyAmount>of()))
         {
-            if (entry != null && !entry.isEmpty())
-                inner = Math.max(inner, nesting(entry.key(), limit - 1));
+            if (entry != null && entry.key() instanceof ItemStackKey item && !entry.isEmpty())
+                layers = Math.max(layers, 1 + nesting(item.getReadOnlyStack(), limit - 1));
         }
-        return inner + 1;
+        for (TypedDataComponent<?> component : stack.getComponents())
+        {
+            if (!(component.value() instanceof ContainerComponent<?> container))
+                continue;
+            for (ItemStack content : container.itemCopies().toList())
+            {
+                if (!content.isEmpty())
+                    layers = Math.max(layers, 1 + nesting(content, limit - 1));
+            }
+        }
+        return layers;
     }
 
     // Recursively collect matter orb contents.
