@@ -54,6 +54,9 @@ public final class NetSaves
     private static long nextPlayerSave = System.nanoTime();
     // Spreads the waiting players over the shortest pause between two saves of the networks
     private static long longestPlayerPause = PAUSE;
+    private static long nextMovedPlayerSave = System.nanoTime();
+    // Whether networks were saved after the last save of all players
+    private static boolean aheadOfPlayers;
     /**
      * Merged, deleted or receiving networks whose last write did not work out. The indexes must not get ahead of them
      */
@@ -97,8 +100,12 @@ public final class NetSaves
     {
         if (changed && System.nanoTime() - lastSave >= Math.max(PAUSE, pauseForCost()))
             save(server);
-        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L && server.isRunning() && server.isAutoSave())
+        if (!server.isRunning() || !server.isAutoSave())
+            return;
+        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L)
             saveNextPlayer(server);
+        else if (aheadOfPlayers && System.nanoTime() - nextMovedPlayerSave >= 0L)
+            saveNextMovedPlayer(server);
     }
 
     private static long pauseForCost()
@@ -115,6 +122,12 @@ public final class NetSaves
             save(player.level().getServer());
         NET_USERS.remove(player.getUUID());
         WAITING_PLAYERS.remove(player.getUUID());
+        PlayerMoves.onLogout(player);
+    }
+
+    static void onAllPlayersSaved()
+    {
+        aheadOfPlayers = false;
     }
 
     /**
@@ -135,6 +148,9 @@ public final class NetSaves
         NET_USERS.clear();
         WAITING_PLAYERS.clear();
         nextPlayerSave = System.nanoTime();
+        nextMovedPlayerSave = System.nanoTime();
+        aheadOfPlayers = false;
+        PlayerMoves.clear();
         UNSAVED_MERGES.clear();
         LOGGED_PROBLEMS.clear();
     }
@@ -151,6 +167,7 @@ public final class NetSaves
             return;
         lastSave = System.nanoTime();
         lastCost = lastSave - start;
+        aheadOfPlayers = true;
         if (WAITING_PLAYERS.isEmpty() && lastSave - nextPlayerSave > 0L)
             nextPlayerSave = lastSave;
         for (ServerPlayer player : server.getPlayerList().getPlayers())
@@ -170,10 +187,29 @@ public final class NetSaves
         UUID playerId = WAITING_PLAYERS.iterator().next();
         WAITING_PLAYERS.remove(playerId);
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        if (player != null && player.connection != null)
-            ((PlayerListAccessor) server.getPlayerList()).beyonddimensions$getPlayerIo().save(player);
+        if (player != null)
+            savePlayer(server, player);
         // Counted from when it was due, not from now. Otherwise every player would wait for up to one more tick.
         nextPlayerSave += Math.min(longestPlayerPause, (System.nanoTime() - start) * PLAYER_COST_FACTOR);
+    }
+
+    // Less urgent than the others. They never take more than their share of the time, even if some of them wait longer.
+    private static void saveNextMovedPlayer(MinecraftServer server)
+    {
+        long start = System.nanoTime();
+        ServerPlayer player = PlayerMoves.next(server);
+        if (player == null)
+            return;
+        savePlayer(server, player);
+        long end = System.nanoTime();
+        nextMovedPlayerSave = end + (end - start) * PLAYER_COST_FACTOR;
+    }
+
+    private static void savePlayer(MinecraftServer server, ServerPlayer player)
+    {
+        PlayerMoves.onPlayerSaved(player);
+        if (player.connection != null)
+            ((PlayerListAccessor) server.getPlayerList()).beyonddimensions$getPlayerIo().save(player);
     }
 
     /**
