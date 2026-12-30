@@ -30,6 +30,9 @@ public class XpExchangeMenu extends BDBaseMenu
     private int clientTarget;
     private boolean targetEditable;
 
+    private final PendingValue<Boolean> requestedKeep = new PendingValue<>();
+    private final PendingValue<Integer> requestedTarget = new PendingValue<>();
+
     private static final SyncSchema<XpExchangeMenu> SCHEMA = SyncSchema.<XpExchangeMenu>builder("beyonddimensions:xp_exchange", 1)
             .field("value_keep", SyncCodecs.BOOLEAN,
                     m -> m.player.level().isClientSide() ? m.clientKeep : m.menuStack.getOrDefault(BDDataComponents.XP_NET_KEEP_MODE, false),
@@ -86,7 +89,8 @@ public class XpExchangeMenu extends BDBaseMenu
         this.menuStack = menuStack;
         if (!player.level().isClientSide()) XpExchangeSettings.ensureComponents(this.menuStack);
         addPlayerInv(playerInventory);
-        synchronization = BdMenuActions.attach(this, commands().inventory(MenuSync.bind(this, SCHEMA)).action(SET_KEEP).action(SET_TARGET));
+        synchronization = BdMenuActions.attach(this, commands().inventory(MenuSync.bind(this, SCHEMA)).action(SET_KEEP).action(SET_TARGET)
+                .onActionResult(requestedKeep::answered).onActionResult(requestedTarget::answered));
     }
 
     private static boolean editable(XpExchangeMenu menu)
@@ -103,7 +107,7 @@ public class XpExchangeMenu extends BDBaseMenu
 
     public boolean keep()
     {
-        return clientKeep;
+        return requestedKeep.current(clientKeep);
     }
 
     public boolean keepEditable()
@@ -113,7 +117,7 @@ public class XpExchangeMenu extends BDBaseMenu
 
     public int target()
     {
-        return clientTarget;
+        return requestedTarget.current(clientTarget);
     }
 
     public boolean targetEditable()
@@ -123,13 +127,13 @@ public class XpExchangeMenu extends BDBaseMenu
 
     public boolean requestKeep(boolean value)
     {
-        return keepEditable && synchronization.request(SET_KEEP, value).queued();
+        return keepEditable && requestedKeep.requested(value, synchronization.request(SET_KEEP, value));
     }
 
     public boolean requestTarget(int value)
     {
         return targetEditable && value >= 0 && value <= XpExchangeSettings.MAX_TARGET_LEVEL
-                && synchronization.request(SET_TARGET, value).queued();
+                && requestedTarget.requested(value, synchronization.request(SET_TARGET, value));
     }
 
     private void addPlayerInv(Inventory playerInventory)

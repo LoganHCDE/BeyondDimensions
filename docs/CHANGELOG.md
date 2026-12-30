@@ -23,6 +23,7 @@
 - If an add-on ends your access to a network while you craft, crafting takes nothing more from that network and leftovers such as empty buckets come back to you.
 - Items left in the crafting grid of an old Network Terminal are no longer doubled if an add-on opens or breaks the terminal while they return. Spectators no longer empty the grid of an old portable terminal.
 - Flowing water or lava that an older version kept in a network turns into normal water or lava instead of Error Data.
+- Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
 
 ## 0.9.1.3 for Minecraft 26.4
 

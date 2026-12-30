@@ -8,6 +8,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import com.wintercogs.beyonddimensions.common.menu.DimensionsNetMenu;
+import com.wintercogs.beyonddimensions.common.menu.machine.MachineMenu;
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.AbstractStackTypedSlot;
 import dev.compixel.forge.sync.MenuAction;
 import dev.compixel.forge.sync.MenuSync;
@@ -268,6 +269,8 @@ public final class BDMenuCommands
      */
     public <M extends BDBaseMenu> MenuSync<M> inventory(MenuSync<M> sync)
     {
+        if (menu instanceof MachineMenu machine)
+            sync.onActionResult(result -> machine.machineSettings().answered(result));
         return sync.action(CLICK).action(TAKE).action(GHOST).onActionResult(this::reportFailure);
     }
 
