@@ -464,6 +464,24 @@ public class DimensionsNet extends SavedData
         return result;
     }
 
+    /**
+     * Take a network that cannot be loaded off the list of networks; call only on the server. Its file, if there is one, stays as it is.
+     *
+     * @return false if the network is not on the list or can be loaded
+     */
+    public static boolean forgetLostNet(MinecraftServer server, int netId)
+    {
+        NetRegistryIndex registry = NetRegistryIndex.get(server);
+        if (!registry.isKnownNet(server, netId) || getNetFromId(server, netId) != null)
+        {
+            return false;
+        }
+
+        registry.unregisterNet(server, netId);
+        PlayerNetIndex.get(server).forgetLostNet(netId);
+        return true;
+    }
+
     // Put converted old save data into the world save as a network; return true if the network is not deleted
     static boolean restore(MinecraftServer server, int id, CompoundTag tag)
     {

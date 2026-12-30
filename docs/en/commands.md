@@ -14,7 +14,7 @@ These need permission level 2 (operators). Network IDs are the numbers shown aft
 | `/bdtools network removeManager <netId> <player>` | Makes a manager a member again |
 | `/bdtools network addPlayer <netId> <player>` | Adds a member |
 | `/bdtools network removePlayer <netId> <player>` | Removes a member |
-| `/bdtools network deleteNet <netId>` | Deletes a network and everything in it |
+| `/bdtools network deleteNet <netId>` | Deletes a network and everything in it. A network that cannot be loaded is only taken off the list. Its file stays, but restoring it later does not put the network back on the list |
 | `/bdtools network deleteNetByPlayer <player>` | Deletes only the player's primary network and fails if none is selected |
 
 A failed network command sets both the result and the success count to zero. A conditional command block after it skips its command.

@@ -330,6 +330,12 @@ public final class ServerCommands
 
     private static int deleteNetById(CommandSourceStack source, int netId) throws CommandSyntaxException
     {
+        if (DimensionsNet.forgetLostNet(source.getServer(), netId))
+        {
+            source.sendSuccess(() -> Component.literal("Removed network from the list: netId=" + netId + ". It could not be loaded. Its file was not changed."), true);
+            return Command.SINGLE_SUCCESS;
+        }
+
         DimensionsNet net = getNetOrFail(netId);
 
         net.destroySelf();
