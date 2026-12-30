@@ -9,6 +9,7 @@ import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.minecraft.world.level.block.entity.Hopper;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -45,6 +46,12 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
         return storage.getBucket(typeId)
                 .map(bucket -> index < bucket.size() ? bucket.get(index) : null)
                 .orElse(null);
+    }
+
+    // Add-ons built for 0.9.1.3 call this signature.
+    public ResourceUnifiedStorageHandler<R> forHopper(HopperBlockEntity hopper)
+    {
+        return forHopper((Hopper) hopper);
     }
 
     public ResourceUnifiedStorageHandler<R> forHopper(Hopper hopper)
