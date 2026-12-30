@@ -51,7 +51,7 @@ final class LegacyNetImport
     static boolean hasOldData(MinecraftServer server)
     {
         Path data = dataPath(server);
-        if (Files.isRegularFile(data.resolve(REGISTRY_FILE)))
+        if (Files.isRegularFile(data.resolve(REGISTRY_FILE)) || Files.isRegularFile(data.resolve(PLAYER_INDEX_FILE)))
             return true;
         if (!Files.isDirectory(data))
             return false;
@@ -72,16 +72,20 @@ final class LegacyNetImport
     {
         Path data = dataPath(server);
         Path registryFile = data.resolve(REGISTRY_FILE);
-        byte[] file = Files.isRegularFile(registryFile) ? bytes(registryFile) : null;
         try (var paths = Files.list(data))
         {
             int next = paths.map(path -> NET_FILE.matcher(path.getFileName().toString())).filter(Matcher::matches)
                     .mapToInt(matcher -> Integer.parseInt(matcher.group(1)) + 1).max().orElse(0);
-            if (file == null)
-                return next;
-            CompoundTag registry = parse(file).getCompound("data").orElseThrow();
-            for (Tag active : registry.getListOrEmpty("ActiveNetIds"))
-                next = Math.max(next, active.asInt().orElseThrow() + 1);
+            // A partial backup can lack both the registry and the highest numbered network.
+            CompoundTag registry = parse(bytes(registryFile)).getCompound("data").orElseThrow();
+            for (Tag active : registry.getList("ActiveNetIds").orElseThrow())
+            {
+                int id = active.asInt().orElseThrow();
+                next = Math.max(next, Math.addExact(id, 1));
+                Path expected = data.resolve("BDNet_" + id + ".dat");
+                if (Files.notExists(expected) && Files.notExists(NetRegistryIndex.netFile(server, id)))
+                    LOGGER.error("Missing active dimensional network #{} at {}. Its number stays reserved. Restore this file on a backup made before the upgrade and start that copy again.", id, expected);
+            }
             return Math.max(next, registry.getInt("NextNetId").orElseThrow());
         }
         catch (IOException | RuntimeException e)
@@ -109,7 +113,7 @@ final class LegacyNetImport
         }
         catch (IOException | RuntimeException e)
         {
-            LOGGER.error("The saved dimensional network #{} can't be read, it is imported again from Minecraft 1.21.1", id, e);
+            LOGGER.error("Cannot read dimensional network #{} in {}. Retrying the interrupted import from BDNet_{}.dat. Check the original backup if this fails.", id, path, id, e);
             return false;
         }
         if (!DimensionsNet.isSaveOf(id, net))
@@ -143,7 +147,12 @@ final class LegacyNetImport
                 byte[] file = bytes(path);
                 try
                 {
-                    boolean active = DimensionsNet.restore(server, id, convertNet(id, parse(file)));
+                    CompoundTag net = convertNet(id, parse(file));
+                    CompoundTag storage = net.getCompoundOrEmpty("unified_storage");
+                    int count = storage.getListOrEmpty(storage.contains("stacks") ? "stacks" : "Stacks").size();
+                    LOGGER.info("Importing dimensional network #{} from {} with {} entries", id, path, count);
+                    LegacyItemData.updateStorage(storage, done -> LOGGER.info("Importing dimensional network #{} from {}: {} of {} entries converted", id, path, done, count));
+                    boolean active = DimensionsNet.restore(server, id, net);
                     (active ? imported : reserved).accept(id);
                     restored.add(id);
                 }
@@ -167,28 +176,30 @@ final class LegacyNetImport
             throw new IllegalStateException("Could not save the imported dimensional networks " + missing + " to " + NetRegistryIndex.dataPath(server)
                     + ". Check the free space and the permissions of this folder, then start the world again. The old files are left as they are");
         if (!restored.isEmpty())
-            LOGGER.info("Imported {} dimensional networks from Minecraft 1.21.1, the old files are left as they are", restored.size());
+            LOGGER.info("Finished saving {} imported dimensional networks from Minecraft 1.21.1. The old files are unchanged.", restored.size());
     }
 
     private static void importPrimaryNets(MinecraftServer server, Path path)
     {
         if (!Files.isRegularFile(path))
+        {
+            LOGGER.warn("Missing primary network list {}. Players will use their lowest numbered network. Restore the file on a backup made before the upgrade to retry.", path);
             return;
+        }
         byte[] file = bytes(path);
         try
         {
             PlayerNetIndex index = PlayerNetIndex.get(server);
-            for (Tag element : parse(file).getCompoundOrEmpty("data").getListOrEmpty("PrimaryNetEntries"))
+            for (Tag element : parse(file).getCompound("data").orElseThrow().getList("PrimaryNetEntries").orElseThrow())
             {
-                CompoundTag entry = element.asCompound().orElseGet(CompoundTag::new);
-                uuid(entry, "PlayerId").ifPresent(player ->
-                        index.importPrimary(player, entry.getIntOr("PrimaryNetId", PlayerNetIndex.NO_PRIMARY_NET)));
+                CompoundTag entry = element.asCompound().orElseThrow();
+                index.importPrimary(uuid(entry, "PlayerId").orElseThrow(), entry.getInt("PrimaryNetId").orElseThrow());
             }
         }
         catch (IOException | RuntimeException e)
         {
             // If there is no primary network record, return the player to their network with the lowest ID
-            LOGGER.error("Could not import the primary networks of players from {}", path, e);
+            LOGGER.error("Could not import the primary networks of players from {}. Players without a saved choice will use their lowest numbered network. Restore this file on a backup made before the upgrade to retry.", path, e);
         }
     }
 

@@ -502,14 +502,14 @@
   "beyonddimensions.configuration.space_time.tooltip": "Règle les durées de conversion et de génération.",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "Secondes pour convertir un fragment.",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "Secondes entre deux cristaux. 0 arrête la génération.",
-  "beyonddimensions.configuration.integrations.tooltip": "Redémarrez le jeu pour appliquer les changements.",
+  "beyonddimensions.configuration.integrations.tooltip": "Redémarrez le jeu pour appliquer les changements. Les intégrations qui ajoutent des blocs, des objets ou des types de stockage doivent avoir le même réglage sur le client et le serveur. Tant qu'une intégration est désactivée, son contenu dans les mondes existants ne se charge pas.",
   "beyonddimensions.configuration.enable_all.tooltip": "Désactivez cette option pour couper toutes les intégrations.",
   "beyonddimensions.configuration.disabled_modules.tooltip": "Indiquez les ID des mods à désactiver. * les désigne tous.",
   "beyonddimensions.configuration.modules.tooltip": "Les modules dépendants sont aussi désactivés.",
-  "beyonddimensions.configuration.trinkets.tooltip": "Charge la prise en charge de Trinkets au prochain démarrage.",
-  "beyonddimensions.configuration.curios.tooltip": "Charge la prise en charge de Curios au prochain démarrage.",
-  "beyonddimensions.configuration.jei.tooltip": "Charge la prise en charge de Just Enough Items (JEI) au prochain démarrage.",
-  "beyonddimensions.configuration.jade.tooltip": "Charge la prise en charge de Jade au prochain démarrage.",
-  "beyonddimensions.configuration.ae2.tooltip": "Charge la prise en charge de Applied Energistics 2 au prochain démarrage.",
-  "beyonddimensions.configuration.mekanism.tooltip": "Charge la prise en charge de Mekanism au prochain démarrage."
+  "beyonddimensions.configuration.trinkets.tooltip": "Active la prise en charge de Trinkets au prochain démarrage.",
+  "beyonddimensions.configuration.curios.tooltip": "Active la prise en charge de Curios au prochain démarrage.",
+  "beyonddimensions.configuration.jei.tooltip": "Active la prise en charge de Just Enough Items (JEI) au prochain démarrage.",
+  "beyonddimensions.configuration.jade.tooltip": "Active la prise en charge de Jade au prochain démarrage.",
+  "beyonddimensions.configuration.ae2.tooltip": "Active la prise en charge d'Applied Energistics 2 au prochain démarrage.",
+  "beyonddimensions.configuration.mekanism.tooltip": "Active la prise en charge de Mekanism au prochain démarrage."
 }

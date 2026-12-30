@@ -2,6 +2,7 @@
 
 package com.wintercogs.beyonddimensions.client.ui.storage.section
 
+import com.wintercogs.beyonddimensions.client.ui.base.narrate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -198,7 +199,7 @@ internal fun StorageToolbar(
             ) {
                 OreButton(
                     onClick = { sortOpen = !sortOpen },
-                    modifier = Modifier.size(SORT_BUTTON_WIDTH.dp, TOOLBAR_HEIGHT.dp),
+                    modifier = Modifier.size(SORT_BUTTON_WIDTH.dp, TOOLBAR_HEIGHT.dp).narrate(text.sort, text.sortNames[sort]),
                     style = OreButtonStyle.InlineTonal,
                     selected = sortOpen,
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
@@ -320,7 +321,7 @@ private fun SortOptionsPopover(controller: StorageController, act: StorageAct, t
         }
         Box(Modifier.padding(horizontal = 3.dp, vertical = 1.dp)) {
             BdSettingRow(text.reverse) {
-                OreSwitch(checked = reverse, onCheckedChange = { enabled -> act { setReverse(enabled) } })
+                OreSwitch(modifier = Modifier.narrate(text.reverse, reverse), checked = reverse, onCheckedChange = { enabled -> act { setReverse(enabled) } })
             }
         }
     }
@@ -390,7 +391,7 @@ private fun SortColumnHeader(
                 OreTooltip(reset, mode = OreTooltipMode.Immediate) {
                     OreButton(
                         onClick = onReset,
-                        modifier = Modifier.height(13.dp).width(resetWidth),
+                        modifier = Modifier.height(13.dp).width(resetWidth).narrate(reset),
                         style = OreButtonStyle.Outlined,
                         contentPadding = PaddingValues(horizontal = 4.dp),
                     ) {

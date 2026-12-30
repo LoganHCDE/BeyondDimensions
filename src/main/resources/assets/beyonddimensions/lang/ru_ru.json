@@ -502,7 +502,7 @@
   "beyonddimensions.configuration.space_time.tooltip": "Время преобразования и создания материалов.",
   "beyonddimensions.configuration.fragment_transfer_time.tooltip": "Время преобразования осколка в секундах.",
   "beyonddimensions.configuration.crystal_generate_time.tooltip": "Секунд между кристаллами. 0 отключает создание.",
-  "beyonddimensions.configuration.integrations.tooltip": "Изменения вступят в силу после перезапуска игры.",
+  "beyonddimensions.configuration.integrations.tooltip": "Перезапустите игру, чтобы применить изменения. Интеграции, добавляющие блоки, предметы или типы хранилищ, должны быть настроены одинаково на клиенте и сервере. Пока интеграция отключена, её содержимое в существующих мирах не загружается.",
   "beyonddimensions.configuration.enable_all.tooltip": "Выключите, чтобы отключить все интеграции.",
   "beyonddimensions.configuration.disabled_modules.tooltip": "Укажите ID отключаемых модов или * для всех.",
   "beyonddimensions.configuration.modules.tooltip": "Зависимые модули тоже отключаются.",
