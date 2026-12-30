@@ -7,6 +7,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.api.machine.MachineType
@@ -359,10 +361,14 @@ private fun SettingRow(row: MachineSettingRow, shown: Boolean, onPick: (MachineS
 @Composable
 private fun SettingChips(rows: List<MachineSettingRow>, shown: Boolean, onPick: (MachineSettingPick) -> Unit) {
     val colors = OreTheme.colors
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
     OreChipGroup(Modifier.fillMaxWidth()) {
         for (row in rows) {
             key(row.setting) {
                 val chip = row.control as MachineSettingControl.Chip
+                val labelWidth = measurer.measure(chip.label, OreTheme.typography.body, softWrap = false).size.width
+                val weight = with(density) { labelWidth + 12.dp.toPx() }
                 OreTooltip(
                     tooltip = {
                         OreText(row.title, style = OreTheme.typography.caption, color = colors[OreColors.text])
@@ -370,7 +376,7 @@ private fun SettingChips(rows: List<MachineSettingRow>, shown: Boolean, onPick: 
                             OreText(it, style = OreTheme.typography.caption, color = colors[OreColors.mutedText])
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(weight),
                     mode = OreTooltipMode.Immediate,
                 ) {
                     OreChip(

@@ -37,7 +37,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -153,6 +155,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
      * Smelting experience not yet stored in the network or given to the player
      */
     private double storedExperience = 0.0D;
+    private final Set<ResourceKey<Recipe<?>>> recipesUsed = new LinkedHashSet<>();
 
     public double getStoredExperience()
     {
@@ -755,6 +758,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 if (remainder.amount() == 1 && remainder.key() instanceof ItemStackKey bucket && bucket.getSource() == Items.BUCKET)
                     fuelReturnSlots.setStackDirectly(0, new ItemStackKey(new ItemStack(Items.WATER_BUCKET)), 1);
             }
+            recipesUsed.add(recipeHolder.id());
             storedExperience = Math.clamp(recipeHolder.value().experience() + storedExperience, 0.0D, Integer.MAX_VALUE);
             cookTime.set(inputSlot, 0);
             cookTimeTotal.set(inputSlot, totalCookTime);
@@ -881,6 +885,26 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         setChanged();
     }
 
+    public void takeResult(Player player, ItemStack result)
+    {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+
+        result.onCraftedBy(player, result.getCount());
+        awardStoredExperience(player);
+        if (recipesUsed.isEmpty()) return;
+
+        var recipes = recipesUsed.stream().map(serverPlayer.level().recipeAccess()::byKey)
+                .flatMap(Optional::stream).filter(recipe -> recipe.value().getType() == recipeType).toList();
+        recipesUsed.clear();
+        setChanged();
+        serverPlayer.awardRecipes(recipes);
+        List<ItemStack> inputs = new ArrayList<>();
+        for (KeyAmount input : inputStorageSlots.getStorage())
+            if (input.toStack() instanceof ItemStack stack) inputs.add(stack);
+        for (var recipe : recipes)
+            serverPlayer.triggerRecipeCrafted(recipe, inputs);
+    }
+
     private void awardStoredExperience(Player player)
     {
         if (level == null || level.isClientSide() || receiveMode() == ReceiveMode.OPEN || storedExperience <= 0.0D)
@@ -973,6 +997,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         List<Float> speeds = input.read("fuel_speed", Codec.FLOAT.listOf()).orElse(List.of());
         for (int i = 0; i < capacity; i++)
             fuelSpeed.set(i, i < speeds.size() ? speeds.get(i) : 0.0F);
+        recipesUsed.clear();
+        recipesUsed.addAll(input.read("recipes_used", Recipe.KEY_CODEC.listOf()).orElse(List.of()));
         double loadedExperience = input.getDoubleOr("stored_experience", 0.0D);
         this.storedExperience = Double.isFinite(loadedExperience) && loadedExperience > 0.0D ? loadedExperience : 0.0D;
     }
@@ -1000,6 +1026,8 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
         output.putIntArray("cook_time", progress);
         output.putIntArray("cook_time_total", toIntArray(cookTimeTotal));
         output.store("fuel_speed", Codec.FLOAT.listOf(), fuelSpeed);
+        if (!recipesUsed.isEmpty())
+            output.store("recipes_used", Recipe.KEY_CODEC.listOf(), List.copyOf(recipesUsed));
         output.putDouble("stored_experience", this.storedExperience);
     }
 
@@ -1044,7 +1072,6 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     @Override
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
     {
-        awardStoredExperience(player);
         return new NetFurnaceMenu(containerId, inventory, this);
     }
 

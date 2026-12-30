@@ -84,10 +84,10 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
             BdSectionLabel(
                 title = text.watched,
                 trailing = {
-                    OreBadge(
-                        text = if (emitting) text.on else text.off,
-                        tone = if (emitting) OreTone.Success else OreTone.Neutral,
-                    )
+                    val status = if (emitting) text.on else text.off
+                    OreTooltip(status, mode = OreTooltipMode.Immediate) {
+                        OreBadge(status, tone = if (emitting) OreTone.Success else OreTone.Neutral)
+                    }
                 },
             )
             Spacer(Modifier.height(3.dp))
