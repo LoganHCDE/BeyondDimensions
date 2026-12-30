@@ -21,6 +21,7 @@
 - If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
+- Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
 
 ## 0.9.1.3 for Minecraft 26.4
 
