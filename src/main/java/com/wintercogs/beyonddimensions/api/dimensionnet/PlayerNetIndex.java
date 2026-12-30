@@ -220,8 +220,8 @@ final class PlayerNetIndex extends SavedData
         replacedPrimaryNetIds.clear();
         boolean allLoaded = true;
         NetRegistryIndex registry = NetRegistryIndex.get(server);
-        saveNextNetId(registry.reserveNetIds(nextNetId));
         registry.addUnlistedNets(server);
+        saveNextNetId(registry.reserveNetIds(nextNetId));
         for (int netId : registry.getActiveNetIds(server))
         {
             DimensionsNet.finishMerges(server, netId, this);
