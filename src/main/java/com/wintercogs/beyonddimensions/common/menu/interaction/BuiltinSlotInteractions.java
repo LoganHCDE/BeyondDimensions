@@ -32,7 +32,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Prediction;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -297,7 +296,16 @@ public final class BuiltinSlotInteractions
         // Take the container off the cursor first: a storage rule may close the menu, which returns whatever the cursor holds
         ItemStack rest = carried.copyWithCount(carried.getCount() - 1);
         c.setCarried(rest);
-        long moved = round.applyAsLong(held);
+        long moved;
+        try
+        {
+            moved = round.applyAsLong(held);
+        }
+        catch (RuntimeException failure)
+        {
+            carry(c, carried.copyWithCount(1));
+            throw failure;
+        }
         if (moved <= 0L)
         {
             carry(c, carried.copyWithCount(1));
@@ -332,9 +340,23 @@ public final class BuiltinSlotInteractions
         IStackHandlerWrapper<Object> handler = held.wrapper(key.getTypeId());
         if (handler == null || handler.getSlots() <= 0)
             return 0L;
+        // The handler works on a private copy. On failure discard that copy and refund the entire offer.
+        RuntimeException[] error = {null};
         KeyAmount moved = extractInto(c, key, bundleLimit(held.stack(), key, amount),
                 offer -> offer.amount() - handler.insert(offer.key().copyStackWithCount(offer.amount()), true),
-                taken -> handler.insert(taken.key().copyStackWithCount(taken.amount()), false));
+                taken -> {
+                    try
+                    {
+                        return handler.insert(taken.key().copyStackWithCount(taken.amount()), false);
+                    }
+                    catch (RuntimeException failure)
+                    {
+                        error[0] = failure;
+                        return taken.amount();
+                    }
+                });
+        if (error[0] != null)
+            throw error[0];
         return moved.amount();
     }
 
@@ -377,23 +399,10 @@ public final class BuiltinSlotInteractions
     {
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         long limit = c.ctrl() ? key.getVanillaMaxStackSize() : 1;
-        KeyAmount taken = c.extract(key, limit, false);
-        if (taken.isEmpty())
-            return true;
-        ItemEntity dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
-        if (dropped == null || !dropped.isAddedToLevel())
-        {
-            // If the drop is cancelled, return the actual extracted items without using the carried item as temporary storage.
-            // Undoing the extraction is not a new deposit, so storage rules and their fees do not apply.
-            if (c.storage() instanceof UnifiedStorage storage)
-            {
-                storage.putBack(key, taken.amount());
-                return true;
-            }
-            KeyAmount remaining = c.insert(key, taken.amount(), false);
-            if (!remaining.isEmpty())
-                CraftingWidget.giveTo(c.player(), key.copyStackWithCount(remaining.amount()));
-        }
+        extractInto(c, key, limit, KeyAmount::amount, taken -> {
+            var dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
+            return dropped == null || !dropped.isAddedToLevel() ? taken.amount() : 0L;
+        });
         return true;
     }
 
@@ -416,8 +425,21 @@ public final class BuiltinSlotInteractions
         int count = c.isLeft() ? carried.getCount() : 1;
         // Take the items off the cursor first: a storage rule may close the menu, which returns whatever the cursor holds
         c.setCarried(carried.copyWithCount(carried.getCount() - count));
-        carry(c, carried.copyWithCount((int) c.insert(new ItemStackKey(carried), count, false).amount()));
+        carry(c, insertFromCursor(c, carried, count));
         return true;
+    }
+
+    private static ItemStack insertFromCursor(SlotClick c, ItemStack carried, int count)
+    {
+        try
+        {
+            return carried.copyWithCount((int) c.insert(new ItemStackKey(carried), count, false).amount());
+        }
+        catch (RuntimeException failure)
+        {
+            carry(c, carried.copyWithCount(count));
+            throw failure;
+        }
     }
 
     // Put a stack on the cursor. Give it to the player instead if the menu has closed or the cursor holds something else by now.
@@ -448,9 +470,16 @@ public final class BuiltinSlotInteractions
         if (c.insert(new ItemStackKey(carried), carried.getCount(), true).isEmpty() && taken.key() instanceof ItemStackKey item)
         {
             c.setCarried(ItemStack.EMPTY);
-            long left = c.insert(new ItemStackKey(carried), carried.getCount(), false).amount();
-            carry(c, item.copyStackWithCount(taken.amount()));
-            carry(c, carried.copyWithCount((int) left));
+            ItemStack left;
+            try
+            {
+                left = insertFromCursor(c, carried, carried.getCount());
+            }
+            finally
+            {
+                carry(c, item.copyStackWithCount(taken.amount()));
+            }
+            carry(c, left);
         }
         else
         {
@@ -509,6 +538,8 @@ public final class BuiltinSlotInteractions
     // Extract from the clicked resource slot for transfer: simulate supply and acceptance, then extract only what fits.
     private static KeyAmount extractInto(SlotClick c, IStackKey<?> key, long amount, ToLongFunction<KeyAmount> accepts, ToLongFunction<KeyAmount> place)
     {
+        if (c.kind() == Kind.STORAGE && c.storage() instanceof UnifiedStorage storage)
+            return storage.extractInto(key, amount, false, accepts, place);
         return ResourceTransfer.move(key, amount, c::extract, (k, n) -> restore(c, k, n), accepts, place);
     }
 

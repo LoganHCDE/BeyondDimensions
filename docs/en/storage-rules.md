@@ -51,6 +51,8 @@ Only whole units are accepted; the rest goes back to whoever was inserting.
 | `onCommit((request, amount) -> ...)` | Run once committed, with the amount handed out |
 
 The network only ever hands out the resource that was asked for.
+If a destination accepts less than it predicted, `extractInto` returns the excess and its fees to storage.
+Commit effects receive the amount delivered. A destination that accepts nothing triggers no extraction effects.
 
 ## Register a rule
 

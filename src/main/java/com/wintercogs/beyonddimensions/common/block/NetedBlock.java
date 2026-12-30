@@ -80,6 +80,10 @@ public class NetedBlock extends Block
                             player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_block"));
                         }
                     }
+                    else
+                    {
+                        player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                    }
                 }
                 else
                 {
