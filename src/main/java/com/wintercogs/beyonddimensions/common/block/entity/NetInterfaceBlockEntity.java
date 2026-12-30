@@ -9,6 +9,7 @@ import com.wintercogs.beyonddimensions.api.storage.handler.impl.RestrictedStackH
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.EmptyStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.impl.FluidStackKey;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.api.util.CapCtx;
 import com.wintercogs.beyonddimensions.api.util.CommonHandler;
@@ -24,6 +25,7 @@ import com.wintercogs.beyonddimensions.common.menu.NetInterfaceBaseMenu;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import com.wintercogs.beyonddimensions.util.BDSaveData;
 import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.transfer.v1.fluid.CauldronFluidContent;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -237,12 +239,14 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         // Send only to sides that allow output.
         handlerCache.forEach((dir, handlers) -> {
             if (MachineSides.mode(this, dir).allowsOutput())
-                popStack(handlers);
+                popStack(dir, handlers);
         });
     }
 
-    private void popStack(Multimap<Identifier, Object> handlers)
+    private void popStack(Direction dir, Multimap<Identifier, Object> handlers)
     {
+        // A cauldron accepts a fluid with components but keeps only the plain fluid
+        boolean cauldron = CauldronFluidContent.getForBlock(level.getBlockState(getBlockPos().relative(dir)).getBlock()) != null;
         handlers.forEach(
                 (typeId, handler) -> {
                     Function handlerGetter = StackHandlerWrapperHelper.stackWrappers.get(typeId);
@@ -265,6 +269,8 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                             }
 
                             KeyAmount current = stackHandler.getStackBySlot(i);
+                            if (cauldron && current.key() instanceof FluidStackKey fluid && fluid.copyStackWithCount(1).getVariant().hasComponents())
+                                continue;
                             // Simulate how much the recipient can accept first. Leave the slot untouched if it accepts nothing, avoiding repeated dirty marks.
                             long fits = current.isEmpty() ? 0L : current.amount() - stackHandlerWrapper.insert(current.toStack(), true);
                             if (fits <= 0L)

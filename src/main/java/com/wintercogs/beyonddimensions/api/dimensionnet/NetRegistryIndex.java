@@ -140,6 +140,7 @@ public final class NetRegistryIndex extends SavedData
 
         boolean changed = migrateLegacyData(server);
         importFrom1211(server);
+        observeLostNets(server);
         changed |= !initialized || incomplete;
         initialized = true;
         incomplete = false;
@@ -263,11 +264,29 @@ public final class NetRegistryIndex extends SavedData
 
         for (int netId : discoveredNetIds)
         {
-            DimensionsNet net = DimensionsNet.getNetFromId(server, netId);
-            changed |= observeExistingNet(netId, net != null);
+            // Keep a network whose file cannot be read, so its members get it back once the file is restored
+            changed |= observeExistingNet(netId, !DimensionsNet.isDeleted(server, netId));
         }
 
         return changed;
+    }
+
+    // A saved primary network without a file is a lost network: deleting one clears these entries.
+    // Keep it registered, so its number is not reused, the log names it, and it works again once the file is restored.
+    private void observeLostNets(MinecraftServer server)
+    {
+        PlayerNetIndex players = PlayerNetIndex.getIfPresent(server);
+        if (players == null)
+        {
+            return;
+        }
+        for (int netId : players.copyPrimaryNetIds().values())
+        {
+            if (netId < Integer.MAX_VALUE && !Files.exists(netFile(server, netId)))
+            {
+                observeExistingNet(netId, true);
+            }
+        }
     }
 
     private void importFrom1211(MinecraftServer server)

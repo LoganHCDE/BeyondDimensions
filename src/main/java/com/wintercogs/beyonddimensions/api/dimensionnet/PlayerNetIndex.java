@@ -42,6 +42,13 @@ public final class PlayerNetIndex extends SavedData
     private final Map<UUID, Integer> primaryNetIds = new HashMap<>();
 
     /**
+     * Player UUID -> saved primary network that a fallback replaces while a network cannot be loaded.
+     * <p>
+     * The game uses {@link #primaryNetIds}, but these values are saved, so the choice returns with the network.
+     */
+    private final Map<UUID, Integer> replacedPrimaryNetIds = new HashMap<>();
+
+    /**
      * Player UUID -> set of all member network IDs.
      * <p>
      * This mapping is maintained only at runtime and is not saved.
@@ -112,7 +119,9 @@ public final class PlayerNetIndex extends SavedData
     {
         CompoundTag tag = new CompoundTag();
         ListTag entryList = new ListTag();
-        for (Map.Entry<UUID, Integer> entry : copyPrimaryNetIds().entrySet())
+        Map<UUID, Integer> saved = copyPrimaryNetIds();
+        saved.putAll(replacedPrimaryNetIds);
+        for (Map.Entry<UUID, Integer> entry : saved.entrySet())
         {
             CompoundTag data = new CompoundTag();
             data.putString(PLAYER_ID, entry.getKey().toString());
@@ -143,12 +152,16 @@ public final class PlayerNetIndex extends SavedData
     void rebuildFromServer(MinecraftServer server)
     {
         clearRuntime();
+        primaryNetIds.putAll(replacedPrimaryNetIds);
+        replacedPrimaryNetIds.clear();
+        boolean allLoaded = true;
         for (int netId : NetRegistryIndex.get(server).getActiveNetIds(server))
         {
             DimensionsNet net = DimensionsNet.getNetFromId(server, netId);
             if (net == null)
             {
                 BeyondDimensions.LOGGER.warn("Cannot load active dimensional network #{} from {}. Check the file and restore it from a backup before restarting the server.", netId, NetRegistryIndex.netFile(server, netId));
+                allLoaded = false;
                 continue;
             }
             for (UUID playerId : net.getPlayers())
@@ -156,9 +169,20 @@ public final class PlayerNetIndex extends SavedData
                 addMembership(playerId, net.getId(), false);
             }
         }
+        Map<UUID, Integer> saved = copyPrimaryNetIds();
         if (reconcilePrimaryMappings())
         {
             setDirty();
+        }
+        if (!allLoaded)
+        {
+            // Members of the network that did not load are unknown, so keep every choice that changed
+            saved.forEach((playerId, netId) -> {
+                if (!netId.equals(primaryNetIds.get(playerId)))
+                {
+                    replacedPrimaryNetIds.put(playerId, netId);
+                }
+            });
         }
     }
 
@@ -182,6 +206,7 @@ public final class PlayerNetIndex extends SavedData
             if (switchPrimary)
             {
                 primaryNetIds.put(playerId, netId);
+                replacedPrimaryNetIds.remove(playerId);
             }
             setDirty();
         }
@@ -242,6 +267,7 @@ public final class PlayerNetIndex extends SavedData
      */
     void clearPrimary(UUID playerId)
     {
+        forgetReplaced(playerId);
         LinkedHashSet<Integer> memberships = allNetIds.get(playerId);
         if (memberships == null || memberships.isEmpty())
         {
@@ -271,6 +297,7 @@ public final class PlayerNetIndex extends SavedData
         boolean changed;
         if (netId == NO_PRIMARY_NET)
         {
+            forgetReplaced(playerId);
             LinkedHashSet<Integer> memberships = allNetIds.get(playerId);
             if (memberships == null || memberships.isEmpty())
             {
@@ -290,6 +317,7 @@ public final class PlayerNetIndex extends SavedData
                 return false;
             }
 
+            forgetReplaced(playerId);
             Integer previous = primaryNetIds.put(playerId, netId);
             changed = previous == null || previous != netId;
         }
@@ -299,6 +327,15 @@ public final class PlayerNetIndex extends SavedData
             setDirty();
         }
         return changed;
+    }
+
+    // The player chose anew, so the choice from before the network failed to load no longer counts
+    private void forgetReplaced(UUID playerId)
+    {
+        if (replacedPrimaryNetIds.remove(playerId) != null)
+        {
+            setDirty();
+        }
     }
 
     /**
