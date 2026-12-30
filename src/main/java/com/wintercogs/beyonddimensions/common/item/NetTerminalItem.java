@@ -78,8 +78,8 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
         // Use the item stack from the context.
         DimensionsNet net = DimensionsNet.getNetFromId(ctx.stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
         if (net == null) return null;
-        // Old terminal items carry crafting grid items; return them to the player first.
-        ItemStackContents legacy = ctx.stack.remove(BDDataComponents.CRAFT_SLOTS);
+        // Old terminal items carry crafting grid items; return them to the player first. A spectator must not move them.
+        ItemStackContents legacy = player.isSpectator() ? null : ctx.stack.remove(BDDataComponents.CRAFT_SLOTS);
         if (legacy != null)
             DimensionsNetTerminalMenu.returnLegacyCraftItems(player, net.getUnifiedStorage(), legacy.contents());
         return new DimensionsNetTerminalMenu(containerId, inventory, net.getUnifiedStorage(), ctx.stack, null);

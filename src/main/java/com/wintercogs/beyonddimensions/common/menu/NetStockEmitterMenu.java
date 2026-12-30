@@ -60,6 +60,8 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
                 return true;
             });
 
+    private final PendingValue<Long> requestedThreshold = new PendingValue<>();
+
     private final MachineSettingsSync.Mirror machineSettings = new MachineSettingsSync.Mirror();
 
     private final MenuSync<NetStockEmitterMenu> synchronization;
@@ -97,7 +99,7 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
         addPlayerInv(playerInventory);
         this.addSlot(new FlagStackTypedSlot(this, this.storage, 0));
         synchronization = BdMenuActions.attach(this,
-                commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING).action(SET_THRESHOLD));
+                commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING).action(SET_THRESHOLD).onActionResult(requestedThreshold::answered));
     }
 
     /**
@@ -113,12 +115,12 @@ public class NetStockEmitterMenu extends BDBaseMenu implements MachineMenu
      */
     public boolean requestThreshold(long value)
     {
-        return value >= 0 && synchronization.request(SET_THRESHOLD, value).queued();
+        return value >= 0 && requestedThreshold.requested(value, synchronization.request(SET_THRESHOLD, value));
     }
 
     public long threshold()
     {
-        return threshold;
+        return requestedThreshold.current(threshold);
     }
 
     /**

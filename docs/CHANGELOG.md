@@ -18,6 +18,16 @@
 - The Network Magnet now also fills a matching stack in your off hand, like a normal pickup.
 - Hoppers can still unpack a Compressed Matter Orb into a network that takes no new types.
 - The tooltip of the Dimensional Network Generator now shows Shift, Ctrl or Alt if you use it in the shortcut for the network.
+- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now checks where the saved networks came from. If it can tell that they were imported, your machines, terminals and other bound items stay connected. If it cannot, it unbinds the old ones, so none of them opens the network of another player.
+- Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
+- A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
+- Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
+- If an add-on ends your access to a network while you craft, crafting takes nothing more from that network. The items you crafted and leftovers such as empty buckets come to you instead of going into it.
+- Items left in the crafting grid of an old Network Terminal are no longer doubled if an add-on opens or breaks the terminal while they return. Spectators no longer empty the grid of an old portable terminal.
+- Flowing water or lava that an older version kept in a network turns into normal water or lava instead of Error Data.
+- Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
+- If the network list and all network files of such a world are lost, the mod no longer imports the old networks a second time. That brought back resources players had already taken out.
+- Holding Space while crafting no longer puts more items into an inventory slot than its own limit allows. Such slots come from other mods.
 
 ## 0.9.1.3 for Minecraft 26.4
 

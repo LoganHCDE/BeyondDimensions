@@ -532,7 +532,7 @@ public final class BuiltinSlotInteractions
         if (targets.isEmpty())
             return;
         long requested = moving.amount();
-        for (int targetIndex : targets)
+        for (int targetIndex : matchingFirst(c, moving.key(), targets))
         {
             if (moving.isEmpty())
                 break;
@@ -597,13 +597,17 @@ public final class BuiltinSlotInteractions
     }
 
     // Vanilla slots cannot simulate insertion: check whether the slot permits it, then simulate using the container's item handler and return the accepted amount.
+    // The slot can have a lower limit than its container. Read it first, as the simulation changes the container until it ends.
     private static long accepts(Slot slot, ItemStack stack)
     {
         if (stack.isEmpty() || !slot.mayPlace(stack))
             return 0L;
+        int room = Math.min(stack.getCount(), slot.getMaxStackSize(stack) - slot.getItem().getCount());
+        if (room <= 0)
+            return 0L;
         try (Transaction tx = Transaction.openRoot())
         {
-            return VanillaContainerWrapper.of(slot.container).insert(slot.getContainerSlot(), ItemResource.of(stack), stack.getCount(), tx);
+            return VanillaContainerWrapper.of(slot.container).insert(slot.getContainerSlot(), ItemResource.of(stack), room, tx);
         }
     }
 
@@ -670,18 +674,46 @@ public final class BuiltinSlotInteractions
             putAway(c, slot.safeTake(fits, Integer.MAX_VALUE, c.player()), targets);
     }
 
+    // As in vanilla, fill stacks of the same item before empty slots. Reorder only neighbouring slots of one container, so the order of the containers stays.
+    private static List<Integer> matchingFirst(SlotClick c, IStackKey<?> key, List<Integer> targets)
+    {
+        if (!(key instanceof ItemStackKey item))
+            return targets;
+        List<Integer> ordered = new ArrayList<>(targets.size());
+        List<Integer> others = new ArrayList<>();
+        Object container = null;
+        for (int index : targets)
+        {
+            Slot slot = c.menu().slots.get(index);
+            Object current = slot instanceof AbstractStackTypedSlot typed ? typed.getStorage() : slot.container;
+            if (current != container)
+            {
+                ordered.addAll(others);
+                others.clear();
+                container = current;
+            }
+            boolean same = !(slot instanceof AbstractStackTypedSlot) && ItemStack.isSameItemSameComponents(slot.getItem(), item.getReadOnlyStack());
+            (same ? ordered : others).add(index);
+        }
+        ordered.addAll(others);
+        return ordered;
+    }
+
     // Insert into targets in order and return the excess; simulate only calculates. Insert once for unordered slots sharing storage.
     private static ItemStack insertInto(SlotClick c, ItemStack stack, List<Integer> targets, boolean simulate)
     {
         ItemStack remaining = stack.copy();
         Set<Object> storages = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int index : targets)
+        for (int index : matchingFirst(c, new ItemStackKey(stack), targets))
         {
             if (remaining.isEmpty())
                 break;
             Slot target = c.menu().slots.get(index);
             if (target instanceof AbstractStackTypedSlot typed)
             {
+                // A storage rule can end access while a click runs, so ask before each stack
+                if (typed.getStorage() instanceof UnifiedStorage && !c.menu().mayReturnToStorage(c.player()))
+                    continue;
                 if (typed.isOrdered() || storages.add(typed.getStorage()))
                     remaining.setCount((int) typed.safeInsert(new ItemStackKey(remaining), remaining.getCount(), simulate).amount());
             }
@@ -768,6 +800,8 @@ public final class BuiltinSlotInteractions
                 if (crafted.isEmpty())
                     return;
                 putAway(c, crafted, targets);
+                if (!c.menu().stillValid(c.player()))
+                    return;
             }
         });
     }
@@ -809,6 +843,8 @@ public final class BuiltinSlotInteractions
             if (taken.isEmpty())
                 break;
             putAway(c, taken, targets);
+            if (!c.menu().stillValid(c.player()))
+                break;
         }
         return true;
     }
