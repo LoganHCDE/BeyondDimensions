@@ -84,7 +84,8 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
     public int size()
     {
         int kinds = storage.getBucket(typeId).map(UnifiedStorage.TypeBucket::size).orElse(0);
-        return storage.isFullSlotsSize() ? kinds : kinds + 1;
+        // Hoppers skip an inventory without a free slot, but an orb can still unpack into a network that takes no new types
+        return storage.isFullSlotsSize() && !(this instanceof ItemUnifiedStorageHandler) ? kinds : kinds + 1;
     }
 
     @Override
