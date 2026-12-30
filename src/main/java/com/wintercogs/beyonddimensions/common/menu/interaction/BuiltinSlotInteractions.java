@@ -532,7 +532,7 @@ public final class BuiltinSlotInteractions
         if (targets.isEmpty())
             return;
         long requested = moving.amount();
-        for (int targetIndex : targets)
+        for (int targetIndex : matchingFirst(c, moving.key(), targets))
         {
             if (moving.isEmpty())
                 break;
@@ -670,12 +670,37 @@ public final class BuiltinSlotInteractions
             putAway(c, slot.safeTake(fits, Integer.MAX_VALUE, c.player()), targets);
     }
 
+    // As in vanilla, fill stacks of the same item before empty slots. Reorder only neighbouring slots of one container, so the order of the containers stays.
+    private static List<Integer> matchingFirst(SlotClick c, IStackKey<?> key, List<Integer> targets)
+    {
+        if (!(key instanceof ItemStackKey item))
+            return targets;
+        List<Integer> ordered = new ArrayList<>(targets.size());
+        List<Integer> others = new ArrayList<>();
+        Object container = null;
+        for (int index : targets)
+        {
+            Slot slot = c.menu().slots.get(index);
+            Object current = slot instanceof AbstractStackTypedSlot typed ? typed.getStorage() : slot.container;
+            if (current != container)
+            {
+                ordered.addAll(others);
+                others.clear();
+                container = current;
+            }
+            boolean same = !(slot instanceof AbstractStackTypedSlot) && ItemStack.isSameItemSameComponents(slot.getItem(), item.getReadOnlyStack());
+            (same ? ordered : others).add(index);
+        }
+        ordered.addAll(others);
+        return ordered;
+    }
+
     // Insert into targets in order and return the excess; simulate only calculates. Insert once for unordered slots sharing storage.
     private static ItemStack insertInto(SlotClick c, ItemStack stack, List<Integer> targets, boolean simulate)
     {
         ItemStack remaining = stack.copy();
         Set<Object> storages = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int index : targets)
+        for (int index : matchingFirst(c, new ItemStackKey(stack), targets))
         {
             if (remaining.isEmpty())
                 break;
