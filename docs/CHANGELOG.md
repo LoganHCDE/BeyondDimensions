@@ -19,6 +19,7 @@
 - If a network takes no new types, hoppers can still unpack a Compressed Matter Orb into it and add to an item it holds more than two billion of.
 - The tooltip of the Dimensional Network Generator now shows Shift, Ctrl or Alt if you use it in the shortcut for the network.
 - If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
+- Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 
 ## 0.9.1.3 for Minecraft 26.4
 
