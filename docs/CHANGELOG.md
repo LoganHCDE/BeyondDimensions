@@ -18,6 +18,7 @@
 - Network Interfaces no longer put water with extra data, such as a custom name, into cauldrons, and glass bottles no longer take it. Both kept only the plain water.
 - If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
+- A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 
 ## 0.9.1.3 for Minecraft 26.4
 

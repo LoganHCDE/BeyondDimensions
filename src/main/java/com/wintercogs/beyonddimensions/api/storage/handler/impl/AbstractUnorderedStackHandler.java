@@ -19,7 +19,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.Hopper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -1065,10 +1065,10 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     }
 
     /**
-     * A vanilla hopper with no empty slots can only stack items it already holds.
+     * A vanilla hopper or hopper minecart with no empty slots can only stack items it already holds.
      * Return null to keep the full handler when component equality may differ from key equality.
      */
-    public @Nullable List<ItemStackKey> hopperCandidates(HopperBlockEntity hopper)
+    public @Nullable List<ItemStackKey> hopperCandidates(Hopper hopper)
     {
         for (int i = 0; i < hopper.getContainerSize(); i++)
             if (hopper.getItem(i).isEmpty()) return null;

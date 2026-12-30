@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.Hopper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
@@ -65,7 +65,7 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
         return Iterators.transform(keys.iterator(), View::new);
     }
 
-    public Iterable<StorageView<V>> hopperViews(HopperBlockEntity hopper)
+    public Iterable<StorageView<V>> hopperViews(Hopper hopper)
     {
         if (!(this instanceof ItemUnifiedStorageHandler)) return nonEmptyViews();
         var candidates = storage.hopperCandidates(hopper);
