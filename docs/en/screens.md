@@ -45,7 +45,7 @@ object NetworkInfoPage : BdPage<DimensionsNetMenu> {
 }
 ```
 
-Register pages on the client, for example in `FMLClientSetupEvent`:
+Register pages in `ClientModInitializer.onInitializeClient()`.
 
 ```kotlin
 BdPages.register<DimensionsNetMenu>(Identifier.fromNamespaceAndPath("examplemod", "network_info"), NetworkInfoPage)
@@ -106,7 +106,7 @@ object DetailsSidePanel : StorageSidePanel {
 }
 ```
 
-Register side panels on the client (for example in your client mod constructor or `FMLClientSetupEvent`):
+Register side panels in `ClientModInitializer.onInitializeClient()`.
 
 ```kotlin
 StorageSidePanels.register(DETAILS_PANEL, DetailsSidePanel)
@@ -122,7 +122,7 @@ Control the panel from your own buttons or callbacks on the client thread (for e
 ## Send an action to the server
 
 `context.request(action, value)` sends a [CompixelUI menu action](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/menu-sync.md)
-to the server. Register the action for the menu class with `BdMenuActions`, in your mod's constructor on both client and
+to the server. Register the action for the menu class with `BdMenuActions`, in `ModInitializer.onInitialize()` on both the client and
 server. The handler runs on the server thread with the menu and the player, checks the value itself and returns whether
 it applied the action:
 

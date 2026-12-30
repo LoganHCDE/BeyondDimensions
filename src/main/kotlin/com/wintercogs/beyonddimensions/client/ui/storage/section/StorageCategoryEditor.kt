@@ -149,18 +149,20 @@ internal fun ColumnScope.CategoryEditorPanel(
         Spacer(Modifier.height(3.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (chip in editor.chips) {
-                OreButton(
-                    onClick = { act { appendToSearch(chip) } },
-                    enabled = enabled,
-                    style = OreButtonStyle.InlineTonal,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                ) {
-                    OreText(
-                        chip,
-                        style = OreTheme.typography.caption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                OreTooltip(chip, mode = OreTooltipMode.Immediate) {
+                    OreButton(
+                        onClick = { act { appendToSearch(chip) } },
+                        enabled = enabled,
+                        style = OreButtonStyle.InlineTonal,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    ) {
+                        OreText(
+                            chip,
+                            style = OreTheme.typography.caption,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

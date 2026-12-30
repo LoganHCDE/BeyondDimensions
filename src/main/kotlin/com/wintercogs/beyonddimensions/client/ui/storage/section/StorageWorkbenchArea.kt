@@ -238,7 +238,7 @@ private fun WorkbenchChooser(
     }
 
     Box {
-        OreTooltip(text.chooseWorkbench, enabled = !open, mode = OreTooltipMode.Immediate) {
+        OreTooltip(current.title + "\n" + text.chooseWorkbench, enabled = !open, mode = OreTooltipMode.Immediate) {
             OreButton(
                 onClick = { open = !open },
                 modifier = Modifier.height(LABEL_HEIGHT.dp),

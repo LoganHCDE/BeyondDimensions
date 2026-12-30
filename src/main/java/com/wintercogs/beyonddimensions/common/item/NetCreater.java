@@ -4,6 +4,7 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
+import com.wintercogs.beyonddimensions.platform.Platform;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -36,11 +37,11 @@ public class NetCreater extends Item
                                 @NotNull TooltipFlag flag)
     {
         super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
-        tooltipAdder.accept(
-                Component.translatable("tooltip.beyonddimensions.network_open_key",
-                                BDShortKeys.OPEN_GUI_KEY.getTranslatedKeyMessage())
-                        .withStyle(ChatFormatting.DARK_GRAY)
-        );
+        Component key = Platform.isClient()
+                ? BDShortKeys.OPEN_GUI_KEY.getTranslatedKeyMessage()
+                : Component.translatable("key.beyonddimensions.open_gui");
+        tooltipAdder.accept(Component.translatable("tooltip.beyonddimensions.network_open_key", key)
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

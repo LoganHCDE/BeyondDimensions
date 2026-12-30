@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.mixin;
 
 import com.wintercogs.beyonddimensions.client.event.listener.ConfigCardListener;
+import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -11,14 +12,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * When the use key is pressed, check for a machine configuration card before vanilla handles either hand.
- */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin
 {
     @Shadow
     public @Nullable LocalPlayer player;
+
+    @Inject(method = "pickBlockOrEntity", at = @At("HEAD"), cancellable = true)
+    private void beyonddimensions$storeBeforePick(CallbackInfo ci)
+    {
+        if (BDShortKeys.consumeSneakStore())
+            ci.cancel();
+    }
 
     @Inject(method = "startUseItem", cancellable = true,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/InteractionHand;values()[Lnet/minecraft/world/InteractionHand;"))

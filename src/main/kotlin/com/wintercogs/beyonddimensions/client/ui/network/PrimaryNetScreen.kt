@@ -81,6 +81,9 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
         val colors = OreTheme.colors
         var query by remember { mutableStateOf("") }
         var renaming by remember { mutableStateOf<Int?>(null) }
+        LaunchedEffect(options) {
+            if (options.none { it.netId() == renaming && it.permission() != NetPermissionlevel.Member }) renaming = null
+        }
         val current = options.find { it.netId() == primary }
         val windowWidth = (if (pages.isEmpty) 244 else 244 + MACHINE_RAIL_CHROME_WIDTH).dp
 
@@ -136,7 +139,7 @@ class PrimaryNetScreen(menu: PrimaryNetSwitcherMenu, inventory: Inventory, title
                                 option = option,
                                 selected = option.netId() == primary,
                                 striped = index % 2 == 1,
-                                renaming = renaming == option.netId(),
+                                renaming = renaming == option.netId() && option.permission() != NetPermissionlevel.Member,
                                 text = text,
                                 onSelect = { gameThread.post { selectNet(option.netId()) } },
                                 onRename = { renaming = option.netId() },
@@ -219,7 +222,7 @@ private fun NetworkRow(
         striped = striped,
     ) {
         if (renaming) {
-            RenameField(name, onCommit)
+            key(option.netId()) { RenameField(name, onCommit) }
         } else {
             OreText(
                 name,
@@ -251,9 +254,16 @@ private fun NetworkRow(
 
 @Composable
 private fun RowScope.RenameField(initial: String, onCommit: (String?) -> Unit) {
+    var original by remember { mutableStateOf(initial) }
     var value by remember { mutableStateOf(initial) }
-    // The default name is translated, so saving it unchanged would fix it in this player's language for everyone
-    val done = { onCommit(value.takeUnless { it == initial }) }
+    // Follow other players' renames until this player starts editing.
+    LaunchedEffect(initial) {
+        if (value == original) {
+            original = initial
+            value = initial
+        }
+    }
+    val done = { onCommit(value.takeUnless { it == original || it == initial }) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     OreTextField(

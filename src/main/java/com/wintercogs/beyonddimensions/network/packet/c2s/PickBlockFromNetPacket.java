@@ -10,7 +10,7 @@ import com.wintercogs.beyonddimensions.platform.PayloadContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -50,8 +50,13 @@ public record PickBlockFromNetPacket(ItemStack targetStack) implements CustomPac
 
         if (target != null && player.getMainHandItem().isEmpty())
         {
+            var inventory = player.getInventory();
+            int slot = inventory.getSelectedSlot();
             ItemStack extract = (ItemStack) storage.extract(target, target.getVanillaMaxStackSize(), false, false).toStack();
-            player.setItemInHand(InteractionHand.MAIN_HAND, extract);
+            if (inventory.getItem(slot).isEmpty())
+                inventory.setItem(slot, extract);
+            else if (!extract.isEmpty())
+                inventory.placeItemBackInInventory(extract, Prediction.SERVER_ONLY);
         }
     }
 
