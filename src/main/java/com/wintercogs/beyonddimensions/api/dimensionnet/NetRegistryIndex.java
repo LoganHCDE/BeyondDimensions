@@ -269,8 +269,8 @@ final class NetRegistryIndex extends SavedData
 
         for (int netId : discoveredNetIds)
         {
-            DimensionsNet net = DimensionsNet.getNetFromId(server, netId);
-            changed |= observeExistingNet(netId, net != null);
+            // Keep a network whose file cannot be read, so its members get it back once the file is restored
+            changed |= observeExistingNet(netId, !DimensionsNet.isDeleted(server, netId));
         }
 
         return changed;
