@@ -117,6 +117,7 @@
   "msg.beyonddimensions.error_item_net": "Le réseau lié à cet objet n'est pas disponible",
   "msg.beyonddimensions.work_area_returned": "Vous ne faites plus partie d'aucun réseau. Les objets de votre espace de travail sont dans votre inventaire ou à vos pieds.",
   "msg.beyonddimensions.network_required": "Créez ou rejoignez d'abord un réseau",
+  "msg.beyonddimensions.primary_network_required": "Choisissez d'abord un réseau principal dans le sélecteur de réseau. Touche : %s",
   "msg.beyonddimensions.already_has_network": "Vous avez déjà un réseau",
   "msg.beyonddimensions.no_primary_network": "%s n'a pas de réseau principal.",
   "msg.beyonddimensions.joined_network": "Vous avez rejoint %s.",

@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.common.item;
 
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
+import com.wintercogs.beyonddimensions.util.NetMessages;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -48,6 +49,8 @@ public class NetGifter extends NetedItem
                         itemstack.consume(1, player);
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.net_gift_done", id));
                     }
+                    else if (DimensionsNet.getAllNetFromPlayer(player).isEmpty())
+                        player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
                     else if (playerNet == null || playerNet == itemNet)
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.same_network"));
                     else

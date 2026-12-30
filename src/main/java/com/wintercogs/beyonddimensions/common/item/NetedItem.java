@@ -5,6 +5,7 @@ import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.NetedItemEvent;
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
+import com.wintercogs.beyonddimensions.util.NetMessages;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -129,7 +130,7 @@ public class NetedItem extends Item
             DimensionsNet playerNet = DimensionsNet.getPrimaryNetFromPlayer(player);
             if (playerNet == null)
             {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+                player.sendSystemMessage(NetMessages.noPrimaryNetwork(player));
                 return false;
             }
             if (item.validToReWrite(playerNet, player))

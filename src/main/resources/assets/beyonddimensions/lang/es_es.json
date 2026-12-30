@@ -117,6 +117,7 @@
   "msg.beyonddimensions.error_item_net": "La red vinculada a este objeto no está disponible",
   "msg.beyonddimensions.work_area_returned": "Ya no perteneces a ninguna red. Los objetos de tu área de trabajo están en tu inventario o a tus pies.",
   "msg.beyonddimensions.network_required": "Primero crea una red o únete a una",
+  "msg.beyonddimensions.primary_network_required": "Primero elige una red principal en el selector de redes. Tecla: %s",
   "msg.beyonddimensions.already_has_network": "Ya tienes una red",
   "msg.beyonddimensions.no_primary_network": "%s no tiene una red principal.",
   "msg.beyonddimensions.joined_network": "Te has unido a %s.",

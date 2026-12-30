@@ -117,6 +117,7 @@
   "msg.beyonddimensions.error_item_net": "物品绑定的网络已不可用",
   "msg.beyonddimensions.work_area_returned": "你已不属于任何网络。工作区的物品已放回背包，放不下的物品掉落在脚边。",
   "msg.beyonddimensions.network_required": "请先创建或加入一个网络",
+  "msg.beyonddimensions.primary_network_required": "请先在网络切换界面选择主网络。按键：%s",
   "msg.beyonddimensions.already_has_network": "你已有网络",
   "msg.beyonddimensions.no_primary_network": "%s 未设置主网络。",
   "msg.beyonddimensions.joined_network": "你已加入 %s。",
