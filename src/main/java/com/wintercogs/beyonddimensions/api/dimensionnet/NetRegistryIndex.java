@@ -324,9 +324,12 @@ public final class NetRegistryIndex extends SavedData
             throw new IllegalStateException("Cannot read the dimensional network registry " + file
                     + ". Restore it from a backup before restarting to avoid reusing a network number.");
         NetRegistryIndex index = NetRegistryIndex.get(server);
-        if (index.origin == SaveOrigin.CURRENT && !index.initialized && hasNetFiles(server))
+        PlayerNetIndex players = index.origin == SaveOrigin.CURRENT && !index.initialized ? PlayerNetIndex.getIfPresent(server) : null;
+        SaveOrigin copy = players == null ? SaveOrigin.CURRENT : players.savedOrigin();
+        // With a copy of the origin the world has been through this before, even if no network file is left
+        if (index.origin == SaveOrigin.CURRENT && !index.initialized && (copy != SaveOrigin.CURRENT || hasNetFiles(server)))
         {
-            index.recoverOrigin(server, file);
+            index.recoverOrigin(server, file, copy);
         }
         else if (index.origin == SaveOrigin.CURRENT && LegacyNetImport.hasOldData(server))
         {
@@ -342,21 +345,24 @@ public final class NetRegistryIndex extends SavedData
             index.ensureInitialized(server);
         if (index.origin == SaveOrigin.MIXED)
         {
-            BeyondDimensions.LOGGER.warn("This world already had dimensional networks from a 26.x version when 26.4 first found those from Minecraft 1.21.1, so the old dimensional networks are not imported. Items bound before 26.4 are unbound because their network numbers may have been reused. To keep the old networks, open a backup made on 1.21.1");
+            BeyondDimensions.LOGGER.warn("The dimensional networks from Minecraft 1.21.1 are not imported into this world. Either it already had networks from a 26.x version when 26.4 first found the old ones, or its network registry was lost and the origin of its networks could not be verified. Items bound before 26.4 are unbound because their network numbers may have been reused. To keep the old networks, open a backup made on 1.21.1");
         }
     }
 
     // The world has saved networks but no registry. Find out where they came from, or an imported world would lose its old bindings
-    private void recoverOrigin(MinecraftServer server, Path file)
+    private void recoverOrigin(MinecraftServer server, Path file, SaveOrigin copy)
     {
-        PlayerNetIndex players = PlayerNetIndex.getIfPresent(server);
-        if (players != null && players.savedOrigin() != SaveOrigin.CURRENT)
+        boolean oldData = LegacyNetImport.hasOldData(server);
+        String doubt = null;
+        if (copy != SaveOrigin.CURRENT)
         {
-            origin = players.savedOrigin();
+            // Without any network the numbers in use are unknown, and a new network could get the number of an old binding
+            origin = oldData || hasNetFiles(server) ? copy : SaveOrigin.MIXED;
         }
-        else if (LegacyNetImport.hasOldData(server))
+        else if (oldData)
         {
-            origin = LegacyNetImport.isImported(server) ? SaveOrigin.IMPORTED : SaveOrigin.MIXED;
+            doubt = LegacyNetImport.findImportDoubt(server);
+            origin = doubt == null ? SaveOrigin.IMPORTED : SaveOrigin.MIXED;
         }
         if (origin == SaveOrigin.CURRENT)
         {
@@ -367,6 +373,23 @@ public final class NetRegistryIndex extends SavedData
         incomplete = true;
         setDirty();
         BeyondDimensions.LOGGER.warn("The dimensional network registry {} is missing or incomplete. Rebuilding it from the saved networks. This world holds data from Minecraft 1.21.1, and its networks are recognized as {}. If you have a backup of this file, stop the server and restore it before playing.", file, origin.getSerializedName());
+        if (doubt != null)
+        {
+            BeyondDimensions.LOGGER.warn("Could not verify that the dimensional networks of this world were imported from Minecraft 1.21.1: {}. Items and machines bound before 26.4 are unbound, or they could connect to the network of another player.", doubt);
+        }
+        if (origin == SaveOrigin.IMPORTED)
+        {
+            for (int netId : LegacyNetImport.findLostImports(server))
+            {
+                // Keep it in the list, so its number is not reused, the log names it, and it works again once the file is restored
+                observeExistingNet(netId, true);
+                BeyondDimensions.LOGGER.error("Dimensional network #{} was already imported from Minecraft 1.21.1, but its file {} is missing. It is not imported again, because that would bring back resources players have taken since. Restore the file from a backup.", netId, netFile(server, netId));
+            }
+            if (!hasNetFiles(server))
+            {
+                BeyondDimensions.LOGGER.error("No dimensional network of this world is left. To import all of them from Minecraft 1.21.1 again, with their contents at the time of the upgrade, stop the server, delete the folder {} and start the world again.", dataPath(server));
+            }
+        }
     }
 
     private static boolean hasNetFiles(MinecraftServer server)

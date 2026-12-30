@@ -16,7 +16,7 @@
 - The number of a network whose file is missing no longer goes to a new network if a player still has it as their primary network, and the log names the missing network.
 - If a network cannot be loaded, players use another of their networks for the time being and return to their chosen one once you restore the file. A cleared primary network stays cleared.
 - Network Interfaces no longer put water with extra data, such as a custom name, into cauldrons, and glass bottles no longer take it. Both kept only the plain water.
-- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now recognizes the world again. Your machines, terminals and other bound items stay connected.
+- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now checks where the saved networks came from. If it can tell that they were imported, your machines, terminals and other bound items stay connected. If it cannot, it unbinds the old ones, so none of them opens the network of another player.
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 - Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
@@ -24,6 +24,7 @@
 - Items left in the crafting grid of an old Network Terminal are no longer doubled if an add-on opens or breaks the terminal while they return. Spectators no longer empty the grid of an old portable terminal.
 - Flowing water or lava that an older version kept in a network turns into normal water or lava instead of Error Data.
 - Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
+- If the network list and all network files of such a world are lost, the mod no longer imports the old networks a second time. That brought back resources players had already taken out.
 
 ## 0.9.1.3 for Minecraft 26.4
 
