@@ -8,6 +8,7 @@ import com.wintercogs.beyonddimensions.util.BDMath;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraft.world.level.block.entity.Hopper;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -33,6 +34,12 @@ public class ItemUnifiedStorageHandler implements IItemHandler
                 .map(bucket -> slot < bucket.size() ? bucket.get(slot) : null)
                 .orElse(null);
         return key instanceof ItemStackKey item ? item : null;
+    }
+
+    // Add-ons built for 0.9.1.3 call this signature.
+    public ItemUnifiedStorageHandler forHopper(HopperBlockEntity hopper)
+    {
+        return forHopper((Hopper) hopper);
     }
 
     public ItemUnifiedStorageHandler forHopper(Hopper hopper)
