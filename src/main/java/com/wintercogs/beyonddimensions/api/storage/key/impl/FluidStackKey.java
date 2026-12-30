@@ -40,6 +40,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -50,15 +51,18 @@ public final class FluidStackKey implements IStackKey<FluidStack>
 
     private static final long CUSTOM_MAX_STACK_SIZE = Long.MAX_VALUE; // Custom stack size
 
-    // Before 26.4 the flowing state was a separately registered fluid. Read it from old saves as the current XP fluid; Forge registry aliases do not affect codecs.
-    private static final String LEGACY_FLOWING_XP = BeyondDimensions.makeId("flowing_xp_fluid").toString();
+    // Before 26.4 the flowing state was a separately registered fluid. Read it from old saves as the fluid it belongs to; Forge registry aliases do not affect codecs.
+    private static final Map<String, String> LEGACY_FLOWING = Map.of(
+            "minecraft:flowing_water", "minecraft:water",
+            "minecraft:flowing_lava", "minecraft:lava",
+            BeyondDimensions.makeId("flowing_xp_fluid").toString(), BeyondDimensions.makeId("xp_fluid").toString());
     private static final Codec<Holder<Fluid>> FLUID_CODEC = Codec.of(BuiltInRegistries.FLUID.holderByNameCodec(), new Decoder<>()
     {
         @Override
         public <T> DataResult<Pair<Holder<Fluid>, T>> decode(DynamicOps<T> ops, T input)
         {
-            boolean legacy = ops.getStringValue(input).result().filter(LEGACY_FLOWING_XP::equals).isPresent();
-            return BuiltInRegistries.FLUID.holderByNameCodec().decode(ops, legacy ? ops.createString(BeyondDimensions.makeId("xp_fluid").toString()) : input);
+            String current = ops.getStringValue(input).result().map(LEGACY_FLOWING::get).orElse(null);
+            return BuiltInRegistries.FLUID.holderByNameCodec().decode(ops, current == null ? input : ops.createString(current));
         }
     });
 

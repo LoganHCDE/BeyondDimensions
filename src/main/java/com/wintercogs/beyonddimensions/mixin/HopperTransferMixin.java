@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.mixin;
 
 import com.wintercogs.beyonddimensions.api.capability.helper.unordered.ItemUnifiedStorageHandler;
+import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.Hopper;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -17,8 +18,8 @@ abstract class HopperTransferMixin
     private static IItemHandler beyonddimensions$hopperSource(IItemHandler source, Level level, Hopper hopper)
     {
         if (source instanceof ItemUnifiedStorageHandler items && source.getClass() == ItemUnifiedStorageHandler.class
-                && hopper.getClass() == HopperBlockEntity.class)
-            return items.forHopper((HopperBlockEntity) hopper);
+                && (hopper.getClass() == HopperBlockEntity.class || hopper.getClass() == MinecartHopper.class))
+            return items.forHopper(hopper);
         return source;
     }
 }

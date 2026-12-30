@@ -3,8 +3,11 @@ package com.wintercogs.beyonddimensions.common.menu.machine;
 import com.wintercogs.beyonddimensions.api.machine.*;
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
+import com.wintercogs.beyonddimensions.common.menu.PendingValue;
 import dev.compixel.forge.sync.MenuAction;
 import dev.compixel.forge.sync.MenuSync;
+import dev.compixel.sync.action.ActionResult;
+import dev.compixel.sync.action.ActionSubmission;
 import dev.compixel.sync.state.SyncCodec;
 import dev.compixel.sync.state.SyncSchema;
 import net.minecraft.nbt.*;
@@ -13,7 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -113,7 +118,7 @@ public final class MachineSettingsSync
     public static <M extends BDBaseMenu & MachineMenu> SyncSchema.Builder<M> field(SyncSchema.Builder<M> builder)
     {
         return builder.field("machine_settings", SNAPSHOT_CODEC,
-                m -> m.player.level().isClientSide() ? m.machineSettings().snapshot() : snapshot(m.machine(), m.player.isSpectator()),
+                m -> m.player.level().isClientSide() ? m.machineSettings().synced() : snapshot(m.machine(), m.player.isSpectator()),
                 (m, value) -> m.machineSettings().set(value));
     }
 
@@ -176,16 +181,15 @@ public final class MachineSettingsSync
         MachineType type = snapshot.machineType();
         MachineSetting<?> setting = BDRegistries.MACHINE_SETTINGS.get().getValue(settingId);
         MachineType.Entry<?> entry = type == null || setting == null ? null : type.entry(setting);
-        if (entry == null || snapshot.isLocked(setting))
-            return false;
-        Tag value = encodePick(entry, pick);
-        return value != null && sync.request(action, new Change(settingId, value)).queued();
+        return entry != null && !snapshot.isLocked(setting) && request(menu, sync, action, settingId, entry, pick);
     }
 
-    private static <T> @Nullable Tag encodePick(MachineType.Entry<T> entry, long pick)
+    private static <M extends BDBaseMenu & MachineMenu, T> boolean request(M menu, MenuSync<M> sync, MenuAction<M, Change> action,
+                                                                           Identifier settingId, MachineType.Entry<T> entry, long pick)
     {
         T value = valueAt(entry.editor(), pick);
-        return value == null ? null : entry.setting().codec().encodeStart(NbtOps.INSTANCE, value).result().orElse(null);
+        Tag tag = value == null ? null : entry.setting().codec().encodeStart(NbtOps.INSTANCE, value).result().orElse(null);
+        return tag != null && menu.machineSettings().requested(entry, value, sync.request(action, new Change(settingId, tag)));
     }
 
     /**
@@ -205,15 +209,55 @@ public final class MachineSettingsSync
     }
 
     /**
-     * Client settings mirror, written by synchronization
+     * Client settings mirror, written by synchronization, with the changes the player just requested
      */
     public static final class Mirror
     {
+        private record Requested<T>(MachineType.Entry<T> entry, PendingValue<T> value)
+        {
+            MachineSettings addTo(MachineSettings settings)
+            {
+                T synced = entry.valueIn(settings);
+                T current = value.current(synced);
+                return current.equals(synced) ? settings : settings.with(entry.setting(), current);
+            }
+        }
+
+        private final Map<MachineSetting<?>, Requested<?>> requests = new LinkedHashMap<>();
         private volatile Snapshot snapshot = EMPTY;
 
+        /**
+         * Settings to show, on the game thread
+         */
         public Snapshot snapshot()
         {
+            Snapshot synced = snapshot;
+            if (requests.isEmpty())
+                return synced;
+            MachineSettings settings = synced.settings();
+            for (Requested<?> request : requests.values())
+                settings = request.addTo(settings);
+            requests.values().removeIf(request -> !request.value().isPending());
+            return settings == synced.settings() ? synced : new Snapshot(synced.type(), settings, synced.locked());
+        }
+
+        Snapshot synced()
+        {
             return snapshot;
+        }
+
+        <T> boolean requested(MachineType.Entry<T> entry, T value, ActionSubmission submission)
+        {
+            PendingValue<T> pending = new PendingValue<>();
+            if (!pending.requested(value, submission))
+                return false;
+            requests.put(entry.setting(), new Requested<>(entry, pending));
+            return true;
+        }
+
+        public void answered(ActionResult result)
+        {
+            requests.values().forEach(request -> request.value().answered(result));
         }
 
         void set(Snapshot snapshot)
