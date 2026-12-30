@@ -33,7 +33,7 @@ public final class NetRegistryIndex extends SavedData
     private static final String NEXT_NET_ID = "next_net_id";
     private static final String INITIALIZED = "initialized";
     private static final String ORIGIN = "origin";
-    private static final Pattern LEGACY_NET_FILE_PATTERN = Pattern.compile(Pattern.quote(DimensionsNet.NET_DATA_PREFIX) + "(\\d{1,9})\\.dat");
+    private static final Pattern LEGACY_NET_FILE_PATTERN = Pattern.compile(Pattern.quote(DimensionsNet.NET_DATA_PREFIX) + "(\\d{1,10})\\.dat");
     private static final Codec<NetRegistryIndex> CODEC = CompoundTag.CODEC.xmap(NetRegistryIndex::fromTag, NetRegistryIndex::toTag);
     private static final SavedDataType<NetRegistryIndex> SAVED_DATA_TYPE = new SavedDataType<>(
             BeyondDimensions.makeId(DATA_NAME),
@@ -184,16 +184,18 @@ public final class NetRegistryIndex extends SavedData
 
     /**
      * Add networks created just before a crash. Their files are written at once, this registry a moment later.
+     * Call this before {@link #reserveNetIds}: the player list may have been saved in between, and its number is already higher then.
      *
      * @param server current server
      */
     void addUnlistedNets(MinecraftServer server)
     {
         ensureInitialized(server);
+        int known = knownNetIds(server);
         for (int netId : savedNetIds(server))
         {
             // A deleted one may still have to finish a merge. It leaves the list right after that.
-            if (netId >= nextNetId && netId <= MAX_LOST_NET_ID && observeExistingNet(netId, true))
+            if (netId >= nextNetId && (netId <= MAX_LOST_NET_ID || mayBeNew(netId, known)) && observeExistingNet(netId, true))
                 setDirty();
         }
     }
@@ -277,8 +279,13 @@ public final class NetRegistryIndex extends SavedData
     private boolean migrateLegacyData(MinecraftServer server)
     {
         boolean changed = false;
+        int known = knownNetIds(server);
         for (int netId : savedNetIds(server))
         {
+            if (netId > MAX_FILE_NET_ID && !mayBeNew(netId, known))
+            {
+                continue;
+            }
             // Keep a network whose file cannot be read, so its members get it back once the file is restored
             changed |= observeExistingNet(netId, !DimensionsNet.isDeleted(server, netId) || DimensionsNet.hasUnfinishedMerges(server, netId));
         }
@@ -302,7 +309,9 @@ public final class NetRegistryIndex extends SavedData
                 Matcher matcher = LEGACY_NET_FILE_PATTERN.matcher(path.getFileName().toString());
                 if (matcher.matches() && Files.isRegularFile(path))
                 {
-                    netIds.add(Integer.parseInt(matcher.group(1)));
+                    long netId = Long.parseLong(matcher.group(1));
+                    if (netId < Integer.MAX_VALUE)
+                        netIds.add((int) netId);
                 }
             }
         }
@@ -315,6 +324,23 @@ public final class NetRegistryIndex extends SavedData
 
     // Higher numbers in the player list are damage, and a new file with one is not from this mod. Following them would use up the numbers for new networks.
     private static final int MAX_LOST_NET_ID = 1_000_000;
+    // A file with a higher number cannot be from this mod unless the numbers have come that far
+    private static final int MAX_FILE_NET_ID = 999_999_999;
+    // Files of new networks can be missing, so the next one does not have to follow at once
+    private static final int MAX_MISSING_NETS = 1000;
+
+    // High numbers are in use if a file with one raised the next number before. New networks then get the ones right after it.
+    private boolean mayBeNew(int netId, int known)
+    {
+        return netId < known || netId - MAX_MISSING_NETS <= nextNetId;
+    }
+
+    // All numbers below this one are taken, as far as the player list knows
+    private static int knownNetIds(MinecraftServer server)
+    {
+        PlayerNetIndex players = PlayerNetIndex.getIfPresent(server);
+        return players == null ? 0 : players.savedNextNetId();
+    }
 
     // A saved primary network without a file is a lost network: deleting one clears these entries.
     // Keep it registered, so its number is not reused, the log names it, and it works again once the file is restored.
@@ -328,7 +354,7 @@ public final class NetRegistryIndex extends SavedData
         observeExistingNet(players.savedNextNetId() - 1, false);
         for (int netId : players.copyPrimaryNetIds().values())
         {
-            if (netId <= MAX_LOST_NET_ID && !Files.exists(netFile(server, netId)))
+            if ((netId <= MAX_LOST_NET_ID || netId < players.savedNextNetId()) && !Files.exists(netFile(server, netId)))
             {
                 observeExistingNet(netId, true);
             }
