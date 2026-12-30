@@ -31,6 +31,7 @@ import com.wintercogs.beyonddimensions.util.XpUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -408,11 +409,18 @@ public final class BuiltinSlotInteractions
     // Drop key: drop one from storage, or one stack with Ctrl, up to one vanilla stack.
     private static boolean drop(SlotClick c)
     {
+        if (!(c.player() instanceof ServerPlayer player) || player.hasDisconnected())
+            return true;
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         long limit = c.ctrl() ? key.getVanillaMaxStackSize() : 1;
         extractInto(c, key, limit, KeyAmount::amount, taken -> {
-            var dropped = c.player().drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
-            return dropped == null || !dropped.isAddedToLevel() ? taken.amount() : 0L;
+            var dropped = player.drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
+            if (dropped == null)
+                return taken.amount();
+            // A listener can collect and discard the drop before drop() returns.
+            if (dropped.isRemoved() || dropped.isAddedToLevel())
+                return 0L;
+            return dropped.getItem().getCount();
         });
         return true;
     }
