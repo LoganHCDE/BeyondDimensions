@@ -1,8 +1,5 @@
 package com.wintercogs.beyonddimensions.common.item;
 
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.ItemHandlerWrapper;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
@@ -23,7 +20,6 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -78,13 +74,14 @@ public class NetRestockerItem extends BaseMachineItem
     @Override
     public boolean shouldWork(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
-        return super.shouldWork(stack, level, entity, slot)
+        return entity instanceof Player && super.shouldWork(stack, level, entity, slot)
                 && NetedItem.getNet(stack) != null;
     }
 
     @Override
     public void workContent(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
+        if (!(entity instanceof Player player)) return;
         super.workContent(stack, level, entity, slot);
 
         UnifiedStorage storage = NetedItem.getNet(stack).getUnifiedStorage();
@@ -93,130 +90,65 @@ public class NetRestockerItem extends BaseMachineItem
         FuzzyMode fuzzyMode = settings(stack).get(BDMachineSettings.FUZZY.get());
         ReceiveMode receiveMode = settings(stack).get(BDMachineSettings.RECEIVE.get());
 
-        if (entity instanceof Player player)
-        {
-            Inventory inventory = player.getInventory();
-            boolean inventoryChanged = false;
+        Inventory inventory = player.getInventory();
+        boolean inventoryChanged = false;
 
-            for (int templateSlot = 0; templateSlot < capacity && templateSlot < templates.size(); templateSlot++)
-            {
-                KeyAmount template = templates.get(templateSlot);
-
-                ItemStack currentStack = getPlayerSlotStack(player, templateSlot);
-
-                if (receiveMode == ReceiveMode.OPEN
-                        && !currentStack.isEmpty()
-                        && canRecycle(currentStack)
-                        && !isBoundToWearer(player, templateSlot, currentStack)
-                        && !slotMatchesTemplate(currentStack, template, fuzzyMode))
-                {
-                    ItemStackKey currentKey = new ItemStackKey(currentStack);
-                    int accepted = currentStack.getCount() - BDMath.clampLongToInt(storage.insert(currentKey, currentStack.getCount(), true).amount());
-                    if (accepted > 0)
-                    {
-                        // Take the items out first: storage rules may change the inventory while the network accepts them.
-                        // Shrink the stack itself, as an armor slot refuses to be set to nothing.
-                        currentStack.shrink(accepted);
-                        setPlayerSlotStack(player, templateSlot, currentStack.isEmpty() ? ItemStack.EMPTY : currentStack);
-                        long left = storage.insert(currentKey, accepted, false).amount();
-                        if (left > 0L)
-                            left = placeInPlayerSlot(player, templateSlot, new KeyAmount(currentKey, left));
-                        if (left > 0L)
-                            inventory.placeItemBackInInventory(currentKey.copyStackWithCount(left), Prediction.SERVER_ONLY);
-                        inventoryChanged = true;
-                        currentStack = getPlayerSlotStack(player, templateSlot);
-                    }
-                }
-
-                if (!(template.key() instanceof ItemStackKey targetKey) || template.isEmpty())
-                    continue;
-
-                if (currentStack.isEmpty() && !canPlaceInPlayerTemplateSlot(player, templateSlot, targetKey.getReadOnlyStack()))
-                    continue;
-
-                // With fuzzy matching, a populated slot is topped up with the variant it already holds.
-                if (!currentStack.isEmpty() && !slotMatchesTemplate(currentStack, template, fuzzyMode))
-                    continue;
-                ItemStackKey wanted = currentStack.isEmpty() ? targetKey : new ItemStackKey(currentStack);
-                long missing = playerSlotLimit(templateSlot, wanted) - currentStack.getCount();
-                if (missing <= 0L)
-                    continue;
-
-                int target = templateSlot;
-                // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
-                KeyAmount moved = storage.extractInto(wanted, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
-                        offer -> playerSlotAccepts(player, target, offer),
-                        taken -> placeInPlayerSlot(player, target, taken));
-                if (!moved.isEmpty())
-                    inventoryChanged = true;
-            }
-
-            if (inventoryChanged)
-            {
-                inventory.setChanged();
-            }
-            return;
-        }
-
-        if (!(entity instanceof LivingEntity living))
-            return;
-
-        IItemHandler handler = living.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
-        if (handler == null)
-            return;
-
-        ItemHandlerWrapper wrappedHandler = new ItemHandlerWrapper(handler);
-
-        for (int templateSlot = 0; templateSlot < Math.min(capacity, Math.min(templates.size(), wrappedHandler.getSlots())); templateSlot++)
+        for (int templateSlot = 0; templateSlot < capacity && templateSlot < templates.size(); templateSlot++)
         {
             KeyAmount template = templates.get(templateSlot);
-            ItemStack currentStack = wrappedHandler.getStackInSlot(templateSlot);
+
+            ItemStack currentStack = getPlayerSlotStack(player, templateSlot);
 
             if (receiveMode == ReceiveMode.OPEN
                     && !currentStack.isEmpty()
                     && canRecycle(currentStack)
+                    && !isBoundToWearer(player, templateSlot, currentStack)
                     && !slotMatchesTemplate(currentStack, template, fuzzyMode))
             {
-                long simulatedExtractAmount = wrappedHandler.extract(templateSlot, currentStack.getCount(), true);
-                if (simulatedExtractAmount > 0)
+                ItemStackKey currentKey = new ItemStackKey(currentStack);
+                int accepted = currentStack.getCount() - BDMath.clampLongToInt(storage.insert(currentKey, currentStack.getCount(), true).amount());
+                if (accepted > 0)
                 {
-                    int simulatedCount = BDMath.clampLongToInt(simulatedExtractAmount);
-                    ItemStack simulatedExtract = currentStack.copyWithCount(simulatedCount);
-                    ItemStackKey currentKey = new ItemStackKey(simulatedExtract);
-                    KeyAmount remainder = storage.insert(currentKey, simulatedExtract.getCount(), true);
-                    int accepted = simulatedExtract.getCount() - BDMath.clampLongToInt(remainder.amount());
-                    if (accepted > 0)
-                    {
-                        long extracted = wrappedHandler.extract(templateSlot, accepted, false);
-                        if (extracted > 0)
-                        {
-                            long left = storage.insert(currentKey, extracted, false).amount();
-                            if (left > 0L)
-                                left = wrappedHandler.insert(templateSlot, currentKey.copyStackWithCount(left), false);
-                            if (left > 0L && living.level() instanceof ServerLevel serverLevel)
-                                living.spawnAtLocation(serverLevel, currentKey.copyStackWithCount(left));
-                            currentStack = wrappedHandler.getStackInSlot(templateSlot);
-                        }
-                    }
+                    // Take the items out first: storage rules may change the inventory while the network accepts them.
+                    // Shrink the stack itself, as an armor slot refuses to be set to nothing.
+                    currentStack.shrink(accepted);
+                    setPlayerSlotStack(player, templateSlot, currentStack.isEmpty() ? ItemStack.EMPTY : currentStack);
+                    long left = storage.insert(currentKey, accepted, false).amount();
+                    if (left > 0L)
+                        left = placeInPlayerSlot(player, templateSlot, new KeyAmount(currentKey, left));
+                    if (left > 0L)
+                        inventory.placeItemBackInInventory(currentKey.copyStackWithCount(left), Prediction.SERVER_ONLY);
+                    inventoryChanged = true;
+                    currentStack = getPlayerSlotStack(player, templateSlot);
                 }
             }
 
             if (!(template.key() instanceof ItemStackKey targetKey) || template.isEmpty())
                 continue;
 
+            if (currentStack.isEmpty() && !canPlaceInPlayerTemplateSlot(player, templateSlot, targetKey.getReadOnlyStack()))
+                continue;
+
+            // With fuzzy matching, a populated slot is topped up with the variant it already holds.
             if (!currentStack.isEmpty() && !slotMatchesTemplate(currentStack, template, fuzzyMode))
                 continue;
             ItemStackKey wanted = currentStack.isEmpty() ? targetKey : new ItemStackKey(currentStack);
-            long missing = wanted.getVanillaMaxStackSize() - currentStack.getCount();
+            long missing = playerSlotLimit(templateSlot, wanted) - currentStack.getCount();
             if (missing <= 0L)
                 continue;
 
             int target = templateSlot;
             // A populated slot only receives the same item; choose variants by fuzzy matching only for an empty slot.
-            storage.extractInto(wanted, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
-                    offer -> offer.key() instanceof ItemStackKey key
-                            ? offer.amount() - wrappedHandler.insert(target, key.copyStackWithCount(offer.amount()), true) : 0L,
-                    taken -> wrappedHandler.insert(target, ((ItemStackKey) taken.key()).copyStackWithCount(taken.amount()), false));
+            KeyAmount moved = storage.extractInto(wanted, missing, currentStack.isEmpty() && fuzzyMode == FuzzyMode.ENABLE,
+                    offer -> playerSlotAccepts(player, target, offer),
+                    taken -> placeInPlayerSlot(player, target, taken));
+            if (!moved.isEmpty())
+                inventoryChanged = true;
+        }
+
+        if (inventoryChanged)
+        {
+            inventory.setChanged();
         }
     }
 

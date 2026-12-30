@@ -33,11 +33,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -128,7 +129,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         int empty = stackHandler.getBucket(EmptyStackKey.INSTANCE).map(StackHandler.SlotBucket::size).orElse(stackHandler.getSlots());
         int notEmpty = stackHandler.getSlots() - empty;
 
-        int newRedstoneLevel = (int) (((float) notEmpty / stackHandler.getSlots()) * 15);
+        int newRedstoneLevel = Mth.lerpDiscrete((float) notEmpty / stackHandler.getSlots(), 0, 15);
         if (redstoneLevel != newRedstoneLevel)
         {
             redstoneLevel = newRedstoneLevel;
@@ -258,7 +259,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
 
     public void dropContent()
     {
-        if (level == null) return;
+        if (level == null || level.isClientSide()) return;
 
         List<KeyAmount> dropList = new ArrayList<>();
         List<KeyAmount> contents = new ArrayList<>(stackHandler.getStorage());
@@ -273,7 +274,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                 if (stack.key() instanceof ItemStackKey itemStackKey)
                 {
                     if (itemStackKey.getSource() instanceof MatterCompressionBall)
-                        Block.popResource(level, getBlockPos(), itemStackKey.copyStackWithCount(stack.amount()));
+                        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), itemStackKey.copyStackWithCount(stack.amount()));
                     else
                         dropList.add(stack);
                 }
@@ -287,7 +288,7 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         if (!dropList.isEmpty())
         {
             ball.set(BDDataComponents.ISTACK_SLOTS.get(), dropList);
-            Block.popResource(level, getBlockPos(), ball);
+            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), ball);
         }
     }
 

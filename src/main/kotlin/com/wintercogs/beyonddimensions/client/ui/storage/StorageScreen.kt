@@ -48,6 +48,8 @@ import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreVerticalDivider
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.narration.NarratedElementType
+import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.locale.Language
@@ -170,6 +172,7 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     BdInventoryScreen<DimensionsNetMenu>(storageMenu, title), StorageSidePanelOwner {
     private val workbenches = StorageWorkbenchHost(storageMenu, this, this.inventory, gameThread, ::requestClose)
     private var fitViewportCallback: () -> Unit = {}
+    private var searchHasFocus = false
     private var dropKeyDown = false
     internal val sidePanels =
         StorageSidePanelHost(storageMenu, this, this.inventory, gameThread, ::requestClose) { fitViewportCallback() }
@@ -214,9 +217,24 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<DimensionsNetMenu>) =
-        StorageView(controller, slots, layout, pages, workbenches, sidePanels) { block ->
+        StorageView(controller, slots, layout, pages, workbenches, sidePanels, ::searchFocusChanged) { block ->
             gameThread.post { controller.block() }
         }
+
+    private fun searchFocusChanged(active: Boolean) {
+        gameThread.post {
+            searchHasFocus = active
+            if (active && focusedSlotWidget != null) clearFocus()
+        }
+    }
+
+    override fun updateNarratedWidget(output: NarrationElementOutput) {
+        if (searchHasFocus) {
+            output.add(NarratedElementType.USAGE, Component.literal(layout.text.search + " " + controller.searchText))
+        } else {
+            super.updateNarratedWidget(output)
+        }
+    }
 
     override fun inventoryTick() {
         dropKeyDown = isDropKeyHeld(Minecraft.getInstance())
@@ -424,6 +442,7 @@ private fun StorageView(
     pages: BdPageHost<DimensionsNetMenu>,
     workbenches: StorageWorkbenchHost,
     sidePanels: StorageSidePanelHost,
+    onSearchFocus: (Boolean) -> Unit,
     act: StorageAct,
 ) {
     val text = layout.text
@@ -521,7 +540,10 @@ private fun StorageView(
             },
         ) {
             BdMainPage(page.main) {
-                StorageToolbar(controller, act, text, width, searchFocus) { searchFocused = it }
+                StorageToolbar(controller, act, text, width, searchFocus) {
+                    searchFocused = it
+                    onSearchFocus(it)
+                }
                 Spacer(Modifier.height(3.dp))
                 StorageCategoryBar(controller, act, text, width)
                 Spacer(Modifier.height(3.dp))

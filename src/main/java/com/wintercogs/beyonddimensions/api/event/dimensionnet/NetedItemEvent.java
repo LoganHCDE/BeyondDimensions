@@ -13,7 +13,7 @@ import java.util.Objects;
  * Event for changes to the binding between a {@link NetedItem} or subclass and a dimensional network.
  * <p>
  * Items have no reliable, uniform end-of-life signal. This event covers only active binding and unbinding
- * through {@link NetedItem#setNet(ItemStack, net.minecraft.world.entity.player.Player)}.
+ * through manual use or crafting.
  * No unbinding event is dispatched when an item is destroyed, cleared, merged or otherwise disappears.
  */
 public abstract class NetedItemEvent extends MutableEvent
@@ -46,7 +46,7 @@ public abstract class NetedItemEvent extends MutableEvent
     }
 
     /**
-     * Get the live item stack instance that changed.
+     * Get the bound or unbound stack. A quick craft supplies the result before it merges into the inventory.
      * <p>
      * The stack is already in the binding state described by the event; listeners should not modify it.
      */
