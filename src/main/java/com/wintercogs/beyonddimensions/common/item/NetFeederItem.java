@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.item;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
@@ -117,6 +118,7 @@ public class NetFeederItem extends BaseMachineItem
 
     private static void eat(ServerLevel level, Player player, UnifiedStorage storage, ItemStack foodStack)
     {
+        NetSaves.onNetUsed(player);
         // ItemStack supplies remainders such as bowls and bottles; the Item method of the same name does not handle them.
         ItemStack remaining = EventHooks.onItemUseFinish(player, foodStack.copy(), 0, foodStack.finishUsingItem(level, player));
         if (!remaining.isEmpty())
