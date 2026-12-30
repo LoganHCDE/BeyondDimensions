@@ -33,7 +33,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.PlayerInventoryWrapper;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -184,7 +183,7 @@ public class NetMagnetItem extends BaseMachineItem
         // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
         boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(filteredItem, original.getCount(), true).amount() < original.getCount()
                 || inventoryOpen && target != PickupTarget.NETWORK_ONLY
-                && player.getInventory().getNonEquipmentItems().stream().anyMatch(slot -> slot.isEmpty() || slot.getCount() < slot.getMaxStackSize() && ItemStack.isSameItemSameComponents(slot, original));
+                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(original) >= 0);
         if (!fits)
             return;
         WorldPickup.reserve(itemEntity);
@@ -231,14 +230,14 @@ public class NetMagnetItem extends BaseMachineItem
         player.onItemPickup(itemEntity);
     }
 
-    // Insert into the player's inventory and return any excess.
+    // Insert into the player's inventory in the order of a vanilla pickup, with the off hand after the selected slot, and return any excess.
     private static ItemStack intoInventory(Player player, ItemStack stack)
     {
         if (stack.isEmpty())
             return stack;
         try (Transaction tx = Transaction.openRoot())
         {
-            int inserted = ResourceHandlerUtil.insertStacking(PlayerInventoryWrapper.of(player).getMainSlots(), ItemResource.of(stack), stack.getCount(), tx);
+            int inserted = PlayerInventoryWrapper.of(player).insert(ItemResource.of(stack), stack.getCount(), tx);
             tx.commit();
             return stack.copyWithCount(stack.getCount() - inserted);
         }
