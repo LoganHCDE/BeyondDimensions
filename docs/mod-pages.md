@@ -10,9 +10,9 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 
 ### One network for everything
 
-- Items, fluids and Forge Energy, plus chemicals, mana, source and warden souls when Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls is installed. The last three have no Minecraft 26.4 version yet.
+- Store items, fluids and energy in the same network.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
-- The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
+- Left-click a stored fluid with a bucket, tank or other container to fill it. Right-click a storage slot to empty it.
 
 ![The crafting terminal holding energy, fluids, chemicals, mana, source and items](https://raw.githubusercontent.com/Frostbite-time/BeyondDimensions/1.21.1/docs/images/en/terminal.png)
 
@@ -32,11 +32,11 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 | Block | What it does |
 | --- | --- |
 | Dimensional Network Pathway | Opens the whole network to pipes, hoppers and other mods' storage |
-| Dimensional Network Energy Pathway | Does the same for Forge Energy, with a live flow graph, and can push energy out |
+| Dimensional Network Energy Pathway | Does the same for energy, with a live flow graph, and can push energy out |
 | Network Interface | Pulls resources out of the network, or takes them in from outside |
 | Network Pump | Pulls resources from neighboring containers into the network |
 | Network Hopper | Collects dropped items, XP orbs and fluids |
-| Network Furnace, Blast Furnace and Smoker | Smelters that take inputs and fuel straight from the network |
+| Network Furnace, Blast Furnace and Smoker | Mark inputs on the left and fuel on the right. The furnace takes both from the network. |
 | Stock Emitter | Emits a redstone signal while a resource in the network is above or below a threshold |
 | Network Terminal | Opens the network with a crafting grid |
 | Network Controller | Manages a network's members and permissions |
@@ -47,9 +47,9 @@ Machines have filters, per-side input and output settings and redstone control. 
 
 | Item | What it does |
 | --- | --- |
-| Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
+| Portable Network Terminal | Your terminal, in the inventory or a Trinkets slot |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
-| Network Feeder | Feeds you automatically |
+| Network Feeder | Mark food to eat from the network. An empty filter allows no food. |
 | Network Restocker | Restocks your inventory automatically |
 | XP Rod | Stores and returns experience, or keeps you at a set level |
 
@@ -73,7 +73,7 @@ The default scheme is Beyond Dimensions Casing. Use the palette button in the to
 
 ## Compatibility
 
-On Minecraft 26.4 the mod works with Applied Energistics 2, Mekanism, Curios, JEI and Jade. The other mods in this table, and EMI, have no 26.4 version yet; they work on the versions of Minecraft they support.
+On Fabric 26.4 the mod works with [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), JEI, Jade and Mod Menu. The integrations in the table below are for other versions or loaders.
 
 Worlds from the 26.x versions load directly. Networks and machines of a Minecraft 1.21.1 world last saved with 0.9 are imported when it first starts on 26.4, but not if the world was opened on another 26.x version before. In that case, bound items and old machines have to be bound again. Back up the world first: a network that can't be read is skipped and named in the log, and trying again needs that backup.
 
@@ -92,22 +92,21 @@ Inventory Profiles Next is turned off in Beyond Dimensions' screens.
 
 ## Installation
 
-Download the file for your Minecraft version; its file page lists the dependencies it needs. Versions with the CompixelUI interface also need:
-
-- [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with;
-- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another compatible Kotlin runtime mod).
+Download Beyond Dimensions and `compixel-fabric-26.4-0.3.4.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put both jars in your `mods` folder. Install [Fabric API](https://modrinth.com/mod/fabric-api) 0.170.1 and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) 1.14.4 or newer versions for Minecraft 26.4.
 
 ## Supported versions
 
 | Minecraft | Loader | Status |
 | --- | --- | --- |
-| 26.4 | NeoForge | Active |
+| 26.4 | Fabric | Beta |
+| 26.4 | NeoForge | Beta |
+| 26.4 | Forge | Beta |
 | 26.3 | NeoForge | Active |
 | 26.2 | NeoForge | Active |
 | 26.1 | NeoForge | Active |
 | 1.21.11 | NeoForge | No longer updated |
 | 1.21.1 | NeoForge | Active |
-| 1.20.1 | Forge | Active |
+| 1.20.1 | Forge | Fix backports only |
 | 1.12.2 | Forge | No longer updated |
 
 ## Customization

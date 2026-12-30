@@ -112,7 +112,7 @@ public class NetTerminalBlock extends NetedBlock implements EntityBlock
                 DimensionsNetMenu.open(player, blockEntity);
             else
                 player.sendSystemMessage(Component.translatable(blockEntity.getNetId() >= 0
-                        ? "msg.beyonddimensions.error_item_net" : "msg.beyonddimensions.item_need_bound"));
+                        ? "msg.beyonddimensions.error_item_net" : "msg.beyonddimensions.block_need_bound"));
         }
         return InteractionResult.SUCCESS;
     }

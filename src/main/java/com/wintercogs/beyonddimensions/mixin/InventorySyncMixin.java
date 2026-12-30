@@ -44,6 +44,9 @@ abstract class InventorySyncMixin implements PendingDrops
     {
         if (player.level().isClientSide() && (Object) this instanceof BDBaseMenu)
         {
+            // The server sends one full inventory update on close. A click sent before it
+            // arrives must use that revision or vanilla sends another snapshot over later drops.
+            player.inventoryMenu.incrementStateId();
             var inventory = (InventorySyncMixin) (Object) player.inventoryMenu;
             inventory.beyonddimensions$atClose = player.inventoryMenu.getItems().stream().map(ItemStack::copy).toList();
             inventory.beyonddimensions$drops = new int[inventory.beyonddimensions$atClose.size()];
