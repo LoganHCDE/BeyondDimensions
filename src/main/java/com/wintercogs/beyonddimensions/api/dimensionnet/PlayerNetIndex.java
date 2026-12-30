@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 import com.mojang.serialization.Codec;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
+import com.wintercogs.beyonddimensions.util.SaveOrigin;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
@@ -31,6 +32,7 @@ final class PlayerNetIndex extends SavedData
     private static final String PRIMARY_NET_ENTRIES = "primary_net_entries";
     private static final String PLAYER_ID = "player_id";
     private static final String PRIMARY_NET_ID = "primary_net_id";
+    private static final String ORIGIN = "origin";
     private static final Codec<PlayerNetIndex> CODEC = CompoundTag.CODEC.xmap(PlayerNetIndex::fromTag, PlayerNetIndex::toTag);
     private static final SavedDataType<PlayerNetIndex> SAVED_DATA_TYPE = new SavedDataType<>(
             BeyondDimensions.makeId(DATA_NAME),
@@ -59,6 +61,11 @@ final class PlayerNetIndex extends SavedData
      * This mapping is maintained only at runtime and is not saved.
      */
     private final Map<UUID, LinkedHashSet<Integer>> allNetIds = new HashMap<>();
+
+    /**
+     * Copy of the world's origin, in case the network registry is lost.
+     */
+    private SaveOrigin origin = SaveOrigin.CURRENT;
 
     /**
      * Get the player network index, creating it if absent.
@@ -110,6 +117,7 @@ final class PlayerNetIndex extends SavedData
                 BeyondDimensions.LOGGER.warn("Skipped a primary network entry with an unparsable player UUID: {}", playerId);
             }
         }));
+        index.origin = SaveOrigin.CODEC.byName(tag.getStringOr(ORIGIN, ""), SaveOrigin.CURRENT);
         return index;
     }
 
@@ -134,7 +142,16 @@ final class PlayerNetIndex extends SavedData
             entryList.add(data);
         }
         tag.put(PRIMARY_NET_ENTRIES, entryList);
+        if (origin != SaveOrigin.CURRENT)
+        {
+            tag.putString(ORIGIN, origin.getSerializedName());
+        }
         return tag;
+    }
+
+    SaveOrigin savedOrigin()
+    {
+        return origin;
     }
 
     /**
@@ -157,6 +174,11 @@ final class PlayerNetIndex extends SavedData
     void rebuildFromServer(MinecraftServer server)
     {
         clearRuntime();
+        if (origin != SaveOrigin.ofWorld())
+        {
+            origin = SaveOrigin.ofWorld();
+            setDirty();
+        }
         primaryNetIds.putAll(replacedPrimaryNetIds);
         replacedPrimaryNetIds.clear();
         boolean allLoaded = true;

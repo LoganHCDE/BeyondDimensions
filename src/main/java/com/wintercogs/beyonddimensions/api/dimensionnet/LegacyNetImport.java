@@ -186,6 +186,58 @@ final class LegacyNetImport
             LOGGER.info("Finished saving {} imported dimensional networks from Minecraft 1.21.1. The old files are unchanged.", restored.size());
     }
 
+    /**
+     * Whether the saved networks come from an import of the old ones. An import saves every readable old network, deleted ones included, under its number and with its owner
+     */
+    static boolean isImported(MinecraftServer server)
+    {
+        boolean imported = false;
+        try (var paths = Files.list(dataPath(server)))
+        {
+            for (Path path : (Iterable<Path>) paths::iterator)
+            {
+                Matcher matcher = NET_FILE.matcher(path.getFileName().toString());
+                if (!matcher.matches())
+                    continue;
+
+                int id = Integer.parseInt(matcher.group(1));
+                CompoundTag old;
+                try
+                {
+                    old = convertNet(id, parse(bytes(path)));
+                }
+                catch (IOException | RuntimeException e)
+                {
+                    // The import could not read this one either
+                    continue;
+                }
+                Path file = NetRegistryIndex.netFile(server, id);
+                if (!Files.isRegularFile(file))
+                    return false;
+                CompoundTag net;
+                try
+                {
+                    net = parse(bytes(file)).getCompoundOrEmpty("data");
+                }
+                catch (IOException | RuntimeException e)
+                {
+                    return false;
+                }
+                // Deleted after the import
+                if (net.getBooleanOr("deleted", false))
+                    continue;
+                if (old.getBooleanOr("deleted", false) || !net.getString("owner").equals(old.getString("owner")))
+                    return false;
+                imported = true;
+            }
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException("Failed to list the saved dimensional networks", e);
+        }
+        return imported;
+    }
+
     private static void importPrimaryNets(MinecraftServer server, Path path)
     {
         if (!Files.isRegularFile(path))
