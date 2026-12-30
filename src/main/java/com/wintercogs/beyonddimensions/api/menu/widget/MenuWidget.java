@@ -106,6 +106,11 @@ public abstract class MenuWidget
         return true;
     }
 
+    /** Refresh results after a server data pack reload. */
+    public void recipesChanged()
+    {
+    }
+
     /**
      * The menu closed
      */

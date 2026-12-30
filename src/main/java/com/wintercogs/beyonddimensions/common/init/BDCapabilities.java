@@ -6,11 +6,9 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -26,10 +24,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.UUID;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Data attached to the player
@@ -43,7 +39,6 @@ public final class BDCapabilities
     {
     });
     private static final Identifier WORKBENCHES_ID = Identifier.fromNamespaceAndPath(BDConstants.MODID, "crafting_grid");
-    private static final String NEOFORGE_ATTACHMENTS = "neoforge:attachments";
 
     private BDCapabilities()
     {
@@ -57,38 +52,6 @@ public final class BDCapabilities
         });
         PlayerEvent.Clone.BUS.addListener(event ->
                 workbenches(event.getEntity()).copyFrom(workbenches(event.getOriginal())));
-        PlayerEvent.LoadFromFile.BUS.addListener(event -> {
-            if (event.getEntity() instanceof ServerPlayer player)
-                readNeoForgeData(player, event.getPlayerDirectory().toPath());
-        });
-    }
-
-    /**
-     * If the world was previously opened on NeoForge, workstation items are in neoforge:attachments in the player save, which Forge does not read.
-     * Read them once from there if the player has not yet been saved on Forge.
-     */
-    private static void readNeoForgeData(ServerPlayer player, Path directory)
-    {
-        PlayerWorkbenches workbenches = workbenches(player);
-        if (workbenches.loaded())
-            return;
-        MinecraftServer server = player.level().getServer();
-        UUID owner = server.getWorldData().getSinglePlayerUUID();
-        UUID id = owner != null && server.isSingleplayerOwner(player.nameAndId()) ? owner : player.getUUID();
-        Path file = directory.resolve(id + ".dat");
-        if (!Files.isRegularFile(file))
-            return;
-        try
-        {
-            CompoundTag data = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap())
-                    .getCompoundOrEmpty(NEOFORGE_ATTACHMENTS).getCompoundOrEmpty(WORKBENCHES_ID.toString());
-            if (!data.isEmpty())
-                read(workbenches, player.registryAccess(), data);
-        }
-        catch (IOException e)
-        {
-            LOGGER.error("Could not read the workbench items NeoForge saved for {}", player.getScoreboardName(), e);
-        }
     }
 
     private static void read(PlayerWorkbenches workbenches, HolderLookup.Provider registries, CompoundTag tag)
@@ -140,6 +103,23 @@ public final class BDCapabilities
         public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag)
         {
             read(value, registries, tag);
+        }
+    }
+
+    /** Import workstation items only when the player has no native save, even an empty one. */
+    public static void readOtherLoaders(ServerPlayer player, ValueInput input)
+    {
+        String key = WORKBENCHES_ID.toString();
+        if (input.child("ForgeCaps").flatMap(data -> data.child(key)).isPresent())
+            return;
+        for (String loader : List.of("neoforge:attachments", "fabric:attachments"))
+        {
+            Optional<ValueInput> saved = input.child(loader).flatMap(data -> data.child(key));
+            if (saved.isPresent())
+            {
+                PlayerWorkbenches.of(player).deserialize(saved.get());
+                return;
+            }
         }
     }
 }

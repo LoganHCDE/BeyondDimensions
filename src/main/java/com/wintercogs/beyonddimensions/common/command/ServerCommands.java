@@ -121,7 +121,7 @@ public final class ServerCommands
                                         )
 
                                         // --------------------
-                                        // Create a network for a player who does not already own one.
+                                        // Create a network for a player who has no primary network.
                                         // --------------------
                                         .then(
                                                 Commands.literal("create")
@@ -290,14 +290,14 @@ public final class ServerCommands
     }
 
     /**
-     * Create a network for the specified player, who must not currently belong to any network.
+     * Create a network for the specified player, who must have no primary network.
      */
     private static int createNetForPlayer(CommandSourceStack source,
                                           ServerPlayer target,
                                           @Nullable Long slotCapacityOverride,
                                           @Nullable Integer slotMaxSizeOverride) throws CommandSyntaxException
     {
-        // The player must not already have a network.
+        // The player must not already have a primary network.
         DimensionsNet existing = DimensionsNet.getPrimaryNetFromPlayer(target);
         if (existing != null)
         {
@@ -346,7 +346,8 @@ public final class ServerCommands
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(target);
         if (net == null)
         {
-            throw new SimpleCommandExceptionType(Component.literal("Player does not belong to any network: player=" + target.getGameProfile().name())).create();
+            throw new SimpleCommandExceptionType(Component.translatableWithFallback(
+                    "msg.beyonddimensions.no_primary_network", "%s has no primary network.", target.getGameProfile().name())).create();
         }
 
         int netId = net.getId();

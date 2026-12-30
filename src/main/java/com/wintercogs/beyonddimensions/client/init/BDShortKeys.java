@@ -70,7 +70,7 @@ public class BDShortKeys
 
     public static final KeyMapping OPEN_TERMINAL_QUICK_KEY = new KeyMapping(
             "key.beyonddimensions.open_terminal_quick_key",
-            InputConstants.KEY_N,
+            InputConstants.UNKNOWN.getValue(),
             BDShortCutKeyCategory
     );
 

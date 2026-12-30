@@ -64,6 +64,13 @@ public class DimensionsNetTerminalMenu extends DimensionsNetMenu
         }
     }
 
+    @Override
+    public boolean mayReturnToStorage(@NotNull Player player)
+    {
+        // Members retain access when the terminal breaks or goes out of reach.
+        return super.stillValid(player) || stillValid(player);
+    }
+
     /**
      * Anyone holding a terminal can use it regardless of network membership; deletion of the network, removal of the terminal, or absence of the item invalidates it
      */

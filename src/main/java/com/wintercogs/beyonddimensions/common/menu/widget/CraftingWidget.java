@@ -125,6 +125,12 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
     }
 
     @Override
+    public void recipesChanged()
+    {
+        updateResult(null, true);
+    }
+
+    @Override
     public boolean ownsContainer(@NotNull Container container)
     {
         return container == craftSlots;
@@ -335,7 +341,7 @@ public class CraftingWidget extends MenuWidget implements BatchCraftWidget, Reci
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (workbenches.keep() || serverPlayer.hasDisconnected())
             resultSlots.clearContent();
-        else if (!menu.stillValid(player))
+        else if (!menu.mayReturnToStorage(player))
             takeGrid().forEach(stack -> giveTo(player, stack));
         else
             cleanGrid(workbenches.returnToStorage());
