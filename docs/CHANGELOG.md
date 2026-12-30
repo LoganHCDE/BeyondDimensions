@@ -28,6 +28,7 @@
 - Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
 - If the network list and all network files of such a world are lost, the mod no longer imports the old networks a second time. That brought back resources players had already taken out.
 - Holding Space while crafting no longer puts more items into an inventory slot than its own limit allows. Such slots come from other mods.
+- Fire, lava, lightning, explosions and cacti no longer destroy a Compressed Matter Orb lying on the ground.
 
 ## 0.9.1.3 for Minecraft 26.4
 
