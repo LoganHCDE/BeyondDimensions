@@ -328,7 +328,7 @@ final class NetRegistryIndex extends SavedData
         return netIds;
     }
 
-    // Higher numbers in the player list are damage, and a new file with one is not from this mod. Following them would use up the numbers for new networks.
+    // Require evidence from the saved counters before accepting higher numbers left by a missing network or an interrupted save.
     private static final int MAX_LOST_NET_ID = 1_000_000;
     // A file with a higher number cannot be from this mod unless the numbers have come that far
     private static final int MAX_FILE_NET_ID = 999_999_999;
@@ -383,7 +383,7 @@ final class NetRegistryIndex extends SavedData
             PlayerNetIndex players = initialized ? PlayerNetIndex.getIfPresent(server) : null;
             if (players == null || players.savedNextNetId() == 0)
                 throw exception;
-            BeyondDimensions.LOGGER.warn("Could not read the network numbers used on Minecraft 1.21.1. Using the next number saved in the player list, {}.", players.savedNextNetId(), exception.getCause());
+            BeyondDimensions.LOGGER.warn("Could not read the network numbers used on Minecraft 1.21.1. Startup will continue using the next number saved in the player list, {}.", players.savedNextNetId());
         }
         // An interrupted import may have saved only some networks; import the rest, but do not repeat a completed import
         if (!initialized)
