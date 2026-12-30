@@ -38,6 +38,7 @@ import com.wintercogs.beyonddimensions.common.menu.DimensionsNetMenu
 import com.wintercogs.beyonddimensions.common.menu.widget.StorageSort
 import com.wintercogs.beyonddimensions.common.menu.widget.slot.DisorderedStackTypedSlot
 import com.wintercogs.beyonddimensions.config.ClientConfigRuntime
+import com.wintercogs.beyonddimensions.util.TooltipHelper
 import dev.compixel.forge.item.ItemIcon
 import dev.compixel.forge.slots.ComposeMenuSlots
 import dev.compixel.host.gameState
@@ -181,7 +182,9 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
                 if (sidePanels.activeId == StorageSidePanels.CATEGORY_EDITOR) sidePanels.close()
             },
         )
-    internal val layout = StorageLayout(storageMenu, workbenches)
+    internal var layout by mutableStateOf(StorageLayout(storageMenu, workbenches))
+        private set
+    private var resourceEpoch = TooltipHelper.epoch()
 
     init {
         fitViewportCallback = controller::fitViewport
@@ -217,6 +220,13 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
     override fun inventoryTick() {
         dropKeyDown = isDropKeyHeld(Minecraft.getInstance())
         super.inventoryTick()
+        val epoch = TooltipHelper.epoch()
+        if (epoch != resourceEpoch) {
+            resourceEpoch = epoch
+            layout = StorageLayout(storageMenu, workbenches)
+            storageMenu.markForceAllUpdateClientView()
+            storageMenu.updateViewerStorage(false)
+        }
         controller.tick()
     }
 
@@ -355,7 +365,7 @@ internal fun fittedGridSize(
 ): Pair<Int, Int> {
     val (columns, fitRows) =
         availableGridSize(screenWidth, screenHeight, sidePanelWidth, preferredColumns, bottomHeight)
-    return columns to fitRows.coerceAtMost(preferredRows).coerceAtLeast(2)
+    return columns to fitRows.coerceAtMost(preferredRows).coerceAtLeast(1)
 }
 
 internal fun storageUiScale(
@@ -424,13 +434,14 @@ private fun StorageView(
         if (activePanel != null && !page.main) page.open(BdPages.MAIN)
     }
 
-    BdScreenFrame {
+    BdScreenFrame { available ->
         val width = contentWidth(gridColumns)
         val lastPanel = remember { arrayOfNulls<ActiveSidePanel>(1) }
         activePanel?.let { lastPanel[0] = it }
+        val panelSpace = (available.width.value.toInt() - CHROME_WIDTH - width).coerceAtLeast(0)
         val panelWidth by
         animateIntAsState(
-            activePanel?.totalWidth ?: 0,
+            minOf(activePanel?.totalWidth ?: 0, panelSpace),
             tween(SIDE_PANEL_MILLIS, easing = FastOutSlowInEasing),
             label = "side panel",
         )
@@ -506,6 +517,7 @@ private fun StorageView(
             }
             val panel = lastPanel[0]
             if (panelWidth > 0 && panel != null) {
+                val fittedWidth = minOf(panel.totalWidth, panelSpace)
                 Box(
                     Modifier.matchParentSize()
                         .padding(
@@ -516,17 +528,17 @@ private fun StorageView(
                         .graphicsLayer { alpha = mainAlpha },
                     contentAlignment = Alignment.TopEnd,
                 ) {
-                    Box(Modifier.width(panelWidth.dp).fillMaxHeight().clipToBounds()) {
+                    Box(Modifier.width(minOf(panelWidth, fittedWidth).dp).fillMaxHeight().clipToBounds()) {
                         Row(
                             Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
-                                .width(panel.totalWidth.dp)
+                                .width(fittedWidth.dp)
                                 .fillMaxHeight()
                         ) {
                             Spacer(Modifier.width(GAP.dp))
                             OreVerticalDivider()
                             Spacer(Modifier.width(GAP.dp))
                             key(panel.id) {
-                                BdScrollColumn(Modifier.width(panel.contentWidth.dp).fillMaxHeight()) {
+                                BdScrollColumn(Modifier.weight(1f).fillMaxHeight()) {
                                     with(sidePanels) {
                                         Content(panel.id, shown = activePanel?.id == panel.id && page.main)
                                     }

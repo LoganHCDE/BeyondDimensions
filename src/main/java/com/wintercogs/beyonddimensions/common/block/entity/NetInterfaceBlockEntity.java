@@ -179,13 +179,13 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
     {
         if (level == null || !needsCapabilityUpdate) return;
 
+        needsCapabilityUpdate = false;
         handlerCache.clear();
 
         for (Direction dir : directions)
         {
             BlockPos targetPos = this.getBlockPos().relative(dir);
             BlockEntity neighbor = level.getBlockEntity(targetPos);
-            // Composters and cauldrons have no block entity
             if (!(neighbor instanceof NetedBlockEntity))
             {
                 Multimap<Identifier, Object> handlers = ArrayListMultimap.create();
@@ -195,14 +195,15 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
                             if (handler != null)
                             {
                                 handlers.put(resourceLocation, handler);
+                                // A strict block change can remove a composter or cauldron without invalidating its handler.
+                                if (neighbor == null)
+                                    needsCapabilityUpdate = true;
                             }
                         }
                 );
                 handlerCache.put(dir, handlers);
             }
         }
-
-        needsCapabilityUpdate = false;
     }
 
     public void setNeedsCapabilityUpdate()
