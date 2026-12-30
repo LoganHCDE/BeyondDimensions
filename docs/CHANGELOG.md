@@ -27,6 +27,7 @@
 - Flowing water or lava that an older version kept in a network turns into normal water or lava instead of Error Data.
 - Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
 - If the network list and all network files of such a world are lost, the mod no longer imports the old networks a second time. That brought back resources players had already taken out.
+- Holding Space while crafting no longer puts more items into an inventory slot than its own limit allows. Such slots come from other mods.
 
 ## 0.9.1.3 for Minecraft 26.4
 
