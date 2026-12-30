@@ -1,16 +1,33 @@
 package com.wintercogs.beyonddimensions.mixin;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.PlayerMoves;
 import com.wintercogs.beyonddimensions.common.init.BDAttachments;
 import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import com.wintercogs.beyonddimensions.common.menu.InventoryWatch;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ArmorStandItem;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.EndCrystalItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MinecartItem;
+import net.minecraft.world.item.MobBucketItem;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerMixin implements InventoryWatch
@@ -20,6 +37,46 @@ abstract class ServerPlayerMixin implements InventoryWatch
     private void beyonddimensions$readOtherLoaders(ValueInput input, CallbackInfo ci)
     {
         BDAttachments.readOtherLoaders((ServerPlayer) (Object) this, input);
+    }
+
+    @Inject(method = "initMenu", at = @At("TAIL"))
+    private void beyonddimensions$watchMoves(AbstractContainerMenu menu, CallbackInfo ci)
+    {
+        PlayerMoves.onMenuOpened((ServerPlayer) (Object) this, menu);
+    }
+
+    @Inject(method = "doCloseContainer", at = @At("HEAD"))
+    private void beyonddimensions$onMenuClosing(CallbackInfo ci)
+    {
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        PlayerMoves.onMenuClosing(player, player.containerMenu);
+    }
+
+    @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("RETURN"))
+    private void beyonddimensions$onItemDropped(ItemStack stack, boolean thrownFromHand, Prediction prediction, CallbackInfoReturnable<ItemEntity> cir)
+    {
+        if (cir.getReturnValue() != null)
+            PlayerMoves.onDrop((ServerPlayer) (Object) this, cir.getReturnValue());
+    }
+
+    // Placing a boat or throwing a trident transfers an item to an entity without calling drop().
+    // Minecraft records the item use at the time of the action, even if the player has already switched slots.
+    @Inject(method = "awardStat", at = @At("HEAD"))
+    private void beyonddimensions$onEntityItemUsed(Stat<?> stat, int amount, CallbackInfo ci)
+    {
+        if (stat.getType() != Stats.ITEM_USED || amount <= 0)
+            return;
+        Object item = stat.getValue();
+        if (item instanceof BoatItem || item instanceof MinecartItem || item instanceof TridentItem
+                || item instanceof HangingEntityItem || item instanceof ArmorStandItem || item instanceof EndCrystalItem
+                || item instanceof MobBucketItem || item instanceof SpawnEggItem)
+            PlayerMoves.onItemGivenAway((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "die", at = @At("HEAD"))
+    private void beyonddimensions$onInventoryDropped(DamageSource source, CallbackInfo ci)
+    {
+        PlayerMoves.onItemGivenAway((ServerPlayer) (Object) this);
     }
 
     @Unique private int beyonddimensions$watchTicks;

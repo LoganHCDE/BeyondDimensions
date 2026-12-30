@@ -2,6 +2,7 @@ package com.wintercogs.beyonddimensions.common.menu.interaction;
 
 import com.wintercogs.beyonddimensions.api.capability.helper.CapabilityHelper;
 import com.wintercogs.beyonddimensions.api.capability.helper.wrapper.IStackHandlerWrapper;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotClick;
@@ -186,6 +187,8 @@ public final class BuiltinSlotInteractions
     {
         IStackKey<?> clicked = c.clicked().key();
         boolean xp = isXp(clicked);
+        // XP can move without changing an inventory slot.
+        NetSaves.onNetUsed(c.player());
         int levels = XpExchangeItem.getXpLevelPerAction(c.carried());
         if (c.isRight())
         {
