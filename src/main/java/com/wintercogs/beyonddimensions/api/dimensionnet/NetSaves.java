@@ -2,7 +2,6 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 
 import com.google.common.collect.Lists;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import com.wintercogs.beyonddimensions.mixin.PlayerListAccessor;
 import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.SafeNbtFile;
@@ -20,6 +19,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +54,9 @@ public final class NetSaves
     private static long nextPlayerSave = System.nanoTime();
     // Spreads the waiting players over the shortest pause between two saves of the networks
     private static long longestPlayerPause = PAUSE;
+    private static long nextMovedPlayerSave = System.nanoTime();
+    // Whether networks were saved after the last save of all players
+    private static boolean aheadOfPlayers;
     /**
      * Merged, deleted or receiving networks whose last write did not work out. The indexes must not get ahead of them
      */
@@ -97,8 +100,22 @@ public final class NetSaves
     {
         if (changed && System.nanoTime() - lastSave >= Math.max(PAUSE, pauseForCost()))
             save(server);
-        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L && server.isRunning() && server.isAutoSave())
-            saveNextPlayer(server);
+        if (!server.isRunning() || !server.isAutoSave())
+            return;
+        long now = System.nanoTime();
+        boolean directDue = !WAITING_PLAYERS.isEmpty() && now - nextPlayerSave >= 0L;
+        boolean indirectDue = aheadOfPlayers && now - nextMovedPlayerSave >= 0L;
+        // A busy server can have a direct transfer waiting every tick. Give chest users a turn once a second.
+        if (directDue && indirectDue && server.getTickCount() % 20 == 0)
+        {
+            if (saveNextMovedPlayer(server))
+                return;
+            indirectDue = false;
+        }
+        if (directDue && saveNextPlayer(server))
+            return;
+        if (indirectDue)
+            saveNextMovedPlayer(server);
     }
 
     private static long pauseForCost()
@@ -115,11 +132,17 @@ public final class NetSaves
             save(player.level().getServer());
         NET_USERS.remove(player.getUUID());
         WAITING_PLAYERS.remove(player.getUUID());
+        PlayerMoves.onLogout(player);
+    }
+
+    static void onAllPlayersSaved()
+    {
+        aheadOfPlayers = false;
     }
 
     /**
      * Save this player with the networks, because something moved between the two. What was taken would otherwise be in neither file until
-     * the next autosave, and what was stored in both. Players with a screen of this mod open are saved anyway.
+     * the next autosave, and what was stored in both.
      */
     public static void onNetUsed(Player player)
     {
@@ -135,6 +158,9 @@ public final class NetSaves
         NET_USERS.clear();
         WAITING_PLAYERS.clear();
         nextPlayerSave = System.nanoTime();
+        nextMovedPlayerSave = System.nanoTime();
+        aheadOfPlayers = false;
+        PlayerMoves.clear();
         UNSAVED_MERGES.clear();
         LOGGED_PROBLEMS.clear();
     }
@@ -151,11 +177,12 @@ public final class NetSaves
             return;
         lastSave = System.nanoTime();
         lastCost = lastSave - start;
+        aheadOfPlayers = true;
         if (WAITING_PLAYERS.isEmpty() && lastSave - nextPlayerSave > 0L)
             nextPlayerSave = lastSave;
         for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
-            if (NET_USERS.contains(player.getUUID()) || player.containerMenu instanceof BDBaseMenu)
+            if (NET_USERS.contains(player.getUUID()))
                 WAITING_PLAYERS.add(player.getUUID());
         }
         NET_USERS.clear();
@@ -164,16 +191,43 @@ public final class NetSaves
 
     // Writing a player file takes milliseconds, so save one per tick at most. At 20 ticks per second 200 players are done after ten seconds.
     // With more players or slower ticks it takes longer.
-    private static void saveNextPlayer(MinecraftServer server)
+    private static boolean saveNextPlayer(MinecraftServer server)
     {
         long start = System.nanoTime();
-        UUID playerId = WAITING_PLAYERS.iterator().next();
-        WAITING_PLAYERS.remove(playerId);
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        if (player != null && player.connection != null)
+        for (Iterator<UUID> players = WAITING_PLAYERS.iterator(); players.hasNext(); )
+        {
+            ServerPlayer player = server.getPlayerList().getPlayer(players.next());
+            if (player != null && PlayerMoves.hasUnsavedItems(player))
+                continue;
+            players.remove();
+            if (player != null)
+                savePlayer(server, player);
+            // Counted from when it was due, not from now. Otherwise every player would wait for up to one more tick.
+            nextPlayerSave += Math.min(longestPlayerPause, (System.nanoTime() - start) * PLAYER_COST_FACTOR);
+            return true;
+        }
+        nextPlayerSave = start;
+        return false;
+    }
+
+    // Less urgent than the others. They never take more than their share of the time, even if some of them wait longer.
+    private static boolean saveNextMovedPlayer(MinecraftServer server)
+    {
+        long start = System.nanoTime();
+        ServerPlayer player = PlayerMoves.next(server);
+        if (player == null)
+            return false;
+        savePlayer(server, player);
+        long end = System.nanoTime();
+        nextMovedPlayerSave = end + (end - start) * PLAYER_COST_FACTOR;
+        return true;
+    }
+
+    private static void savePlayer(MinecraftServer server, ServerPlayer player)
+    {
+        PlayerMoves.onPlayerSaved(player);
+        if (player.connection != null)
             ((PlayerListAccessor) server.getPlayerList()).beyonddimensions$getPlayerIo().save(player);
-        // Counted from when it was due, not from now. Otherwise every player would wait for up to one more tick.
-        nextPlayerSave += Math.min(longestPlayerPause, (System.nanoTime() - start) * PLAYER_COST_FACTOR);
     }
 
     /**
