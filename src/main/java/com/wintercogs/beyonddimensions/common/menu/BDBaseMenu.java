@@ -1,6 +1,7 @@
 package com.wintercogs.beyonddimensions.common.menu;
 
 import com.google.common.base.Suppliers;
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotClick;
 import com.wintercogs.beyonddimensions.api.menu.interaction.SlotInteractions;
 import com.wintercogs.beyonddimensions.api.menu.widget.BatchCraftWidget;
@@ -401,6 +402,7 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
             setCarried(ItemStack.EMPTY);
         }
         super.removed(player);
+        NetSaves.onNetUsed(player);
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();
         for (MenuWidget widget : widgets) widget.removed(player);

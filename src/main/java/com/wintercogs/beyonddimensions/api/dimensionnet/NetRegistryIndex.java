@@ -84,6 +84,14 @@ final class NetRegistryIndex extends SavedData
         return server.getDataStorage().computeIfAbsent(SAVED_DATA_TYPE);
     }
 
+    @Override
+    public void setDirty(boolean dirty)
+    {
+        super.setDirty(dirty);
+        if (dirty)
+            NetSaves.markChanged();
+    }
+
     /**
      * Read the network registry from disk.
      *

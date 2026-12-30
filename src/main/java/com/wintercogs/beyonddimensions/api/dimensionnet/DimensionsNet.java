@@ -159,6 +159,10 @@ public class DimensionsNet extends SavedData
      */
     public static void tickLoaded(ServerTickEvent.Pre event)
     {
+        // Before this tick changes anything, so that the files match the chunks Minecraft saves in this tick
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null)
+            NetSaves.tick(server);
         // Tasks may load other networks, so iterate over a copy; newly loaded networks start on the next tick
         for (DimensionsNet net : List.copyOf(LOADED))
         {
@@ -173,6 +177,15 @@ public class DimensionsNet extends SavedData
     public static void forgetLoaded(ServerStoppedEvent event)
     {
         LOADED.clear();
+        NetSaves.reset();
+    }
+
+    @Override
+    public void setDirty(boolean dirty)
+    {
+        super.setDirty(dirty);
+        if (dirty)
+            NetSaves.markChanged();
     }
 
     // Basic functions
