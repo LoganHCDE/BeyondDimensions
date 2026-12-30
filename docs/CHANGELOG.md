@@ -28,6 +28,7 @@
 - Quick clicks on "+", "-", switches and mode buttons of machines and the XP Rod all count on a slow connection.
 - If the network list and all network files of such a world are lost, the mod no longer imports the old networks a second time. That brought back resources players had already taken out.
 - Fire, lava, lightning, explosions and cacti no longer destroy a Compressed Matter Orb lying on the ground.
+- When a machine breaks, an item that already has 16 orbs, shulker boxes, bundles or other containers inside each other drops as itself. It no longer goes into one more orb.
 
 ## 0.9.1.3 for Minecraft 26.4
 
