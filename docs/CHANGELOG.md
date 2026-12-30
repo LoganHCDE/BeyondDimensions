@@ -34,7 +34,6 @@
 - The Network Feeder skips food that is still on cooldown.
 - Other mods can read the Dimensional Network Generator tooltip on a dedicated server.
 - The Network Magnet respects other mods that block a pickup.
-- Taking furnace output into several slots at once counts as one smelting event.
 - Breaking a Network Interface, a network furnace or an older Network Terminal drops its contents even when block drops are off.
 - Shift-clicking a crafted network item in another mod's standard crafting menu now binds it once and keeps any existing binding.
 - Large stacks of Unstable Space-Time Fragments split into normal stacks when they stabilize.
@@ -42,7 +41,7 @@
 - Mobs and armor stands can no longer use a Network Restocker or Network Magnet.
 - A comparator now detects even one occupied slot in a Network Interface.
 - You can collect furnace output while holding more of the same item on the cursor.
-- Other mods now receive the smelting event when you collect network furnace output.
+- Other mods now receive one smelting event when you collect network furnace output, even across several slots.
 - Network Interfaces, Pumps and Furnaces can transfer items through decorated pots, jukeboxes, shelves and composters.
 - Network Interfaces and Pumps can transfer full buckets of water or lava through cauldrons.
 - Network Furnaces, Blast Furnaces and Smokers give stored XP to the player who takes the result.
@@ -61,6 +60,8 @@
 
 ### Storage transfers
 
+- Dropping items from storage no longer duplicates items another mod takes during the drop.
+- A drop request that arrives after you disconnect leaves your items in storage.
 - A vanilla hopper with every slot occupied can skip items that would never fit when pulling from a Network Pathway.
 - Saving a large network takes less server time.
 - Dropping items or loading a creative hotbar after closing a long-open chest now shows the correct counts.
@@ -68,7 +69,6 @@
 - Mouse Tweaks wheel transfers are disabled in terminals because they could move the wrong stack.
 - The server confirms how many items remain after you close a terminal and drop items.
 - Opening the creative inventory right after closing a terminal no longer loses or duplicates a stack.
-- Loading a saved creative hotbar just after closing a terminal no longer leaves the old hotbar on screen.
 - When the two shortcuts share a key, sneaking stores the stack you hold before Pick Block can switch slots.
 - Picking a potted flower with an empty hand now takes the flower from storage.
 - Storing the held stack no longer duplicates it or deletes another item when an add-on switches hotbar slots.
@@ -76,13 +76,12 @@
 - Filling a bucket on the cursor no longer strips extra data from a fluid.
 - Pipes and interfaces leave fluids in storage if Forge cannot carry all their data.
 - Closing the terminal during a crafting event no longer returns ingredients you already used.
-- Network members can still return work area items to storage on death or when a terminal breaks, gets dropped or goes out of reach.
-- Reloading data packs updates open work areas before they can spend ingredients on disabled recipes.
+- Reloading data packs removes disabled recipes from open work areas and keeps the selected stonecutting recipe if it still exists.
 - Deleting a network no longer lets add-ons collect its contents twice.
 - Refused transfers now respect both the amount per resource and the number of kinds the network can hold.
 - You cannot delete a network while a transfer is in progress.
 - All four work areas keep their items and settings when you open a Fabric world.
-- Closing a terminal after returning a stack to its original slot now restores its count.
+- Closing a terminal right after moving items now shows the correct inventory counts.
 - The terminal accepts a short burst of clicks after a lag spike.
 - If you lose access to a network, the work area returns your items to you or drops them at your feet.
 - Clicks and recipe transfers can still identify a resource that just ran out.
@@ -94,7 +93,6 @@
 - Spectators can inspect network blocks they have permission to open without moving items.
 - Opening a terminal as a spectator no longer shows a rejected action in chat.
 - Spectators can no longer rename networks.
-- Guests who keep items in a public terminal now find them in the work area when they log back in.
 - Forge uses one network channel so players with JourneyMap can join without raising the server channel limit.
 - When you lose your last network, you get your saved work area items back right away or the next time you log in.
 - Connectors tell you when you join a network or become a manager.
@@ -111,6 +109,7 @@
 
 ### Interface
 
+- Open machine and network screens now update their labels and item names when you reload language files.
 - The narrator reads focused machine settings, sides, tabs and storage controls.
 - The narrator identifies the network search field and rename button, each setting choice and the plus and minus buttons.
 - A focused switch announces its new state even if the server takes time to reply.
@@ -119,8 +118,6 @@
 - The terminal palette accepts six-digit colors as opaque.
 - The Network Controller no longer cuts off the label for your own account in French.
 - The narrator uses the same name for the Network Controller as the block.
-- The creative inventory shows pickups and items removed by commands after you edit a slot.
-- Dropping an item after closing a terminal no longer undoes a quick click in a chest.
 - The German feeder hint and the French, Japanese and Korean binding instructions now match the names used in the game.
 - The network switcher centers the message for players without a network, even when it wraps.
 - The network switcher tells new players to create or join a network.
@@ -133,7 +130,6 @@
 - Hover over a member in the Network Controller list or Manage panel to see their full name and UUID.
 - Stored items keep their custom tooltip frames.
 - Placing a stack before the server answers a storage click no longer leaves a copy on the cursor.
-- The stonecutter keeps the selected recipe and shows its result after a data pack reload if the recipe is still available.
 - Hover over a suggested search term in the category editor to read the full tag.
 - The default All tab follows language changes even after you save your own categories.
 - The All tab keeps its name if you go back to 0.9.1.2 and save your tabs there.
@@ -144,7 +140,6 @@
 - The storage scale menu makes room for the full name of each option.
 - Machine settings use a dropdown when translated choices would be too wide for separate buttons.
 - The Network Hopper and Magnet leave room for the check box beside each collection option.
-- Sorting storage by creative tab no longer breaks search in the creative inventory.
 - Two quick presses of Shift and Enter now move matching stacks together like a Shift-double-click.
 - The Take menu closes if a different resource moves into its slot.
 - Creative tab sorting works in survival before you open the creative inventory.
@@ -158,7 +153,6 @@
 - The Network Interface, Magnet and Restocker show the whole hotbar at 320 by 240.
 - Filter tooltips no longer claim that a sample is in storage.
 - The scale menu stops at the largest setting you can save.
-- The terminal keeps two storage rows when they fit above the work area.
 - Shift double-click moves matching stacks together even when you hold an item on the cursor.
 - The terminal resumes showing new resources when you release Shift in the color editor.
 - A damaged categories file no longer disconnects you when you open storage.

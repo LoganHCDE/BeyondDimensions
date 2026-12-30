@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDItems
@@ -22,24 +23,24 @@ import net.minecraft.world.item.ItemStack
 class RestockerScreen(menu: NetRestockerMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetRestockerMenu>(menu, title) {
     override val minFitHeightDp: Int = 260
-    private val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_RESTOCKER_ITEM.get()))
     private val templates = menu.flagSlotIds()
     private val inventoryTemplates = templates.take(36)
     private val equipmentTemplates = templates.drop(36)
     private val playerSlots = menu.playerSlotIds()
-    private val text = RestockerText(title.string)
-    private val settingsCache = MachineSettingsCache()
+    private val labels = Localized { RestockerText(title.string) }
+    private val settingsCache = Localized { MachineSettingsCache() }
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetRestockerMenu>) {
+        val text by gameState { labels.current() }
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             settingsLabel = text.settings,
             settingsContent = { shown ->
-                val settings by gameState { settingsCache.rows(container.machineSettings().snapshot()) }
+                val settings by gameState { settingsCache.current().rows(container.machineSettings().snapshot()) }
                 if (settings.firstOrNull()?.section == null) BdSettingsHeading(text.settings)
                 BdMachineSettings(settings, shown) { pick ->
                     gameThread.post { container.requestSetting(pick.setting, pick.value) }
@@ -58,6 +59,7 @@ class RestockerScreen(menu: NetRestockerMenu, inventory: Inventory, title: Compo
 }
 
 private class RestockerText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDItems.NET_RESTOCKER_ITEM.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val templates = tr("ui.beyonddimensions.restocker.templates")

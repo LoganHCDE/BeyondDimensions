@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.api.registry.BDRegistries
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey
 import com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen
+import com.wintercogs.beyonddimensions.client.ui.base.Localized
 import com.wintercogs.beyonddimensions.client.ui.base.tr
 import com.wintercogs.beyonddimensions.client.ui.component.*
 import com.wintercogs.beyonddimensions.common.init.BDBlocks
@@ -38,13 +39,12 @@ import net.minecraft.world.item.ItemStack
 class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<NetStockEmitterMenu>(menu, title) {
     override val minFitHeightDp = 254
-    private val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_STOCK_EMITTER.get()))
     private val markSlot = menu.flagSlotIds().single()
     private val playerSlots = menu.playerSlotIds()
-    private val text = StockEmitterText(title.string)
+    private val labels = Localized { StockEmitterText(title.string) }
     private val emitSetting = BDRegistries.MACHINE_SETTINGS.get().getKey(BDMachineSettings.EMIT.get())
     private val editable = !inventory.player.isSpectator
-    private val settingsCache = MachineSettingsCache()
+    private val settingsCache = Localized { MachineSettingsCache() }
 
     private fun readMark(): String? {
         val key = (container.getSlot(markSlot) as AbstractStackTypedSlot).stack.key()
@@ -57,16 +57,17 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
 
     @Composable
     override fun Content(slots: ComposeMenuSlots<NetStockEmitterMenu>) {
+        val text by gameState { labels.current() }
         val colors = OreTheme.colors
         BdMachineWindow(
             title = text.title,
-            icon = icon,
+            icon = text.icon,
             pages = pages,
             modifier = slots.areaModifier(),
             settingsLabel = text.settings,
             settingsContent = { shown ->
                 val settings by gameState {
-                    settingsCache.rows(container.machineSettings().snapshot()).filter { it.setting != emitSetting }
+                    settingsCache.current().rows(container.machineSettings().snapshot()).filter { it.setting != emitSetting }
                 }
                 if (settings.firstOrNull()?.section == null) BdSettingsHeading(text.settings)
                 BdMachineSettings(settings, shown) { pick ->
@@ -79,7 +80,7 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
             val threshold by gameState { container.threshold() }
             val emitting by gameState { container.emitting() }
             val condition by gameState {
-                settingsCache.rows(container.machineSettings().snapshot()).firstOrNull { it.setting == emitSetting }
+                settingsCache.current().rows(container.machineSettings().snapshot()).firstOrNull { it.setting == emitSetting }
             }
 
             BdSectionLabel(
@@ -137,6 +138,7 @@ class StockEmitterScreen(menu: NetStockEmitterMenu, inventory: Inventory, title:
 }
 
 private class StockEmitterText(val title: String) {
+    val icon = ItemIcon.snapshot(ItemStack(BDBlocks.NET_STOCK_EMITTER.get()))
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val watched = tr("ui.beyonddimensions.emitter.watched")
