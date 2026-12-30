@@ -492,92 +492,95 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                             taken -> isRemoved() ? taken.amount() : inputStorageSlots.insert(slot, taken.key(), taken.amount(), false).amount());
                 }
             }
-            // 2. If automatic sorting is enabled, perform a quick sort every tick.
-            if (sortMode() == AutoSortMode.OPEN)
+        }
+        // 2. If automatic sorting is enabled, perform a quick sort every tick. This needs no network.
+        if (sortMode() == AutoSortMode.OPEN)
+        {
+            long[] amounts = new long[capacity]; // Amount by type
+            Map<IStackKey<?>, List<Integer>> groupSlots = new HashMap<>(); // Slots by type
+            Map<IStackKey<?>, Long> groupTotal = new HashMap<>(); // Total per type
+            List<Integer> emptySlots = new ArrayList<>(); // Available empty slots
+
+            for (int i = 0; i < capacity; i++)
             {
-                long[] amounts = new long[capacity]; // Amount by type
-                Map<IStackKey<?>, List<Integer>> groupSlots = new HashMap<>(); // Slots by type
-                Map<IStackKey<?>, Long> groupTotal = new HashMap<>(); // Total per type
-                List<Integer> emptySlots = new ArrayList<>(); // Available empty slots
-
-                for (int i = 0; i < capacity; i++)
+                KeyAmount stack = inputStorageSlots.getStackBySlot(i);
+                if (stack.isEmpty())
                 {
-                    KeyAmount stack = inputStorageSlots.getStackBySlot(i);
-                    if (stack.isEmpty())
-                    {
-                        emptySlots.add(i);
-                        continue;
-                    }
-
-                    IStackKey<?> key = stack.key();
-                    long amount = stack.amount();
-                    amounts[i] = amount;
-                    groupSlots.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
-                    groupTotal.put(key, groupTotal.getOrDefault(key, 0L) + amount);
+                    emptySlots.add(i);
+                    continue;
                 }
 
-                // Distribute each item type as evenly as possible among existing and available empty slots. Expand the target list, then move surplus with two pointers.
-                for (Map.Entry<IStackKey<?>, List<Integer>> entry : groupSlots.entrySet())
+                IStackKey<?> key = stack.key();
+                long amount = stack.amount();
+                amounts[i] = amount;
+                groupSlots.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+                groupTotal.put(key, groupTotal.getOrDefault(key, 0L) + amount);
+            }
+
+            // Distribute each item type as evenly as possible among existing and available empty slots. Expand the target list, then move surplus with two pointers.
+            for (Map.Entry<IStackKey<?>, List<Integer>> entry : groupSlots.entrySet())
+            {
+                List<Integer> typedSlots = entry.getValue();
+                // After a recipe is removed, items left in slots cannot be reinserted after removal, so exclude them from sorting.
+                if (!inputStorageSlots.isStackValid(typedSlots.getFirst(), entry.getKey()))
+                    continue;
+                long total = groupTotal.get(entry.getKey());
+
+                int k = (int) Math.min(total, typedSlots.size() + emptySlots.size());
+
+                while (typedSlots.size() < k && !emptySlots.isEmpty())
                 {
-                    List<Integer> typedSlots = entry.getValue();
-                    // After a recipe is removed, items left in slots cannot be reinserted after removal, so exclude them from sorting.
-                    if (!inputStorageSlots.isStackValid(typedSlots.getFirst(), entry.getKey()))
-                        continue;
-                    long total = groupTotal.get(entry.getKey());
+                    int idx = emptySlots.remove(emptySlots.size() - 1);
+                    typedSlots.add(idx);
+                }
 
-                    int k = (int) Math.min(total, typedSlots.size() + emptySlots.size());
+                long base = total / k;
+                int extra = (int) (total % k);
 
-                    while (typedSlots.size() < k && !emptySlots.isEmpty())
+                int surplusPtr = 0, deficitPtr = 0;
+                while (true)
+                {
+                    while (surplusPtr < k)
                     {
-                        int idx = emptySlots.remove(emptySlots.size() - 1);
-                        typedSlots.add(idx);
+                        int idx = typedSlots.get(surplusPtr);
+                        long target = base + (surplusPtr < extra ? 1 : 0);
+                        if (amounts[idx] > target) break;
+                        surplusPtr++;
                     }
 
-                    long base = total / k;
-                    int extra = (int) (total % k);
-
-                    int surplusPtr = 0, deficitPtr = 0;
-                    while (true)
+                    while (deficitPtr < k)
                     {
-                        while (surplusPtr < k)
-                        {
-                            int idx = typedSlots.get(surplusPtr);
-                            long target = base + (surplusPtr < extra ? 1 : 0);
-                            if (amounts[idx] > target) break;
-                            surplusPtr++;
-                        }
-
-                        while (deficitPtr < k)
-                        {
-                            int idx = typedSlots.get(deficitPtr);
-                            long target = base + (deficitPtr < extra ? 1 : 0);
-                            if (amounts[idx] < target) break;
-                            deficitPtr++;
-                        }
-
-                        if (surplusPtr >= k || deficitPtr >= k) break;
-
-                        int from = typedSlots.get(surplusPtr);
-                        int to = typedSlots.get(deficitPtr);
-
-                        long surplus = amounts[from] - (base + (surplusPtr < extra ? 1 : 0));
-                        long deficit = (base + (deficitPtr < extra ? 1 : 0)) - amounts[to];
-                        long move = Math.min(surplus, deficit);
-
-                        KeyAmount moved = inputStorageSlots.extract(from, move, false);
-                        KeyAmount leftover = inputStorageSlots.insert(to, moved.key(), moved.amount(), false);
-                        if (!leftover.isEmpty())
-                        {
-                            // Roll back this move if insertion fails to avoid losing items.
-                            inputStorageSlots.insert(from, leftover.key(), leftover.amount(), false);
-                            break;
-                        }
-
-                        amounts[from] -= move;
-                        amounts[to] += move;
+                        int idx = typedSlots.get(deficitPtr);
+                        long target = base + (deficitPtr < extra ? 1 : 0);
+                        if (amounts[idx] < target) break;
+                        deficitPtr++;
                     }
+
+                    if (surplusPtr >= k || deficitPtr >= k) break;
+
+                    int from = typedSlots.get(surplusPtr);
+                    int to = typedSlots.get(deficitPtr);
+
+                    long surplus = amounts[from] - (base + (surplusPtr < extra ? 1 : 0));
+                    long deficit = (base + (deficitPtr < extra ? 1 : 0)) - amounts[to];
+                    long move = Math.min(surplus, deficit);
+
+                    KeyAmount moved = inputStorageSlots.extract(from, move, false);
+                    KeyAmount leftover = inputStorageSlots.insert(to, moved.key(), moved.amount(), false);
+                    if (!leftover.isEmpty())
+                    {
+                        // Roll back this move if insertion fails to avoid losing items.
+                        inputStorageSlots.insert(from, leftover.key(), leftover.amount(), false);
+                        break;
+                    }
+
+                    amounts[from] -= move;
+                    amounts[to] += move;
                 }
             }
+        }
+        if (storage != null)
+        {
             // 3. Extract fuel according to fuel flags. There is only one fuel slot now, but this method allows later changes.
             for (int fuelSlot = 0; fuelSlot < fuelCapacity; fuelSlot++)
             {
