@@ -128,6 +128,7 @@
   "msg.beyonddimensions.error_item_net": "Das Netzwerk, an das dieser Gegenstand gebunden ist, ist nicht mehr verfügbar",
   "msg.beyonddimensions.work_area_returned": "Du gehörst keinem Netzwerk mehr an. Die Gegenstände aus deinem Arbeitsbereich sind in deinem Inventar oder liegen vor deinen Füßen.",
   "msg.beyonddimensions.network_required": "Erstelle zuerst ein Netzwerk oder tritt einem bei",
+  "msg.beyonddimensions.primary_network_required": "Wähle zuerst in der Netzwerkauswahl ein Primärnetz aus. Taste: %s",
   "msg.beyonddimensions.already_has_network": "Du hast bereits ein Netzwerk",
   "msg.beyonddimensions.no_primary_network": "%s hat kein primäres Netzwerk.",
   "msg.beyonddimensions.joined_network": "Du bist %s beigetreten.",

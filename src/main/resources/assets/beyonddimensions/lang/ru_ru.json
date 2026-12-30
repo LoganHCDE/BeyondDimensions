@@ -128,6 +128,7 @@
   "msg.beyonddimensions.error_item_net": "Сеть, связанная с этим предметом, недоступна",
   "msg.beyonddimensions.work_area_returned": "Вы больше не состоите ни в одной сети. Предметы из рабочей области возвращены в инвентарь или лежат у ваших ног.",
   "msg.beyonddimensions.network_required": "Сначала создайте сеть или присоединитесь к ней",
+  "msg.beyonddimensions.primary_network_required": "Сначала выберите основную сеть в списке сетей. Клавиша: %s",
   "msg.beyonddimensions.already_has_network": "У вас уже есть сеть",
   "msg.beyonddimensions.no_primary_network": "У игрока %s нет основной сети.",
   "msg.beyonddimensions.joined_network": "Вы присоединились к сети %s.",
