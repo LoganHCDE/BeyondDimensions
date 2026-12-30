@@ -68,6 +68,9 @@ abstract class BdInventoryScreen<M : BDBaseMenu>(menu: M, title: Component) :
     override fun mouseReleased(event: MouseButtonEvent): Boolean =
         adapter.release { super.mouseReleased(event) }
 
+    override fun keyReleased(event: KeyEvent): Boolean =
+        adapter.release { super.keyReleased(event) }
+
     override fun menuClosed() {
         adapter.close()
     }

@@ -240,6 +240,12 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
             OrderedStackTypedSlot storageSlot = new OrderedStackTypedSlot(this, outputStorageSlots, i, inventoryStartIndex, inventoryEndIndex, 0, 0)
             {
                 @Override
+                public boolean mayPlace(@NotNull ItemStack stack)
+                {
+                    return false;
+                }
+
+                @Override
                 public KeyAmount safeInsert(IStackKey<?> key, long amount, boolean simulate)
                 {
                     // Only the furnace can produce items that count toward crafting statistics.

@@ -45,6 +45,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -931,7 +932,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                 if (stack.key() instanceof ItemStackKey itemKey && itemKey.getSource() instanceof MatterCompressionBall)
                 {
                     // Eject any matter orb directly to avoid nested NBT.
-                    Block.popResource(level, getBlockPos(), itemKey.copyStackWithCount(stack.amount()));
+                    Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), itemKey.copyStackWithCount(stack.amount()));
                     continue;
                 }
 
@@ -946,7 +947,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
 
         ItemStack ball = new ItemStack(BDItems.MATTER_COMPRESS_BALL.get());
         ball.set(BDDataComponents.ISTACK_SLOTS, dropList);
-        Block.popResource(level, getBlockPos(), ball);
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), ball);
     }
 
     @Override
