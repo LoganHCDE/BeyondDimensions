@@ -92,16 +92,15 @@ Inventory Profiles Next is turned off in Beyond Dimensions' screens.
 
 ## Installation
 
-Download the file for your Minecraft version; its file page lists the dependencies it needs. Versions with the CompixelUI interface also need:
-
-- [CompixelUI](https://www.curseforge.com/projects/1715758), the library its screens are built with;
-- Kotlin: install [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) (or another compatible Kotlin runtime mod).
+Download `beyonddimensions-26.4.1-neoforge-0.9.1.3.jar` from the [releases page](https://github.com/LoganHCDE/BeyondDimensions/releases). Put it in your `mods` folder along with [CompixelUI](https://www.curseforge.com/projects/1715758) 0.3.4 for NeoForge 26.4 and [Kotlin for Forge](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge) or another compatible Kotlin runtime.
 
 ## Supported versions
 
 | Minecraft | Loader | Status |
 | --- | --- | --- |
-| 26.4 | NeoForge | Active |
+| 26.4 | Fabric | Beta |
+| 26.4 | NeoForge | Beta |
+| 26.4 | Forge | Beta |
 | 26.3 | NeoForge | Active |
 | 26.2 | NeoForge | Active |
 | 26.1 | NeoForge | Active |

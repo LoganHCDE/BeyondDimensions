@@ -333,7 +333,7 @@ public class NetControlMenu extends BDBaseMenu
             return;
         // Creating an empty attachment would mask work areas imported from another loader.
         if (online.hasData(BDAttachments.WORKBENCHES.get()))
-            returnWorkArea(online);
+            returnWorkArea(online, true);
         for (ServerPlayer viewer : online.level().getServer().getPlayerList().getPlayers())
         {
             if (viewer.containerMenu instanceof NetControlMenu menu && menu.net != null && menu.net.getPlayers().contains(online.getUUID()))
@@ -347,22 +347,30 @@ public class NetControlMenu extends BDBaseMenu
         server.schedule(new TickTask(server.getTickCount(), () -> {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player != null)
-                returnWorkArea(player);
+                returnWorkArea(player, false);
         }));
     }
 
-    private static void returnWorkArea(ServerPlayer player)
+    private static void returnWorkArea(ServerPlayer player, boolean login)
     {
-        if (player.hasDisconnected() || DimensionsNet.hasAnyNet(player))
+        if (player.hasDisconnected()) return;
+        var workbenches = PlayerWorkbenches.of(player);
+        if (DimensionsNet.hasAnyNet(player))
+        {
+            workbenches.setGuest(false);
             return;
+        }
+        boolean guest = login && workbenches.isGuest();
+        if (guest && workbenches.keep()) return;
         // The anvil, smithing table and stonecutter hold live copies of the saved inputs.
         if (player.containerMenu instanceof DimensionsNetMenu)
             player.closeContainer();
-        var stacks = PlayerWorkbenches.of(player).takeAll();
+        var stacks = workbenches.takeAll();
         if (!stacks.isEmpty())
         {
             stacks.forEach(stack -> CraftingWidget.giveTo(player, stack));
-            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.work_area_returned"));
+            if (!guest)
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.work_area_returned"));
         }
     }
 }
