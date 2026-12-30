@@ -602,13 +602,17 @@ public final class BuiltinSlotInteractions
     }
 
     // Vanilla slots cannot simulate insertion: check whether the slot permits it, then simulate using the container's item handler and return the accepted amount.
+    // The slot can have a lower limit than its container. Read it first, as the simulation changes the container until it ends.
     private static long accepts(Slot slot, ItemStack stack)
     {
         if (stack.isEmpty() || !slot.mayPlace(stack))
             return 0L;
+        int room = Math.min(stack.getCount(), slot.getMaxStackSize(stack) - slot.getItem().getCount());
+        if (room <= 0)
+            return 0L;
         try (Transaction tx = Transaction.openOuter())
         {
-            return ContainerStorage.of(slot.container, null).getSlot(slot.getContainerSlot()).insert(ItemVariant.of(stack), stack.getCount(), tx);
+            return ContainerStorage.of(slot.container, null).getSlot(slot.getContainerSlot()).insert(ItemVariant.of(stack), room, tx);
         }
     }
 
