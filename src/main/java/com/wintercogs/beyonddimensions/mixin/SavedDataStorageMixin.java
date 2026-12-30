@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Minecraft writes all saved data at the same time. A crash during a save could leave the indexes ahead of the networks.
+ * Minecraft writes all saved data at the same time. A crash during a save could delete a merged network before the other one has its contents.
  * {@link NetSaves} writes the files of this mod in a safe order instead.
  */
 @Mixin(SavedDataStorage.class)
