@@ -183,6 +183,22 @@ public final class NetRegistryIndex extends SavedData
     }
 
     /**
+     * Add networks created just before a crash. Their files are written at once, this registry a moment later.
+     *
+     * @param server current server
+     */
+    void addUnlistedNets(MinecraftServer server)
+    {
+        ensureInitialized(server);
+        for (int netId : savedNetIds(server))
+        {
+            // A deleted one may still have to finish a merge. It leaves the list right after that.
+            if (netId >= nextNetId && netId <= MAX_LOST_NET_ID && observeExistingNet(netId, true))
+                setDirty();
+        }
+    }
+
+    /**
      * Register a valid network.
      *
      * @param server current server

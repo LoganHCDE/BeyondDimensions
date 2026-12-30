@@ -92,7 +92,7 @@ net.updateData(UPGRADES, count -> count + 1);
 `getExistingData`, `setData` and `removeData` work the same way. Keep values immutable and change them through `setData`
 or `updateData`, which mark the network for saving. The server saves changed networks about every ten seconds, or up to
 every 30 seconds if saving takes long. The players who used a network through a screen, an item or a key of this mod are
-saved after that, one per tick at most. Data stays
+saved after that, one per tick at most. The file of a new network is written at once, even after `save-off`. Data stays
 on the server; send what the client needs yourself. When your mod is removed, its data stays in the save untouched and
 comes back with the mod.
 
