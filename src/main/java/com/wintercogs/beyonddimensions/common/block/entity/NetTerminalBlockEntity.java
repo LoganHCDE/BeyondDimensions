@@ -47,11 +47,14 @@ public class NetTerminalBlockEntity extends NetedBlockEntity implements MenuProv
         DimensionsNet net = getNet();
         if (net != null)
         {
-            if (!player.isSpectator() && craftItems.stream().anyMatch(stack -> !stack.isEmpty()))
+            // Take each stack out of the grid first: a storage rule may open or break this terminal while the stack is moving.
+            for (int i = 0; i < craftItems.size() && !player.isSpectator(); i++)
             {
-                DimensionsNetTerminalMenu.returnLegacyCraftItems(player, net.getUnifiedStorage(), craftItems);
-                craftItems.clear();
+                ItemStack stack = craftItems.set(i, ItemStack.EMPTY);
+                if (stack.isEmpty())
+                    continue;
                 setChanged();
+                DimensionsNetTerminalMenu.returnLegacyCraftItems(player, net.getUnifiedStorage(), List.of(stack));
             }
             return new DimensionsNetTerminalMenu(containerId, inventory, net.getUnifiedStorage(), null, this.getBlockPos());
         }
