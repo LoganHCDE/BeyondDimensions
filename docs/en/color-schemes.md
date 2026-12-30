@@ -7,6 +7,8 @@ under the namespace `beyonddimensions`. Players pick a scheme and change any col
 window. Resource packs and modpacks add or change schemes with JSON files; CompixelUI's guide explains the format, and
 this page lists what is particular to Beyond Dimensions.
 
+Enter six hex digits for an opaque color, such as `#FF2200`. Add two digits at the end to set the opacity.
+
 ## Schemes
 
 | ID | Scheme |

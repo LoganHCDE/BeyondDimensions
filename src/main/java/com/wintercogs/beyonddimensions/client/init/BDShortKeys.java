@@ -109,6 +109,14 @@ public class BDShortKeys
             BDShortCutKeyCategory
     );
 
+    private static void storeHand(Player player, PutHandItemToNetPacket packet)
+    {
+        if (ClientPlayNetworking.canSend(PutHandItemToNetPacket.TYPE))
+            ClientPlayNetworking.send(packet);
+        else
+            player.sendSystemMessage(Component.translatable("msg.beyonddimensions.hand_transfer_version"));
+    }
+
     // Vanilla pick can switch hotbar slots before our end-of-tick key handler runs.
     public static boolean consumeSneakStore()
     {
@@ -119,7 +127,7 @@ public class BDShortKeys
                 || !MAIN_HAND_ITEM_TRANSFER_KEY.same(client.options.keyPickItem) || !MAIN_HAND_ITEM_TRANSFER_KEY.consumeClick())
             return false;
 
-        ClientPlayNetworking.send(new PutHandItemToNetPacket(player, client.hitResult));
+        storeHand(player, new PutHandItemToNetPacket(player, client.hitResult));
         return true;
     }
 
@@ -178,7 +186,7 @@ public class BDShortKeys
             {
                 if (player.isShiftKeyDown())
                 {
-                    ClientPlayNetworking.send(new PutHandItemToNetPacket(player, null));
+                    storeHand(player, new PutHandItemToNetPacket(player, null));
                 }
                 return;
             }

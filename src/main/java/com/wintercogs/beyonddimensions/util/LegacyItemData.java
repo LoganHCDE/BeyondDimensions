@@ -163,15 +163,25 @@ public final class LegacyItemData
             if (tag.get("components") instanceof CompoundTag components)
             {
                 if (components.get("beyonddimensions:machine_config_card") instanceof CompoundTag card
-                        && card.get("config") instanceof CompoundTag config && config.get("slots") instanceof ListTag slots
-                        && !config.contains(DATA_VERSION))
+                        && card.get("config") instanceof CompoundTag config)
                 {
-                    // Older readers paste these raw slots directly. Save the converted values on the card too.
-                    ListTag converted = new ListTag();
-                    for (Tag slot : slots)
-                        converted.add(slot instanceof CompoundTag entry ? updateSlot(entry.copy(), version) : slot);
-                    config.put("slots", converted);
-                    markVersion(config, currentVersion());
+                    for (String name : List.of("filters", "input_filters", "fuel_filters"))
+                    {
+                        if (config.get(name) instanceof CompoundTag filters && !filters.contains(DATA_VERSION))
+                        {
+                            markVersion(filters, version);
+                            updateStorage(filters);
+                        }
+                    }
+                    if (config.get("slots") instanceof ListTag slots && !config.contains(DATA_VERSION))
+                    {
+                        // Older readers paste these raw slots directly. Save the converted values on the card too.
+                        ListTag converted = new ListTag();
+                        for (Tag slot : slots)
+                            converted.add(slot instanceof CompoundTag entry ? updateSlot(entry.copy(), version) : slot);
+                        config.put("slots", converted);
+                        markVersion(config, currentVersion());
+                    }
                 }
                 markSlots(components.get("beyonddimensions:istack_slots"), version);
                 markSlots(components.get("beyonddimensions:craft_slots"), version);
@@ -261,10 +271,11 @@ public final class LegacyItemData
         }
 
         CompoundTag stack = key.getCompoundOrEmpty(key.contains("internal_stack") ? "internal_stack" : "Stack");
-        long amount = firstLong(slot, "amount", "Amount").or(() -> firstLong(stack, "count", "Count", "amount", "Amount")).orElse(0L);
-        // The amount used to be stored in the key
-        if (!slot.contains("amount") && !slot.contains("Amount"))
-            amount = firstLong(key, "amount", "Amount").orElse(amount);
+        Optional<Long> amount = firstLong(slot, "amount", "Amount");
+        if (amount.isEmpty())
+            amount = firstLong(key, "amount", "Amount");
+        if (amount.isEmpty())
+            amount = firstLong(stack, "count", "Count", "amount", "Amount");
 
         if (!key.contains(field) && !field.isEmpty())
         {
@@ -278,7 +289,10 @@ public final class LegacyItemData
 
         CompoundTag result = new CompoundTag();
         result.put("key", updateKey(key, version));
-        result.putLong("amount", amount);
+        if (type.equals(EmptyStackKey.ID.toString()))
+            result.putLong("amount", 0L);
+        else
+            amount.ifPresent(value -> result.putLong("amount", value));
         return result;
     }
 
