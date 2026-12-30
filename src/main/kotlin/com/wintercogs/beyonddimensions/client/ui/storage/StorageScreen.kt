@@ -50,6 +50,7 @@ import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreVerticalDivider
 import net.minecraft.client.Minecraft
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -256,7 +257,13 @@ class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inven
         return slotAt(client.mouseHandler.getScaledXPos(window), client.mouseHandler.getScaledYPos(window))
     }
 
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        controller.flushSearch()
+        return super.mouseClicked(event, doubleClick)
+    }
+
     override fun keyPressed(event: KeyEvent): Boolean {
+        controller.flushSearch()
         val client = Minecraft.getInstance()
         val dropBinding = client.options.keyDrop
         val initialDropPress = !dropKeyDown && client.isWindowActive && dropBinding.matches(event)

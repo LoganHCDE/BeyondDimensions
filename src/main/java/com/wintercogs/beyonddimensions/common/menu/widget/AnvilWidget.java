@@ -82,6 +82,12 @@ public class AnvilWidget extends WorkstationWidget<AnvilWidget.Anvil>
         sync.action(RENAME);
     }
 
+    @Override
+    public void recipesChanged()
+    {
+        vanilla.createResult();
+    }
+
     /**
      * Vanilla anvil that resets the name when the item changes, like the vanilla screen refilling the name box, and notifies the widget when inputs change
      */

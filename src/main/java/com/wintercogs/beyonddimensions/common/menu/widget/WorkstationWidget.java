@@ -221,7 +221,7 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (!workbenches.keep() && !serverPlayer.hasDisconnected())
         {
-            if (menu.stillValid(player))
+            if (menu.mayReturnToStorage(player))
                 returnInputs(workbenches.returnToStorage());
             else
                 takeInputs().forEach(stack -> CraftingWidget.giveTo(player, stack));

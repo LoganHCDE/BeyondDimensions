@@ -8,14 +8,14 @@ These need permission level 2 (operators). Network IDs are the numbers shown aft
 
 | Command | Does |
 | --- | --- |
-| `/bdtools network create <player> [<slotCapacity> [<slotMaxSize>]]` | Creates a network for a player who has none; it holds `slotMaxSize` kinds of resources and up to `slotCapacity` of each, without limits by default |
+| `/bdtools network create <player> [<slotCapacity> [<slotMaxSize>]]` | Creates a network for a player with no primary network, even if they belong to others. It holds `slotMaxSize` kinds of resources and up to `slotCapacity` of each, without limits by default |
 | `/bdtools network setOwner <netId> <player>` | Makes the player the owner; the old owner stays as a manager |
 | `/bdtools network addManager <netId> <player>` | Adds a manager |
 | `/bdtools network removeManager <netId> <player>` | Makes a manager a member again |
 | `/bdtools network addPlayer <netId> <player>` | Adds a member |
 | `/bdtools network removePlayer <netId> <player>` | Removes a member |
 | `/bdtools network deleteNet <netId>` | Deletes a network and everything in it |
-| `/bdtools network deleteNetByPlayer <player>` | Deletes the player's primary network |
+| `/bdtools network deleteNetByPlayer <player>` | Deletes only the player's primary network and fails if none is selected |
 
 A failed network command sets both the result and the success count to zero. A conditional command block after it skips its command.
 
