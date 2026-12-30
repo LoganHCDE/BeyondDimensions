@@ -29,6 +29,7 @@ import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
@@ -50,7 +51,7 @@ class EnergyScreen(menu: NetEnergyMenu, inventory: Inventory, title: Component) 
 
     private fun readCharts(): Charts {
         val history = container.energyBars()
-        if (history !== chartsSource) {
+        if (history !== chartsSource || charts.language !== Language.getInstance()) {
             chartsSource = history
             charts = Charts(history)
         }
@@ -93,6 +94,7 @@ private class EnergyText(val title: String) {
 }
 
 private class Charts(history: EnergyHistory.Bars) {
+    val language = Language.getInstance()
     val flow: List<Float>
     val peak: String
     val trend: List<Long>
