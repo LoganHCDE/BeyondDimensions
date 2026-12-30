@@ -134,6 +134,12 @@ Saving a 1.21.1 world with the original mod on 26.1 through 26.3 can erase machi
 If the world already has 26.x networks, the old networks stay separate. Rebind surviving machines and items with
 Shift + right-click. Rebinding cannot recover deleted contents.
 
+If the network registry `data/beyonddimensions/bd_net_registry_index.dat` is lost, the player list
+`bd_player_net_index.dat` beside it tells the mod where the networks came from and which numbers are taken. This version
+writes both when the world first starts. If both are lost, the mod compares the networks with the old files. It unbinds items
+and machines from 1.21.1 if a file is missing or a network has a new owner. The number of a lost network can then go to
+a new one, and machines already saved on 26.4 would open that one. Restore one of the two files from a backup if you can.
+
 Keep the complete backup, including the network registry. Large imports can take several minutes, even while
 singleplayer shows only "Loading terrain...". Check the log
 for progress and for any skipped networks. Repair a fresh copy of the original backup to retry.

@@ -18,7 +18,7 @@
 - The Network Magnet now also fills a matching stack in your off hand, like a normal pickup.
 - If a network takes no new types, hoppers can still unpack a Compressed Matter Orb into it and add to an item it holds more than two billion of.
 - The tooltip of the Dimensional Network Generator now shows Shift, Ctrl or Alt if you use it in the shortcut for the network.
-- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now checks where the saved networks came from. If it can tell that they were imported, your machines, terminals and other bound items stay connected. If it cannot, it unbinds the old ones, so none of them opens the network of another player.
+- If the network list of a world from Minecraft 1.21.1 gets lost, the mod now checks where the saved networks came from. If it can tell that they were imported, your machines, terminals and other bound items stay connected. If it cannot, it unbinds the old ones, so none of them opens the network of another player. In a world that never ran this version, that also happens if a network got a new owner after the upgrade.
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 - Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
@@ -34,6 +34,7 @@
 - After a server crash, a network is no longer up to five minutes behind the chests and players around it, which lost or duplicated items. What you moved in the last ten seconds or so can still be lost or doubled. With very large networks or many active players, this can be up to a minute. Items that reach a network through a chest or a terminal of another mod can still differ from your inventory for longer, because Minecraft saves players less often than chests.
 - A crash right after two networks were merged no longer deletes the contents of the merged network. After such a crash, start the world with this version first: version 0.9.1.3 can show the contents in both networks.
 - After a crash, the number of a new network no longer goes to someone else, whose storage your terminals would then open.
+- The mod now keeps the next free network number in two files. If the network list is lost, the number of a network that is gone no longer goes to a new one.
 
 ## 0.9.1.3 for Minecraft 26.4
 

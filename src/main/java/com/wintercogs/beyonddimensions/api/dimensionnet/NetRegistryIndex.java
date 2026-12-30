@@ -216,7 +216,22 @@ final class NetRegistryIndex extends SavedData
         if (registerNet(netId))
         {
             setDirty();
+            PlayerNetIndex.get(server).saveNextNetId(nextNetId);
         }
+    }
+
+    /**
+     * Keep all network IDs below a number from going to new networks.
+     *
+     * @return next network ID, which may be higher already
+     */
+    int reserveNetIds(int netId)
+    {
+        if (observeExistingNet(netId - 1, false))
+        {
+            setDirty();
+        }
+        return nextNetId;
     }
 
     /**
@@ -316,6 +331,7 @@ final class NetRegistryIndex extends SavedData
         {
             return;
         }
+        observeExistingNet(players.savedNextNetId() - 1, false);
         for (int netId : players.copyPrimaryNetIds().values())
         {
             if (netId <= MAX_LOST_NET_ID && !Files.exists(netFile(server, netId)))
@@ -331,7 +347,18 @@ final class NetRegistryIndex extends SavedData
         {
             return;
         }
-        observeExistingNet(LegacyNetImport.nextNetId(server) - 1, false);
+        try
+        {
+            observeExistingNet(LegacyNetImport.nextNetId(server) - 1, false);
+        }
+        catch (IllegalStateException exception)
+        {
+            // The player list gets its copy after an import, so it covers the old numbers too, and the old list may be gone by now
+            PlayerNetIndex players = initialized ? PlayerNetIndex.getIfPresent(server) : null;
+            if (players == null || players.savedNextNetId() == 0)
+                throw exception;
+            BeyondDimensions.LOGGER.warn("Could not read the network numbers used on Minecraft 1.21.1. Using the next number saved in the player list, {}.", players.savedNextNetId(), exception.getCause());
+        }
         // An interrupted import may have saved only some networks; import the rest, but do not repeat a completed import
         if (!initialized)
             LegacyNetImport.run(server, netId -> observeExistingNet(netId, true), netId -> observeExistingNet(netId, false));
@@ -411,7 +438,8 @@ final class NetRegistryIndex extends SavedData
         // Do not import again: that would bring back resources players have taken since
         initialized = true;
         incomplete = true;
-        setDirty();
+        // Only ensureInitialized may save this. If it stops the start, the next one must not find a registry that lacks numbers
+        setDirty(false);
         BeyondDimensions.LOGGER.warn("The dimensional network registry {} is missing or incomplete. Rebuilding it from the saved networks. This world holds data from Minecraft 1.21.1, and its networks are recognized as {}. If you have a backup of this file, stop the server and restore it before playing.", file, origin.getSerializedName());
         if (doubt != null)
         {
