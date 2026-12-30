@@ -276,7 +276,7 @@ public class NetHopperBlockEntity extends BaseMachineBlockEntity implements Menu
                     if (matchesFilter(fluidKey))
                     {
                         if (storage.insert(fluidKey, amount, true).isEmpty() && WorldPickup.takeFluid(level, pos))
-                            storage.insert(fluidKey, amount, false);
+                            WorldPickup.storeTaken(storage, fluidKey, amount);
                     }
                 }
             }
