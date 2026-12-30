@@ -65,7 +65,7 @@ a new binding posts `NetedItemEvent.Bound` once per result, including on Shift-c
 the preview unbound.
 
 Merging two networks destroys the one merged in, so it posts `Destroyed`.
-Members who had it as their primary network get the surviving network instead. Everyone else keeps their primary network.
+Members who had it as their primary network get the surviving network instead. Everyone else keeps their choice. Only players without a primary network who were not yet in the surviving network get it as their primary one.
 Wait until a transfer finishes before deleting or merging either network. During delivery,
 `canMerge` returns false and `destroySelf` leaves the network intact.
 
