@@ -2,7 +2,6 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 
 import com.google.common.collect.Lists;
 import com.wintercogs.beyonddimensions.BeyondDimensions;
-import com.wintercogs.beyonddimensions.common.menu.BDBaseMenu;
 import com.wintercogs.beyonddimensions.mixin.PlayerListAccessor;
 import com.wintercogs.beyonddimensions.platform.Platform;
 import com.wintercogs.beyonddimensions.util.SafeNbtFile;
@@ -103,9 +102,19 @@ public final class NetSaves
             save(server);
         if (!server.isRunning() || !server.isAutoSave())
             return;
-        if (!WAITING_PLAYERS.isEmpty() && System.nanoTime() - nextPlayerSave >= 0L && saveNextPlayer(server))
+        long now = System.nanoTime();
+        boolean directDue = !WAITING_PLAYERS.isEmpty() && now - nextPlayerSave >= 0L;
+        boolean indirectDue = aheadOfPlayers && now - nextMovedPlayerSave >= 0L;
+        // A busy server can have a direct transfer waiting every tick. Give chest users a turn once a second.
+        if (directDue && indirectDue && server.getTickCount() % 20 == 0)
+        {
+            if (saveNextMovedPlayer(server))
+                return;
+            indirectDue = false;
+        }
+        if (directDue && saveNextPlayer(server))
             return;
-        if (aheadOfPlayers && System.nanoTime() - nextMovedPlayerSave >= 0L)
+        if (indirectDue)
             saveNextMovedPlayer(server);
     }
 
@@ -133,7 +142,7 @@ public final class NetSaves
 
     /**
      * Save this player with the networks, because something moved between the two. What was taken would otherwise be in neither file until
-     * the next autosave, and what was stored in both. Players with a screen of this mod open are saved anyway.
+     * the next autosave, and what was stored in both.
      */
     public static void onNetUsed(Player player)
     {
@@ -173,7 +182,7 @@ public final class NetSaves
             nextPlayerSave = lastSave;
         for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
-            if (NET_USERS.contains(player.getUUID()) || player.containerMenu instanceof BDBaseMenu)
+            if (NET_USERS.contains(player.getUUID()))
                 WAITING_PLAYERS.add(player.getUUID());
         }
         NET_USERS.clear();
@@ -202,15 +211,16 @@ public final class NetSaves
     }
 
     // Less urgent than the others. They never take more than their share of the time, even if some of them wait longer.
-    private static void saveNextMovedPlayer(MinecraftServer server)
+    private static boolean saveNextMovedPlayer(MinecraftServer server)
     {
         long start = System.nanoTime();
         ServerPlayer player = PlayerMoves.next(server);
         if (player == null)
-            return;
+            return false;
         savePlayer(server, player);
         long end = System.nanoTime();
         nextMovedPlayerSave = end + (end - start) * PLAYER_COST_FACTOR;
+        return true;
     }
 
     private static void savePlayer(MinecraftServer server, ServerPlayer player)

@@ -5,6 +5,7 @@
   "mixins": [
     "StorageDataVersionMixin",
     "SavedDataStorageMixin",
+    "HopperPickupMixin",
     "PlayerListMixin",
     "PlayerMixin",
     "PlayerListAccessor",

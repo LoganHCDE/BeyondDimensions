@@ -90,11 +90,18 @@ net.updateData(UPGRADES, count -> count + 1);
 ```
 
 `getExistingData`, `setData` and `removeData` work the same way. Keep values immutable and change them through `setData`
-or `updateData`, which mark the network for saving. The server saves changed networks about every ten seconds, or up to
-every 30 seconds if saving takes long. The players who used a network through a screen, an item or a key of this mod are
-saved after that, one per tick at most. The file of a new network is written at once, even after `save-off`. Data stays
-on the server; send what the client needs yourself. When your mod is removed, its data stays in the save untouched and
-comes back with the mod.
+or `updateData`, which mark the network for saving. The server normally saves changed networks every ten seconds.
+Large saves can extend the interval to 30 seconds. An unfinished write can delay the next save further.
+The server attempts to write a new network immediately, even after `save-off`.
+
+After saving a network, the server saves at most one queued player per tick. It also tracks inventory changes
+in block containers because a hopper may connect them to a network. These changes have a lower priority and
+can take minutes to reach disk on a busy server. The server waits if a player holds an item on the cursor.
+Transfers involving entities or a screen supplied by another mod may wait for Minecraft's autosave.
+Network, player and chunk files are separate. A crash can still lose or duplicate recent transfers.
+
+Data stays on the server. Send what the client needs yourself. When you remove your mod, the world retains its
+data until you install the mod again.
 
 Leave out `codec` to keep the data in memory only: it is not saved, and changing it does not mark the network for
 saving. This suits caches and recent records.

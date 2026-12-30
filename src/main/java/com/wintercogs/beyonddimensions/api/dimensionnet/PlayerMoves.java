@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.BeaconMenu;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -46,6 +48,7 @@ public final class PlayerMoves
     private static final Map<UUID, Moves> WAITING_PLAYERS = new LinkedHashMap<>();
     // Minecraft saves entities only together with all players. A newer file of someone who gave an item to one could lose that item.
     private static final Set<UUID> PLAYERS_LEFT_TO_AUTOSAVE = new HashSet<>();
+    private static final Map<UUID, UUID> SINGLE_DROPS = new HashMap<>();
 
     private PlayerMoves()
     {
@@ -74,7 +77,31 @@ public final class PlayerMoves
     public static void onItemGivenAway(ServerPlayer player)
     {
         WAITING_PLAYERS.remove(player.getUUID());
+        SINGLE_DROPS.remove(player.getUUID());
         PLAYERS_LEFT_TO_AUTOSAVE.add(player.getUUID());
+    }
+
+    public static void onDrop(ServerPlayer player, ItemEntity drop)
+    {
+        UUID id = player.getUUID();
+        boolean first = !PLAYERS_LEFT_TO_AUTOSAVE.contains(id);
+        onItemGivenAway(player);
+        if (first)
+            SINGLE_DROPS.put(id, drop.getUUID());
+    }
+
+    // Only a block hopper saves its contents with the chunk. Keep waiting for the autosave if another
+    // entity received an item too, or if the hopper did not take the entire stack.
+    public static void onHopperPickup(ItemEntity drop)
+    {
+        if (SINGLE_DROPS.isEmpty() || !(drop.getOwner() instanceof ServerPlayer player))
+            return;
+        UUID id = player.getUUID();
+        if (SINGLE_DROPS.remove(id, drop.getUUID()))
+        {
+            PLAYERS_LEFT_TO_AUTOSAVE.remove(id);
+            onItemsMoved(player);
+        }
     }
 
     public static void onAllPlayersSaved()
@@ -91,12 +118,14 @@ public final class PlayerMoves
     static void onLogout(ServerPlayer player)
     {
         WAITING_PLAYERS.remove(player.getUUID());
+        SINGLE_DROPS.remove(player.getUUID());
         PLAYERS_LEFT_TO_AUTOSAVE.remove(player.getUUID());
     }
 
     static void clear()
     {
         WAITING_PLAYERS.clear();
+        SINGLE_DROPS.clear();
         PLAYERS_LEFT_TO_AUTOSAVE.clear();
     }
 
@@ -145,8 +174,9 @@ public final class PlayerMoves
 
     private static @Nullable Consumer<ServerPlayer> actionForMoves(AbstractContainerMenu menu)
     {
+        // Include the player's retained workbench slots. Storage contents use a separate sync path.
         if (menu instanceof BDBaseMenu)
-            return null;
+            return NetSaves::onNetUsed;
         if (menu.slots.stream().anyMatch(slot -> isBlock(slot.container)))
             return PlayerMoves::onItemsMoved;
         return isSavedWithPlayer(menu) ? null : PlayerMoves::onItemGivenAway;
@@ -179,7 +209,7 @@ public final class PlayerMoves
         @Override
         public void slotChanged(AbstractContainerMenu menu, int slot, ItemStack stack)
         {
-            if (menu.getSlot(slot).container == player.getInventory())
+            if (menu instanceof BDBaseMenu || menu.getSlot(slot).container == player.getInventory())
                 action.accept(player);
         }
 
