@@ -4,11 +4,16 @@
   "package": "com.wintercogs.beyonddimensions.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "HopperTransferMixin",
+    "SpectatorMenuMixin",
     "QuickCraftMixin",
+    "ServerGamePacketListenerMixin",
     "ServerPlayerMixin",
     "ServerSyncSessionsMixin"
   ],
   "client": [
+    "ColorEditorAccessor",
+    "ColorPickerMixin",
     "CreativeInventoryMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",

@@ -1,6 +1,6 @@
 {
   "menu.title.beyonddimensions.dimensionnetmenu": "维度网络",
-  "menu.title.beyonddimensions.net_control_menu": "维度网络权限控制器",
+  "menu.title.beyonddimensions.net_control_menu": "网络控制器",
   "menu.title.beyonddimensions.net_interface_menu": "网络接口",
   "menu.title.beyonddimensions.net_energy_menu": "能量网络",
   "menu.title.beyonddimensions.pump_menu": "网络泵",
@@ -479,9 +479,9 @@
   "beyonddimensions.configuration.push_out": "允许弹出到附近容器",
   "beyonddimensions.configuration.push_out.tooltip": "是否允许网络接口将内容物弹出到附近容器",
   "beyonddimensions.configuration.capacity": "可用槽位数",
-  "beyonddimensions.configuration.capacity.tooltip": "网络接口有多少个槽位实际可用？\n改动只对之后放置或重新载入的接口生效；在线的玩家要重新进入服务器才会拿到新值。\n注意：仅在确定需要时使用，后续版本更新会将其移除并添加其他替代方案，会保证存档兼容。",
+  "beyonddimensions.configuration.capacity.tooltip": "每个接口可用的槽位数。重新加载方块并重新加入后生效。",
   "beyonddimensions.configuration.blocked_input_types": "禁止输入的资源大类",
-  "beyonddimensions.configuration.blocked_input_types.tooltip": "禁止网络接口向维度网络输入的资源大类 ID；空列表表示不限制。\n常见资源大类 ID：\n物品：beyonddimensions:stack_type/item\n流体：beyonddimensions:stack_type/fluid\n能量：beyonddimensions:stack_type/energy\n示例：同时禁止流体和能量输入，可填写 [\"beyonddimensions:stack_type/fluid\", \"beyonddimensions:stack_type/energy\"]。\n查找其他资源大类 ID：在对应的 IStackKey 实现中查看 getTypeId() 的返回值，或查找其静态 ID 常量。",
+  "beyonddimensions.configuration.blocked_input_types.tooltip": "按类型 ID 禁止输入，例如 beyonddimensions:stack_type/fluid。留空允许所有类型。",
   "beyonddimensions.configuration.space_time": "时空材料",
   "beyonddimensions.configuration.fragment_transfer_time": "碎片转化间隔",
   "beyonddimensions.configuration.crystal_generate_time": "结晶生成间隔",
@@ -499,5 +499,17 @@
   "beyonddimensions.configuration.jei": "Just Enough Items (JEI)",
   "beyonddimensions.configuration.jade": "Jade",
   "beyonddimensions.configuration.ae2": "Applied Energistics 2",
-  "beyonddimensions.configuration.mekanism": "Mekanism"
+  "beyonddimensions.configuration.mekanism": "Mekanism",
+  "beyonddimensions.configuration.appearance.tooltip": "调整模组界面的外观。",
+  "beyonddimensions.configuration.crafting.tooltip": "设置合成材料的去向。",
+  "beyonddimensions.configuration.recipe_viewer.tooltip": "将存储搜索与 JEI 关联。",
+  "beyonddimensions.configuration.interface.tooltip": "设置接口的资源传输方式。",
+  "beyonddimensions.configuration.space_time.tooltip": "设置材料的转化和生成时间。",
+  "beyonddimensions.configuration.fragment_transfer_time.tooltip": "转化一个碎片所需的秒数。",
+  "beyonddimensions.configuration.trinkets.tooltip": "下次启动时加载 Trinkets 联动。",
+  "beyonddimensions.configuration.curios.tooltip": "下次启动时加载 Curios 联动。",
+  "beyonddimensions.configuration.jei.tooltip": "下次启动时加载 Just Enough Items (JEI) 联动。",
+  "beyonddimensions.configuration.jade.tooltip": "下次启动时加载 Jade 联动。",
+  "beyonddimensions.configuration.ae2.tooltip": "下次启动时加载 Applied Energistics 2 联动。",
+  "beyonddimensions.configuration.mekanism.tooltip": "下次启动时加载 Mekanism 联动。"
 }

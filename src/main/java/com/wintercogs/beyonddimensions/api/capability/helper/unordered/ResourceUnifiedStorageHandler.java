@@ -8,6 +8,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -38,12 +39,45 @@ public abstract class ResourceUnifiedStorageHandler<R extends Resource> implemen
     /**
      * Resource key at the index; returns null if out of range
      */
-    private IStackKey<?> keyAt(int index)
+    IStackKey<?> keyAt(int index)
     {
         if (index < 0) return null;
         return storage.getBucket(typeId)
                 .map(bucket -> index < bucket.size() ? bucket.get(index) : null)
                 .orElse(null);
+    }
+
+    public ResourceUnifiedStorageHandler<R> forHopper(HopperBlockEntity hopper)
+    {
+        if (!(this instanceof ItemUnifiedStorageHandler)) return this;
+        var candidates = storage.hopperCandidates(hopper);
+        if (candidates == null) return this;
+        return new ResourceUnifiedStorageHandler<>(storage, typeId, emptyResource)
+        {
+            @Override
+            public int size()
+            {
+                return candidates.size();
+            }
+
+            @Override
+            IStackKey<?> keyAt(int slot)
+            {
+                return slot >= 0 && slot < candidates.size() ? candidates.get(slot) : null;
+            }
+
+            @Override
+            protected IStackKey<?> toKey(R resource)
+            {
+                return ResourceUnifiedStorageHandler.this.toKey(resource);
+            }
+
+            @Override
+            protected R toResource(Object stack)
+            {
+                return ResourceUnifiedStorageHandler.this.toResource(stack);
+            }
+        };
     }
 
     @Override

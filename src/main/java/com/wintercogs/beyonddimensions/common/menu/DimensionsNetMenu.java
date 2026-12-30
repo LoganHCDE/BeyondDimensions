@@ -153,12 +153,21 @@ public class DimensionsNetMenu extends BDBaseMenu
         }
         else
         {
-            PlayerWorkbenches.of(player).setGuest(!DimensionsNet.hasAnyNet(player));
+            if (!player.isSpectator())
+                PlayerWorkbenches.of(player).setGuest(!DimensionsNet.hasAnyNet(player));
             clientNetStorage = null;
         }
 
         addSlotGroupSync(new DisorderedSlotGroupSync(this, slotGroupSyncs.size(), storage)
         {
+            @Override
+            public void loadChange(List<Change> changes)
+            {
+                if (clientNetStorage != null)
+                    clientNetStorage.checkSortTimes(changes);
+                super.loadChange(changes);
+            }
+
             @Override
             public void afterLoadChange(List<IStackKey<?>> changedKeys)
             {
@@ -180,7 +189,7 @@ public class DimensionsNetMenu extends BDBaseMenu
         // Determine available workstations once on server open; the client builds the same widgets from opening data so slots correspond.
         // When opened without open, the client receives no result, so both sides attach all workstations.
         this.workbenches = workbenches != null ? workbenches
-                : player instanceof ServerPlayer serverPlayer && OPENING.get() ? StorageWorkbenchTypes.availableFor(serverPlayer)
+                : player instanceof ServerPlayer serverPlayer && OPENING.get() ? availableWorkbenches(serverPlayer)
                 : StorageWorkbenchTypes.ids();
         for (Identifier workbench : this.workbenches)
         {
@@ -229,6 +238,12 @@ public class DimensionsNetMenu extends BDBaseMenu
                 return provider.shouldTriggerClientSideContainerClosingOnOpen();
             }
         }, (menu, buf) -> WORKBENCH_IDS.encode(buf, menu instanceof DimensionsNetMenu storage ? storage.workbenches : List.of()));
+    }
+
+    // Opening or closing a workstation can move saved inputs even without a click.
+    private static List<Identifier> availableWorkbenches(ServerPlayer player)
+    {
+        return player.isSpectator() ? List.of() : StorageWorkbenchTypes.availableFor(player);
     }
 
     // Available workstations in opening data; if not opened through open, data is empty and all registered workstations are used.
