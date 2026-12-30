@@ -7,7 +7,7 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.util.BDMath;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.Hopper;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -35,7 +35,7 @@ public class ItemUnifiedStorageHandler implements IItemHandler
         return key instanceof ItemStackKey item ? item : null;
     }
 
-    public ItemUnifiedStorageHandler forHopper(HopperBlockEntity hopper)
+    public ItemUnifiedStorageHandler forHopper(Hopper hopper)
     {
         var candidates = storage.hopperCandidates(hopper);
         if (candidates == null) return this;
