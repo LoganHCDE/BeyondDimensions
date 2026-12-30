@@ -21,6 +21,7 @@
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 - Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
 - If an add-on ends your access to a network while you craft, crafting takes nothing more from that network and leftovers such as empty buckets come back to you.
+- Items left in the crafting grid of an old Network Terminal are no longer doubled if an add-on opens or breaks the terminal while they return. Spectators no longer empty the grid of an old portable terminal.
 
 ## 0.9.1.3 for Minecraft 26.4
 
