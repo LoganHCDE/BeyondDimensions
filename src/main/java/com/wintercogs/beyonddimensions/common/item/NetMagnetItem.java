@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.item;
 
+import net.minecraftforge.items.wrapper.InvWrapper;
 import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.fluids.FluidType;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -182,7 +184,7 @@ public class NetMagnetItem extends BaseMachineItem
         // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
         boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(filteredItem, original.getCount(), true).amount() < original.getCount()
                 || inventoryOpen && target != PickupTarget.NETWORK_ONLY
-                && player.getInventory().getNonEquipmentItems().stream().anyMatch(slot -> slot.isEmpty() || slot.getCount() < slot.getMaxStackSize() && ItemStack.isSameItemSameComponents(slot, original));
+                && (player.getInventory().getFreeSlot() >= 0 || player.getInventory().getSlotWithRemainingSpace(original) >= 0);
         if (!fits)
             return;
         WorldPickup.reserve(itemEntity);
@@ -229,12 +231,19 @@ public class NetMagnetItem extends BaseMachineItem
         player.onItemPickup(itemEntity);
     }
 
-    // Insert into the player's inventory and return any excess.
+    // Insert into the player's inventory in the order of a vanilla pickup, with the off hand after the selected slot, and return any excess.
     private static ItemStack intoInventory(Player player, ItemStack stack)
     {
         if (stack.isEmpty())
             return stack;
-        return ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), stack, false);
+        Inventory inventory = player.getInventory();
+        InvWrapper slots = new InvWrapper(inventory);
+        for (int slot : new int[]{inventory.getSelectedSlot(), Inventory.SLOT_OFFHAND})
+        {
+            if (ItemStack.isSameItemSameComponents(inventory.getItem(slot), stack))
+                stack = slots.insertItem(slot, stack, false);
+        }
+        return ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(inventory), stack, false);
     }
 
     // Send to the network and return any excess.
