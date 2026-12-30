@@ -56,6 +56,16 @@ public final class PlayerWorkbenches implements ValueIOSerializable
     }
 
     /**
+     * Take all saved inputs, including extra slots from older workstations. Close the menu first.
+     */
+    public List<ItemStack> takeAll()
+    {
+        List<ItemStack> stacks = items.values().stream().flatMap(List::stream).filter(stack -> !stack.isEmpty()).toList();
+        items.values().forEach(List::clear);
+        return stacks;
+    }
+
+    /**
      * Keep workstation items when the screen closes
      */
     public boolean keep()

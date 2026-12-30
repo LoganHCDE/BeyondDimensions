@@ -15,6 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.NotNull;
@@ -22,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -34,6 +37,19 @@ public class NetedItem extends Item
 
     public static final Logger LOGGER = LogUtils.getLogger();
 
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
+    {
+        super.appendHoverText(stack, context, display, tooltip, flag);
+        int id = stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1);
+        tooltip.accept(id < 0 ? Component.translatable("msg.beyonddimensions.item_need_bound")
+                : Component.translatable("tooltip.beyonddimensions.bound_network", id));
+        if (this instanceof NetGifter)
+            tooltip.accept(Component.translatable("tooltip.beyonddimensions.network_gifter"));
+        else if (this instanceof NetDestroyer)
+            tooltip.accept(Component.translatable("tooltip.beyonddimensions.network_destroyer"));
+    }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand)

@@ -43,7 +43,7 @@ class FeederScreen(menu: NetFeederMenu, inventory: Inventory, title: Component) 
                 }
             },
         ) {
-            BdSlotSection(text.foods, foodSlots, slots)
+            BdSlotSection(text.foods, foodSlots, slots, hint = text.foodsHint)
             Spacer(Modifier.height(6.dp))
             BdInventorySection(text.inventory, playerSlots, slots)
         }
@@ -54,4 +54,5 @@ private class FeederText(val title: String) {
     val settings = tr("ui.beyonddimensions.machine.settings")
     val inventory = tr("ui.beyonddimensions.inventory")
     val foods = tr("ui.beyonddimensions.feeder.foods")
+    val foodsHint = tr("ui.beyonddimensions.feeder.foods_hint")
 }

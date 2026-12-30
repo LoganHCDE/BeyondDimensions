@@ -12,7 +12,7 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 
 - Items, fluids and Forge Energy, plus chemicals, mana, source and warden souls when Mekanism, Botania, Ars Nouveau or Industrial Foregoing Souls is installed. The last three have no Minecraft 26.4 version yet.
 - Room for more than two billion kinds of resources and up to 2⁶³−1 of each.
-- The screens work with containers: click a storage slot with a bucket, tank or other container to fill or empty it.
+- Left-click a stored fluid with a bucket, tank or other container to fill it. Right-click a storage slot to empty it.
 
 ![The crafting terminal holding energy, fluids, chemicals, mana, source and items](https://raw.githubusercontent.com/Frostbite-time/BeyondDimensions/1.21.1/docs/images/en/terminal.png)
 
@@ -36,7 +36,7 @@ Beyond Dimensions adds the **Dimensional Network**: a storage system you can ope
 | Network Interface | Pulls resources out of the network, or takes them in from outside |
 | Network Pump | Pulls resources from neighboring containers into the network |
 | Network Hopper | Collects dropped items, XP orbs and fluids |
-| Network Furnace, Blast Furnace and Smoker | Smelters that take inputs and fuel straight from the network |
+| Network Furnace, Blast Furnace and Smoker | Mark inputs on the left and fuel on the right. The furnace takes both from the network. |
 | Stock Emitter | Emits a redstone signal while a resource in the network is above or below a threshold |
 | Network Terminal | Opens the network with a crafting grid |
 | Network Controller | Manages a network's members and permissions |
@@ -49,7 +49,7 @@ Machines have filters, per-side input and output settings and redstone control. 
 | --- | --- |
 | Portable Network Terminal | Your terminal, in the inventory or a Curios slot |
 | Network Magnet | Collects dropped items, XP orbs and fluids |
-| Network Feeder | Feeds you automatically |
+| Network Feeder | Mark food to eat from the network. An empty filter allows no food. |
 | Network Restocker | Restocks your inventory automatically |
 | XP Rod | Stores and returns experience, or keeps you at a set level |
 
@@ -107,7 +107,7 @@ Download the file for your Minecraft version; its file page lists the dependenci
 | 26.1 | NeoForge | Active |
 | 1.21.11 | NeoForge | No longer updated |
 | 1.21.1 | NeoForge | Active |
-| 1.20.1 | Forge | Active |
+| 1.20.1 | Forge | Fix backports only |
 | 1.12.2 | Forge | No longer updated |
 
 ## Customization

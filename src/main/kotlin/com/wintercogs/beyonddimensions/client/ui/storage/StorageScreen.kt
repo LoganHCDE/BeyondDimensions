@@ -170,6 +170,8 @@ class StorageText private constructor() {
 }
 
 /** Storage terminal and crafting terminal */
+// Wheel transfers need an immediate cursor update, but the server resolves storage clicks.
+@yalter.mousetweaks.api.MouseTweaksDisableWheelTweak
 class StorageScreen(private val storageMenu: DimensionsNetMenu, inventory: Inventory, title: Component) :
     BdInventoryScreen<DimensionsNetMenu>(storageMenu, title), StorageSidePanelOwner {
     private val workbenches = StorageWorkbenchHost(storageMenu, this, this.inventory, gameThread, ::requestClose)

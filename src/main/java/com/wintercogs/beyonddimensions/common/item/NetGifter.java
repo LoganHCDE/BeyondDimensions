@@ -48,6 +48,8 @@ public class NetGifter extends NetedItem
                         itemstack.consume(1, player);
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.net_gift_done", id));
                     }
+                    else if (playerNet == null || playerNet == itemNet)
+                        player.sendSystemMessage(Component.translatable("msg.beyonddimensions.same_network"));
                     else
                         player.sendSystemMessage(Component.translatable("msg.beyonddimensions.cant_merge_net"));
                 }

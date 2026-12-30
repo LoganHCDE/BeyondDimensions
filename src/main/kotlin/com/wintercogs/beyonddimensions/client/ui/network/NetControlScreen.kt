@@ -225,7 +225,7 @@ private fun MemberRow(
 @Composable
 private fun MemberName(member: MemberView, modifier: Modifier = Modifier) {
     OreTooltip(
-        tooltip = { OreText(member.id.toString(), style = OreTheme.typography.caption) },
+        tooltip = { OreText("${member.name}\n${member.id}", style = OreTheme.typography.caption) },
         modifier = modifier,
         mode = OreTooltipMode.Immediate,
         maxWidth = 240.dp,

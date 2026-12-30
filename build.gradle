@@ -178,6 +178,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly "maven.modrinth:mouse-tweaks:26.4-2.32-neoforge"
 
     // Install CompixelUI separately: 26.x development runs put dependencies on the application classpath, which cannot see Kotlin embedded in mods,
     // so add the standard library directly instead of Kotlin for Forge. The published POM includes it for projects using BD.
