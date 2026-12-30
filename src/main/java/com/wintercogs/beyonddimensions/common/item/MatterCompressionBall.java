@@ -11,13 +11,21 @@ import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
 import com.wintercogs.beyonddimensions.util.InventoryHelper;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DamageResistant;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +38,9 @@ public class MatterCompressionBall extends Item
 {
     private static final Identifier UNCOMPRESS_RULE_ID = BeyondDimensions.makeId("uncompress_matter_ball");
 
+    // Damage that does not destroy a matter orb lying on the ground, as it can hold everything a machine contained.
+    private static final TagKey<DamageType> RESISTED_DAMAGE = TagKey.create(Registries.DAMAGE_TYPE, BeyondDimensions.makeId("matter_orb_resists"));
+
     /**
      * Maximum nesting depth of matter orbs; an orb without another orb inside counts as one layer. Saves with deeper nesting cannot be read.
      */
@@ -37,7 +48,14 @@ public class MatterCompressionBall extends Item
 
     public MatterCompressionBall(Properties properties)
     {
-        super(properties.stacksTo(1));
+        super(properties.stacksTo(1).delayedComponent(DataComponents.DAMAGE_RESISTANT, MatterCompressionBall::resistance));
+    }
+
+    // A server with an older version of the mod does not send the tag, and joining it must still work.
+    private static DamageResistant resistance(HolderLookup.Provider context)
+    {
+        HolderSet<DamageType> resisted = context.lookupOrThrow(Registries.DAMAGE_TYPE).get(RESISTED_DAMAGE).orElse(null);
+        return new DamageResistant(resisted != null ? resisted : context.getOrThrow(DamageTypeTags.IS_FIRE));
     }
 
     /**
