@@ -83,7 +83,9 @@ internal fun WorkbenchAndInventory(
 ) {
     val resize = tween<IntSize>(WORKBENCH_MILLIS, easing = FastOutSlowInEasing)
     val fade = tween<Float>(WORKBENCH_MILLIS, easing = FastOutSlowInEasing)
-    Spacer(Modifier.height(SECTION_GAP.dp))
+    val compact by gameState { controller.rows == 1 }
+    val gap = if (compact) 2.dp else SECTION_GAP.dp
+    Spacer(Modifier.height(gap))
     if (workbenchBeside(width, workbenches)) {
         val height = maxOf(workbenchAreaHeight(workbenches), WORKBENCH_CONTENT_TOP + INVENTORY_HEIGHT)
         Row(Modifier.width(width.dp).height(height.dp), horizontalArrangement = Arrangement.Center) {
@@ -112,7 +114,7 @@ internal fun WorkbenchAndInventory(
                 ) {
                     Column {
                         WorkbenchArea(controller, act, layout, workbenches)
-                        Spacer(Modifier.height(SECTION_GAP.dp))
+                        Spacer(Modifier.height(gap))
                     }
                 }
                 InventoryArea(slots, layout, titled = !workbenchShown, width = columnWidth)

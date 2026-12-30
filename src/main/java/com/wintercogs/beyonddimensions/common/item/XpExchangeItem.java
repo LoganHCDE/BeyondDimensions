@@ -145,12 +145,9 @@ public class XpExchangeItem extends NetedItem
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand usedHand)
     {
-        super.use(level, player, usedHand);
-        ItemStack itemstack = player.getItemInHand(usedHand);
         if (usedHand != InteractionHand.MAIN_HAND || player.isShiftKeyDown())
-        {
-            return InteractionResult.FAIL;
-        }
+            return super.use(level, player, usedHand);
+        ItemStack itemstack = player.getItemInHand(usedHand);
 
         XpExchangeSettings.ensureComponents(itemstack);
         if (!level.isClientSide())
