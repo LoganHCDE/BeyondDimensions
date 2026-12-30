@@ -54,6 +54,10 @@ public final class NetSaves
     private static long nextPlayerSave = System.nanoTime();
     // Spreads the waiting players over the shortest pause between two saves of the networks
     private static long longestPlayerPause = PAUSE;
+    /**
+     * Merged, deleted or receiving networks whose last write did not work out. The indexes must not get ahead of them
+     */
+    private static final Map<SavedData, Path> UNSAVED_MERGES = new ConcurrentHashMap<>();
     // Files with a problem and when the log last named them. A full disk would otherwise fill the log with the same message every ten seconds.
     private static final Map<Path, Long> LOGGED_PROBLEMS = new ConcurrentHashMap<>();
     private static final long LOG_PAUSE = TimeUnit.MINUTES.toNanos(5);
@@ -125,6 +129,7 @@ public final class NetSaves
         NET_USERS.clear();
         WAITING_PLAYERS.clear();
         nextPlayerSave = System.nanoTime();
+        UNSAVED_MERGES.clear();
         LOGGED_PROBLEMS.clear();
     }
 
@@ -180,11 +185,12 @@ public final class NetSaves
     }
 
     /**
-     * Write the files so that a crash between two of them loses nothing: first the networks, then the indexes
+     * Write the files so that a crash between two of them loses nothing: first the networks, then the deleted ones, then the indexes
      */
     public static CompletableFuture<?> writeAll(List<Write> writes)
     {
         return writeTogether(writes, Stage.NETWORK)
+                .thenRunAsync(() -> writeDeleted(writes), Util.ioPool())
                 .thenCompose(ignored -> writeTogether(writes, Stage.INDEX));
     }
 
@@ -197,9 +203,20 @@ public final class NetSaves
                 .map(files -> CompletableFuture.runAsync(() -> files.forEach(Write::run), Util.ioPool())).toArray(CompletableFuture[]::new));
     }
 
+    // A network can be merged into one that is deleted before the next save, so each file may have to wait for another one
+    private static void writeDeleted(List<Write> writes)
+    {
+        List<Write> waiting = new ArrayList<>(writes.stream().filter(write -> write.stage == Stage.DELETED_NETWORK).toList());
+        while (waiting.removeIf(Write::runIfContentSaved))
+        {
+        }
+        // Their old files still have the contents. Keep them until the file of the other network has them.
+        waiting.forEach(Write::tryAgain);
+    }
+
     private enum Stage
     {
-        NETWORK, INDEX
+        NETWORK, DELETED_NETWORK, INDEX
     }
 
     /**
@@ -211,17 +228,35 @@ public final class NetSaves
         private final CompoundTag tag;
         private final Path file;
         private final Stage stage;
+        private final Set<Integer> absorbed;
 
         public Write(SavedData data, CompoundTag tag, Path file)
         {
             this.data = data;
             this.tag = tag;
             this.file = file;
-            this.stage = data instanceof DimensionsNet ? Stage.NETWORK : Stage.INDEX;
+            this.stage = !(data instanceof DimensionsNet net) ? Stage.INDEX : net.deleted ? Stage.DELETED_NETWORK : Stage.NETWORK;
+            this.absorbed = data instanceof DimensionsNet net ? net.absorbedNets() : Set.of();
+        }
+
+        private boolean runIfContentSaved()
+        {
+            if (!((DimensionsNet) data).isContentSaved())
+                return false;
+            run();
+            return true;
         }
 
         public void run()
         {
+            // The merge would otherwise be over in the indexes, and the members would lose a network that still exists
+            if (stage == Stage.INDEX && !UNSAVED_MERGES.isEmpty())
+            {
+                if (shouldLogProblem(file))
+                    BeyondDimensions.LOGGER.warn("Not saving {} until merged networks are saved. Waiting for {}", file, UNSAVED_MERGES.values());
+                tryAgain();
+                return;
+            }
             try
             {
                 SafeNbtFile.write(tag, file);
@@ -231,9 +266,22 @@ public final class NetSaves
             {
                 if (shouldLogProblem(file))
                     BeyondDimensions.LOGGER.error("Could not save data to {}. Trying again with every save", file, exception);
-                // The data already counts as saved
-                onServerThread(data::setDirty);
+                tryAgain();
+                return;
             }
+            UNSAVED_MERGES.remove(data);
+            if (data instanceof DimensionsNet net)
+                net.onSaved(absorbed);
+            if (stage == Stage.DELETED_NETWORK)
+                onServerThread(((DimensionsNet) data)::onDeletionSaved);
+        }
+
+        // The data already counts as saved
+        private void tryAgain()
+        {
+            if (stage == Stage.DELETED_NETWORK || !absorbed.isEmpty())
+                UNSAVED_MERGES.put(data, file);
+            onServerThread(data::setDirty);
         }
 
         private static void onServerThread(Runnable task)

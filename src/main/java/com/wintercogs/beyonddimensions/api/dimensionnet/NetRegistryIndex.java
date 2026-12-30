@@ -33,7 +33,7 @@ public final class NetRegistryIndex extends SavedData
     private static final String NEXT_NET_ID = "next_net_id";
     private static final String INITIALIZED = "initialized";
     private static final String ORIGIN = "origin";
-    private static final Pattern LEGACY_NET_FILE_PATTERN = Pattern.compile(Pattern.quote(DimensionsNet.NET_DATA_PREFIX) + "(\\d+)\\.dat");
+    private static final Pattern LEGACY_NET_FILE_PATTERN = Pattern.compile(Pattern.quote(DimensionsNet.NET_DATA_PREFIX) + "(\\d{1,9})\\.dat");
     private static final Codec<NetRegistryIndex> CODEC = CompoundTag.CODEC.xmap(NetRegistryIndex::fromTag, NetRegistryIndex::toTag);
     private static final SavedDataType<NetRegistryIndex> SAVED_DATA_TYPE = new SavedDataType<>(
             BeyondDimensions.makeId(DATA_NAME),
@@ -246,11 +246,22 @@ public final class NetRegistryIndex extends SavedData
     private boolean migrateLegacyData(MinecraftServer server)
     {
         boolean changed = false;
-        Set<Integer> discoveredNetIds = new LinkedHashSet<>();
+        for (int netId : savedNetIds(server))
+        {
+            // Keep a network whose file cannot be read, so its members get it back once the file is restored
+            changed |= observeExistingNet(netId, !DimensionsNet.isDeleted(server, netId) || DimensionsNet.hasUnfinishedMerges(server, netId));
+        }
+
+        return changed;
+    }
+
+    private static Set<Integer> savedNetIds(MinecraftServer server)
+    {
+        Set<Integer> netIds = new TreeSet<>();
         Path dataPath = dataPath(server);
         if (!Files.isDirectory(dataPath))
         {
-            return false;
+            return netIds;
         }
 
         try (var paths = Files.list(dataPath))
@@ -258,29 +269,20 @@ public final class NetRegistryIndex extends SavedData
             for (Path path : (Iterable<Path>) paths::iterator)
             {
                 Matcher matcher = LEGACY_NET_FILE_PATTERN.matcher(path.getFileName().toString());
-                if (!matcher.matches() || !Files.isRegularFile(path))
+                if (matcher.matches() && Files.isRegularFile(path))
                 {
-                    continue;
+                    netIds.add(Integer.parseInt(matcher.group(1)));
                 }
-
-                discoveredNetIds.add(Integer.parseInt(matcher.group(1)));
             }
         }
         catch (IOException exception)
         {
-            throw new IllegalStateException("Failed to initialize net registry index", exception);
+            throw new IllegalStateException("Failed to list the saved dimensional networks", exception);
         }
-
-        for (int netId : discoveredNetIds)
-        {
-            // Keep a network whose file cannot be read, so its members get it back once the file is restored
-            changed |= observeExistingNet(netId, !DimensionsNet.isDeleted(server, netId));
-        }
-
-        return changed;
+        return netIds;
     }
 
-    // Higher numbers in the player list are damage. Following them would use up the numbers for new networks.
+    // Higher numbers in the player list are damage, and a new file with one is not from this mod. Following them would use up the numbers for new networks.
     private static final int MAX_LOST_NET_ID = 1_000_000;
 
     // A saved primary network without a file is a lost network: deleting one clears these entries.
