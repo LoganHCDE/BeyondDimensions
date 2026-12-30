@@ -1,5 +1,6 @@
 package com.wintercogs.beyonddimensions.common.item;
 
+import com.wintercogs.beyonddimensions.api.dimensionnet.NetSaves;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.machine.MachineType;
 import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
@@ -149,6 +150,7 @@ public class NetRestockerItem extends BaseMachineItem
         if (inventoryChanged)
         {
             inventory.setChanged();
+            NetSaves.onNetUsed(player);
         }
     }
 

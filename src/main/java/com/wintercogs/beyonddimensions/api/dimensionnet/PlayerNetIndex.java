@@ -85,6 +85,14 @@ public final class PlayerNetIndex extends SavedData
         return server.getDataStorage().get(SAVED_DATA_TYPE);
     }
 
+    @Override
+    public void setDirty(boolean dirty)
+    {
+        super.setDirty(dirty);
+        if (dirty)
+            NetSaves.markChanged();
+    }
+
     /**
      * Read the player primary network mapping from disk.
      * <p>
@@ -178,9 +186,21 @@ public final class PlayerNetIndex extends SavedData
         primaryNetIds.putAll(replacedPrimaryNetIds);
         replacedPrimaryNetIds.clear();
         boolean allLoaded = true;
-        for (int netId : NetRegistryIndex.get(server).getActiveNetIds(server))
+        NetRegistryIndex registry = NetRegistryIndex.get(server);
+        registry.addUnlistedNets(server);
+        for (int netId : registry.getActiveNetIds(server))
+        {
+            DimensionsNet.finishMerges(server, netId, this);
+        }
+        for (int netId : registry.getActiveNetIds(server))
         {
             DimensionsNet net = DimensionsNet.getNetFromId(server, netId);
+            if (net == null && DimensionsNet.isDeleted(server, netId))
+            {
+                // A crash came between writing the network and writing the registry
+                registry.unregisterNet(server, netId);
+                continue;
+            }
             if (net == null)
             {
                 BeyondDimensions.LOGGER.warn("Cannot load active dimensional network #{} from {}. Check the file and restore it from a backup before restarting the server.", netId, NetRegistryIndex.netFile(server, netId));
@@ -246,6 +266,16 @@ public final class PlayerNetIndex extends SavedData
     {
         if (primaryNetIds.putIfAbsent(playerId, netId) == null)
         {
+            setDirty();
+        }
+    }
+
+    // Let players of a merged network use the one that has its contents now
+    void replacePrimary(int from, int to)
+    {
+        if (from != to && primaryNetIds.containsValue(from))
+        {
+            primaryNetIds.replaceAll((playerId, netId) -> netId == from ? to : netId);
             setDirty();
         }
     }
