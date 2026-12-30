@@ -407,9 +407,10 @@ public final class BuiltinSlotInteractions
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         long limit = c.ctrl() ? key.getVanillaMaxStackSize() : 1;
         extractInto(c, key, limit, KeyAmount::amount, taken -> {
-            var dropped = player.drop(key.copyStackWithCount(taken.amount()), true, Prediction.SERVER_ONLY);
+            ItemStack offered = key.copyStackWithCount(taken.amount());
+            var dropped = player.drop(offered, true, Prediction.SERVER_ONLY);
             if (dropped == null)
-                return taken.amount();
+                return offered.getCount();
             // A listener can collect and discard the drop before drop() returns.
             if (dropped.isRemoved() || dropped.isAddedToLevel())
                 return 0L;
