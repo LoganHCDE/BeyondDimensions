@@ -57,6 +57,7 @@ public class NetCreater extends Item
             DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
             if (net != null)
             {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.already_has_network"));
                 return InteractionResult.FAIL;
             }
 

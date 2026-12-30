@@ -89,7 +89,13 @@ object StorageCategories {
         if (!Files.exists(path)) return null
         return try {
             val root = Files.newBufferedReader(path).use(JsonParser::parseReader)
-            root.asJsonObject.takeIf { it.get("format")?.asInt == FORMAT }
+            val document = root as? JsonObject ?: return null
+            val format = document.get("format") as? JsonPrimitive ?: return null
+            val players = document.get("players")
+            document.takeIf {
+                format.isNumber && format.asString == FORMAT.toString() &&
+                    (players == null || players is JsonObject && players.entrySet().all { it.value is JsonArray })
+            }
         } catch (error: Exception) {
             logger.warn("Cannot read storage categories", error)
             null
@@ -106,10 +112,11 @@ object StorageCategories {
 
     private fun decode(element: JsonElement, registries: HolderLookup.Provider): StorageCategory? {
         val json = element as? JsonObject ?: return null
+        fun text(field: String) = (json.get(field) as? JsonPrimitive)?.takeIf { it.isString }?.asString
         return StorageCategory(
-            name = json.get("name")?.asString ?: return null,
+            name = text("name") ?: return null,
             icon = json.get("icon")?.let { decodeKey(it, registries) },
-            search = json.get("search")?.asString.orEmpty(),
+            search = text("search").orEmpty(),
             keys = (json.get("keys") as? JsonArray)?.mapNotNull { decodeKey(it, registries) }.orEmpty(),
         )
     }
@@ -119,6 +126,10 @@ object StorageCategories {
 
     // Wrap unreadable resources (such as those from a removed mod) as error data and restore them when the mod is reinstalled.
     private fun decodeKey(json: JsonElement, registries: HolderLookup.Provider): IStackKey<*>? =
-        IStackKey.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).result().orElse(null)
-            ?.takeUnless { it.isEmpty }
+        try {
+            IStackKey.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).result().orElse(null)?.takeUnless { it.isEmpty }
+        } catch (error: RuntimeException) {
+            logger.warn("Cannot read a storage category resource", error)
+            null
+        }
 }

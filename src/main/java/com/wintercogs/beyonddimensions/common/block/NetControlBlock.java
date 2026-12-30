@@ -34,6 +34,10 @@ public class NetControlBlock extends Block
                         Component.translatable("menu.title.beyonddimensions.net_control_menu")
                 ));
             }
+            else
+            {
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.network_required"));
+            }
         }
         return InteractionResult.SUCCESS;
     }

@@ -3,6 +3,7 @@ package com.wintercogs.beyonddimensions.api.dimensionnet;
 import com.mojang.logging.LogUtils;
 import com.wintercogs.beyonddimensions.api.dimensionnet.rule.*;
 import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
+import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 
 /**
  * One unified storage operation: calculate network changes from the request according to the rules, recording them here without touching storage.
@@ -416,22 +418,51 @@ final class StorageTransaction
      */
     void commit(Consumer<Runnable> effectRunner)
     {
-        // Write everything before notifying listeners. Deduct before adding so the type limit cannot fill up midway.
+        storage.changeTogether(this::writeChanges);
+        finish(effectRunner);
+    }
+
+    // Reserve the entire extraction before calling the destination. Extraction plans only deduct
+    // whole amounts per unit, including nested fees, so we can refund exactly without replanning.
+    KeyAmount deliver(KeyAmount taken, ToLongFunction<KeyAmount> place, Consumer<Runnable> effectRunner)
+    {
+        long[] delivered = {taken.amount()};
         storage.changeTogether(() -> {
-            for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
-            {
-                long amount = -change.getValue();
-                if (amount > 0L && storage.removeWithoutRules(change.getKey(), amount) != amount)
-                    LOGGER.error("Storage changed during a transaction; could not remove {} {}", amount, change.getKey());
-            }
-            for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
-            {
-                long amount = change.getValue();
-                // If a listener inserts other resources before this batch finishes, still write the rest to avoid loss
-                if (amount > 0L)
-                    storage.putBack(change.getKey(), amount);
-            }
+            writeChanges();
+            long left = Math.clamp(place.applyAsLong(taken), 0L, taken.amount());
+            if (left == 0L)
+                return;
+            delivered[0] -= left;
+            changes.forEach((key, delta) -> storage.putBack(key, -delta / taken.amount() * left));
+            if (delivered[0] == 0L)
+                effects.clear();
+            else
+                effects.replaceAll(e -> new Effect(e.entry(), e.effect(), e.request(), e.amount() / taken.amount() * delivered[0]));
         });
+        finish(effectRunner);
+        return new KeyAmount(taken.key(), delivered[0]);
+    }
+
+    private void writeChanges()
+    {
+        // Deduct before adding so the type limit cannot fill up midway.
+        for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
+        {
+            long amount = -change.getValue();
+            if (amount > 0L && storage.removeWithoutRules(change.getKey(), amount) != amount)
+                LOGGER.error("Storage changed during a transaction; could not remove {} {}", amount, change.getKey());
+        }
+        for (Map.Entry<IStackKey<?>, Long> change : changes.entrySet())
+        {
+            long amount = change.getValue();
+            // If a listener inserts other resources before this batch finishes, still write the rest to avoid loss
+            if (amount > 0L)
+                storage.putBack(change.getKey(), amount);
+        }
+    }
+
+    private void finish(Consumer<Runnable> effectRunner)
+    {
         changes.clear();
         journal.clear();
         List<Effect> pending = List.copyOf(effects);

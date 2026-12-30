@@ -38,18 +38,14 @@ public class NetTerminalItem extends NetedItem implements MenuProvider
 
         if (!level.isClientSide())
         {
-            if (itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+            if (getNet(itemstack) != null)
             {
-                DimensionsNet net = DimensionsNet.getNetFromId(itemstack.getOrDefault(BDDataComponents.NET_ID_DATA, -1));
-                if (net != null)
-                {
-                    contextMap.put(player, new MenuTriggerContext(usedHand, itemstack));
-                    DimensionsNetMenu.open(player, this);
-                }
+                contextMap.put(player, new MenuTriggerContext(usedHand, itemstack));
+                DimensionsNetMenu.open(player, this);
             }
             else
             {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_need_bound"));
+                player.sendSystemMessage(missingNetworkMessage(itemstack));
             }
 
         }
