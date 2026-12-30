@@ -94,3 +94,12 @@ public class PressBlockEntity extends BlockEntity implements Machine
 Override `isSettingAvailable` to lock a setting for now; the talisman then skips it. A machine with more to
 copy than its settings, such as filter slots, overrides `exportConfig` and `applyConfig` and calls the default
 implementations first.
+
+## Fuel and hopper speed
+
+Network Furnaces, Blast Furnaces and Smokers use the matching vanilla block to look up item fuel duration and cooking
+speed. One coal lasts 1,600 ticks in a furnace and 800 ticks in a blast furnace or smoker.
+
+A vanilla hopper below a Network Pathway can check every item variant each tick when none fits. On large networks,
+use a Network Interface with filters for the items you want. The hopper then checks only the interface slots.
+A redstone signal locks an idle hopper and stops the checks.

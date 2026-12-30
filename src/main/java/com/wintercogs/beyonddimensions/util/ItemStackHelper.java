@@ -32,16 +32,17 @@ public class ItemStackHelper
      * @param stack fuel stack, retaining its actual count and components
      * @param recipeType machine recipe type, passed to the Forge fuel event as in the vanilla furnace
      * @param blockEntity machine providing block state, position, and server world
+     * @param counterpart vanilla block corresponding to the machine
      * @param container slot view for the query; furnace provides 0 ingredient, 1 fuel, 2 output
      * @return burn duration in ticks; 0 on the client, with no world, empty stack, no fuel component, or no value provider
      */
-    public static int getFuelBurnTime(ItemStack stack, RecipeType<?> recipeType, BlockEntity blockEntity, SlotProvider container)
+    public static int getFuelBurnTime(ItemStack stack, RecipeType<?> recipeType, BlockEntity blockEntity, Block counterpart, SlotProvider container)
     {
         if (!(blockEntity.getLevel() instanceof ServerLevel serverLevel) || stack.isEmpty())
         {
             return 0;
         }
-        LootContext context = fuelContext(serverLevel, stack, blockEntity, blockEntity.getBlockState(), container);
+        LootContext context = fuelContext(serverLevel, stack, blockEntity, counterpart.defaultBlockState(), container);
         int burnTime = ResolvableInt.getFromItem(stack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
         return ForgeEventFactory.getItemBurnTime(stack, burnTime, recipeType);
     }

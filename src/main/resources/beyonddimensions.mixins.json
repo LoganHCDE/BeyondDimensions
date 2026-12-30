@@ -5,7 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "SavedDataStorageMixin",
+    "ServerSyncSessionsMixin",
     "StructureTemplateMixin"
+  ],
+  "client": [
+    "KeyboardHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

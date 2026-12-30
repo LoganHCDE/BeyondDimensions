@@ -65,6 +65,8 @@ const val SIDE_RAIL_WIDTH = 20
 const val RAIL_CHROME_WIDTH = SIDE_RAIL_WIDTH + RAIL_SEAM
 internal const val MACHINE_RAIL_CHROME_WIDTH = RAIL_CHROME_WIDTH
 
+internal val LocalCompactMachine = compositionLocalOf { false }
+
 /** Page content padding */
 const val PAGE_PADDING_X = 6
 const val PAGE_PADDING_TOP = 5
@@ -394,7 +396,11 @@ fun BdMachineWindow(
         }
     }
 
-    if (framed) BdScreenFrame { window() } else window()
+    if (framed) {
+        BdScreenFrame { available ->
+            CompositionLocalProvider(LocalCompactMachine provides (available.height < 270.dp)) { window() }
+        }
+    } else window()
 }
 
 @Composable

@@ -26,6 +26,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.wintercogs.beyonddimensions.api.ui.page.BdPages
 import com.wintercogs.beyonddimensions.api.ui.storage.StorageSidePanelOwner
 import com.wintercogs.beyonddimensions.api.ui.storage.StorageSidePanels
+import com.wintercogs.beyonddimensions.api.ui.storage.WorkbenchClearText
 import com.wintercogs.beyonddimensions.client.init.BDShortKeys
 import com.wintercogs.beyonddimensions.client.ui.base.*
 import com.wintercogs.beyonddimensions.client.ui.component.*
@@ -126,6 +127,7 @@ class StorageText private constructor() {
     val take = tr("ui.beyonddimensions.storage.slot_menu.take")
     val addTo = tr("ui.beyonddimensions.storage.slot_menu.add_to")
     val storage = tr("ui.beyonddimensions.storage.storage")
+    val clearButtons = WorkbenchClearText()
     val workbench = tr("ui.beyonddimensions.storage.workbench")
     val switcher = tr("ui.beyonddimensions.storage.switch_network")
     val view = tr("ui.beyonddimensions.storage.view")
@@ -328,6 +330,7 @@ private const val CHROME_HEIGHT =
 
 /** Storage screen scale mode: 0 automatic, -1 follow game, positive integer fixed scale */
 internal object StorageUiScale {
+    const val MAX_FIXED = 16
     const val FOLLOW_GAME = -1
     const val AUTO = 0
 }
@@ -367,7 +370,9 @@ internal fun fittedGridSize(
 ): Pair<Int, Int> {
     val (columns, fitRows) =
         availableGridSize(screenWidth, screenHeight, sidePanelWidth, preferredColumns, bottomHeight)
-    return columns to fitRows.coerceAtMost(preferredRows).coerceAtLeast(1)
+    // Give up the outer margin before reducing the grid to a single row.
+    val minimum = if (screenHeight >= CHROME_HEIGHT + bottomHeight(contentWidth(columns)) + 2 * SLOT_PITCH) 2 else 1
+    return columns to fitRows.coerceAtLeast(minimum).coerceAtMost(preferredRows).coerceAtLeast(1)
 }
 
 internal fun storageUiScale(

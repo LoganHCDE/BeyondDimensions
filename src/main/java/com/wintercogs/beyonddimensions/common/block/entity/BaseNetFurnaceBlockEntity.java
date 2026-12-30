@@ -203,7 +203,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
     private final List<Float> fuelSpeed = new ArrayList<>(Collections.nCopies(capacity, 0.0F));
 
     /**
-     * Vanilla block corresponding to this machine, used to look up the fuel speed multiplier
+     * Vanilla block corresponding to this machine, used to look up burn time and cooking speed
      */
     protected abstract Block vanillaCounterpart();
 
@@ -614,7 +614,7 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
                     ItemStack result = outputStorageSlots.getStackBySlot(litSlot).toStack() instanceof ItemStack outputItem
                             ? outputItem : ItemStack.EMPTY;
                     SimpleContainer slots = new SimpleContainer(ingredient, fuel, result);
-                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, recipeType, this, slots);
+                    int burnTime = ItemStackHelper.getFuelBurnTime(fuel, recipeType, this, vanillaCounterpart(), slots);
                     if (burnTime <= 0) continue;
 
                     ItemStackTemplate returnTemplate = fuelItem.getReadOnlyStack().getCraftingRemainder();
