@@ -3,8 +3,8 @@ package com.wintercogs.beyonddimensions.common.item;
 import com.mojang.logging.LogUtils;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.event.dimensionnet.NetedItemEvent;
+import com.wintercogs.beyonddimensions.client.init.BDShortKeys;
 import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -42,8 +42,7 @@ public class NetedItem extends Item
 
         if (level.isClientSide())
         {
-            // Consume the held use key so vanilla waits for another press before toggling again.
-            Minecraft.getInstance().options.keyUse.setDown(false);
+            BDShortKeys.consumeBindingPress();
             return InteractionResult.SUCCESS;
         }
         return setNet(itemstack, player) ? InteractionResult.SUCCESS : InteractionResult.FAIL;

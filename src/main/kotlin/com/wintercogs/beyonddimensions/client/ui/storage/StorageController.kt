@@ -171,6 +171,7 @@ class StorageController(
         get() {
             val window = Minecraft.getInstance().window
             return maxOf(window.guiScale.toInt().coerceAtLeast(1), maxWindowScale(window.width, window.height))
+                .coerceAtMost(StorageUiScale.MAX_FIXED)
         }
 
     /** Open a menu when right-clicking a resource with an empty hand; otherwise take half. */
@@ -228,7 +229,7 @@ class StorageController(
 
     /** Player-selected storage screen scale (0 automatic, -1 follow game, positive integer fixed scale), written to config */
     fun setUiScale(scale: Int) {
-        val clamped = scale.coerceIn(StorageUiScale.FOLLOW_GAME, 16)
+        val clamped = scale.coerceIn(StorageUiScale.FOLLOW_GAME, StorageUiScale.MAX_FIXED)
         ClientConfigRuntime.storageUiScale = clamped
         Config.INSTANCE.clientConfig.STORAGE_UI_SCALE.set(clamped)
         Config.INSTANCE.clientConfig.STORAGE_UI_SCALE.save()

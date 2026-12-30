@@ -4,6 +4,7 @@ import com.wintercogs.beyonddimensions.api.machine.Machine;
 import com.wintercogs.beyonddimensions.api.menu.BdMenuActions;
 import com.wintercogs.beyonddimensions.api.storage.handler.IStackHandler;
 import com.wintercogs.beyonddimensions.api.storage.handler.impl.StackHandler;
+import com.wintercogs.beyonddimensions.api.storage.key.IStackKey;
 import com.wintercogs.beyonddimensions.common.block.entity.BaseNetFurnaceBlockEntity;
 import com.wintercogs.beyonddimensions.common.menu.machine.MachineMenu;
 import com.wintercogs.beyonddimensions.common.menu.machine.MachineSettingsSync;
@@ -154,7 +155,14 @@ public class NetFurnaceMenu extends BDBaseMenu implements MachineMenu
         synchronization = BdMenuActions.attach(this, commands().inventory(BDMenuResources.bind(this, SCHEMA)).action(SET_SETTING));
     }
 
-    // Slot groups: created here, which also supplies their index ranges.
+    public boolean acceptsFilterPreview(IStackHandler filter, int index, IStackKey<?> key)
+    {
+        if (be == null)
+            return false;
+        if (filter == inputFilterSlots)
+            return be.acceptsInputPreview(key);
+        return filter == fuelFilterSlots && be.getFuelFilterSlots().isStackValid(index, key);
+    }
 
     public List<Integer> inputFilterSlotIds()
     {

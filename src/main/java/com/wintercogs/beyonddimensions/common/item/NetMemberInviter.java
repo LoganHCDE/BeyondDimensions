@@ -23,30 +23,13 @@ public class NetMemberInviter extends NetedItem implements IAddNetMemberHandler
         ItemStack itemstack = player.getItemInHand(usedHand);
         if (!level.isClientSide())
         {
-            if (DimensionsNet.getPrimaryNetFromPlayer(player) == null)
-            {
-                DimensionsNet net = NetedItem.getNet(itemstack);
-                if (net == null)
-                {
-                    player.sendSystemMessage(missingNetworkMessage(itemstack));
-                }
-                else if (!binderHasRight(itemstack, net::isManager))
-                {
-                    player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_item"));
-                }
-                else
-                {
-                    boolean flag = AddPlayerToNet(net, player);
-                    if (flag)
-                    {
-                        itemstack.consume(1, player);
-                    }
-                }
-            }
+            DimensionsNet net = NetedItem.getNet(itemstack);
+            if (net == null)
+                player.sendSystemMessage(missingNetworkMessage(itemstack));
+            else if (!binderHasRight(itemstack, net::isManager))
+                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.no_right_to_bound_item"));
             else
-            {
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.already_has_network"));
-            }
+                acceptInvitation(itemstack, net, player);
         }
         return InteractionResult.SUCCESS;
     }
@@ -62,7 +45,7 @@ public class NetMemberInviter extends NetedItem implements IAddNetMemberHandler
     {
         if (net != null)
         {
-            // Someone who already has this role only gets the network back as the primary one and keeps the item
+            // A duplicate invitation can restore a cleared primary without consuming the connector.
             boolean changed = !net.getPlayers().contains(player.getUUID());
             net.addPlayer(player.getUUID());
             DimensionsNet.setPrimaryNetForPlayer(player, net);

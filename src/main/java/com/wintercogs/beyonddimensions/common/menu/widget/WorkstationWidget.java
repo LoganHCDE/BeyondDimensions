@@ -220,7 +220,12 @@ public abstract class WorkstationWidget<V extends AbstractContainerMenu & Workst
         // Retained or disconnected items are already saved in player data and are restored on reopening
         PlayerWorkbenches workbenches = PlayerWorkbenches.of(player);
         if (!workbenches.keep() && !serverPlayer.hasDisconnected())
-            returnInputs(workbenches.returnToStorage());
+        {
+            if (menu.stillValid(player))
+                returnInputs(workbenches.returnToStorage());
+            else
+                takeInputs().forEach(stack -> CraftingWidget.giveTo(player, stack));
+        }
     }
 
     private NonNullList<ItemStack> kept()

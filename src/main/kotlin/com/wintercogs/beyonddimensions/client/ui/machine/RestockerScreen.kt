@@ -46,11 +46,13 @@ class RestockerScreen(menu: NetRestockerMenu, inventory: Inventory, title: Compo
                 }
             },
         ) {
+            val compact = LocalCompactMachine.current
             BdInventorySection(text.templates, inventoryTemplates, slots)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
             BdSlotSection(text.equipment, equipmentTemplates, slots)
-            Spacer(Modifier.height(6.dp))
-            BdInventorySection(text.inventory, playerSlots, slots)
+            Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
+            if (compact) BdPlayerInventory(slots, playerSlots)
+            else BdInventorySection(text.inventory, playerSlots, slots)
         }
     }
 }

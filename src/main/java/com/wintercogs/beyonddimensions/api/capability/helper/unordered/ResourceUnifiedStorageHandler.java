@@ -60,7 +60,7 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
     @Override
     public @NotNull Iterator<StorageView<V>> iterator()
     {
-        List<IStackKey<?>> keys = storage.getBucket(typeId).map(UnifiedStorage.TypeBucket::copy).orElse(List.of());
+        List<IStackKey<?>> keys = storage.getBucket(typeId).map(UnifiedStorage.TypeBucket::snapshot).orElse(List.of());
         return Iterators.transform(keys.iterator(), View::new);
     }
 

@@ -983,6 +983,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
     {
         // Keep the fuzzy groups by type so a lookup needs no composite key.
         private final Map<Object, FuzzyVariants> fuzzyIndex = new HashMap<>();
+        private @Nullable List<IStackKey<?>> snapshot;
         final ArrayList<IStackKey<?>> keys = new ArrayList<>();
         final Map<IStackKey<?>, Integer> pos = new HashMap<>();
 
@@ -990,6 +991,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             if (pos.containsKey(k)) return;
             int i = keys.size();
+            snapshot = null;
             keys.add(k);
             pos.put(k, i);
         }
@@ -998,6 +1000,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             Integer p = pos.remove(k);
             if (p == null) return;
+            snapshot = null;
             int last = keys.size() - 1;
             if (p != last)
             {
@@ -1012,6 +1015,7 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             Integer from = pos.get(k);
             if (from == null || from == to || to >= keys.size()) return;
+            snapshot = null;
             Collections.swap(keys, from, to);
             pos.put(keys.get(from), from);
             pos.put(k, to);
@@ -1030,6 +1034,13 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         /**
          * All keys at this moment; later additions and removals do not affect the copy.
          */
+        public List<IStackKey<?>> snapshot()
+        {
+            if (snapshot == null)
+                snapshot = List.copyOf(keys);
+            return snapshot;
+        }
+
         public List<IStackKey<?>> copy()
         {
             return new ArrayList<>(keys);
