@@ -143,7 +143,7 @@ public class NetMagnetItem extends BaseMachineItem
                 {
                     // Swap network and inventory for exception items, retaining the only or first preference.
                     boolean exception = FilterMode.WHITE.passes(exceptionSlots, itemKey, fuzzy);
-                    pickUp(itemEntity, storage, player, exception ? target.opposite() : target);
+                    pickUp(itemEntity, itemKey, storage, player, exception ? target.opposite() : target);
                 }
             }
         }
@@ -163,8 +163,12 @@ public class NetMagnetItem extends BaseMachineItem
     /**
      * Collect drops according to the destination: send to one place only, or send leftovers from the first to the second; leave any excess on the ground.
      */
-    private static void pickUp(ItemEntity itemEntity, UnifiedStorage storage, Player player, PickupTarget target)
+    private static void pickUp(ItemEntity itemEntity, ItemStackKey filteredItem, UnifiedStorage storage, Player player, PickupTarget target)
     {
+        if (ForgeEventFactory.onItemPickup(itemEntity, player) != 0
+                || itemEntity.isRemoved() || itemEntity.getItem().isEmpty() || WorldPickup.isDisplayOnly(itemEntity)
+                || !ItemStack.isSameItemSameComponents(filteredItem.getReadOnlyStack(), itemEntity.getItem()))
+            return;
         var owner = ((ItemEntityAccessor) itemEntity).beyonddimensions$getTarget();
         if (owner != null && !owner.equals(player.getUUID()))
             return;
@@ -176,7 +180,7 @@ public class NetMagnetItem extends BaseMachineItem
         if (!inventoryOpen && (target == PickupTarget.INVENTORY_ONLY || target == PickupTarget.INVENTORY_FIRST))
             return;
         // Leave a drop that fits nowhere untouched, or its item is sent to all nearby players on every run
-        boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(new ItemStackKey(original), original.getCount(), true).amount() < original.getCount()
+        boolean fits = target != PickupTarget.INVENTORY_ONLY && storage.insert(filteredItem, original.getCount(), true).amount() < original.getCount()
                 || inventoryOpen && target != PickupTarget.NETWORK_ONLY
                 && player.getInventory().getNonEquipmentItems().stream().anyMatch(slot -> slot.isEmpty() || slot.getCount() < slot.getMaxStackSize() && ItemStack.isSameItemSameComponents(slot, original));
         if (!fits)
@@ -205,15 +209,23 @@ public class NetMagnetItem extends BaseMachineItem
         finally
         {
             // A transfer can fail, for example when another transfer is running
-            WorldPickup.release(itemEntity, original, left);
+            if (!left.isEmpty())
+                WorldPickup.release(itemEntity, original, left);
         }
         int taken = original.getCount() - left.getCount();
         if (taken <= 0)
             return;
-        ItemStack picked = original.copyWithCount(taken);
-        // Use the same events and statistics as vanilla item pickup.
-        ForgeEventFactory.firePlayerItemPickupEvent(player, itemEntity, picked);
-        player.awardStat(Stats.ITEM_PICKED_UP.get(picked.getItem()), taken);
+        // Like vanilla, report the remaining stack before discarding a fully collected drop.
+        try
+        {
+            ForgeEventFactory.firePlayerItemPickupEvent(player, itemEntity, original.copyWithCount(taken));
+        }
+        finally
+        {
+            if (left.isEmpty())
+                WorldPickup.release(itemEntity, original, left);
+        }
+        player.awardStat(Stats.ITEM_PICKED_UP.get(original.getItem()), taken);
         player.onItemPickup(itemEntity);
     }
 

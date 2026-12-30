@@ -27,7 +27,7 @@ public class FluidUnifiedStorageHandler implements IFluidHandler
         IStackKey<?> key = storage.getBucket(FluidStackKey.ID)
                 .map(bucket -> tank < bucket.size() ? bucket.get(tank) : null)
                 .orElse(null);
-        return key instanceof FluidStackKey fluid ? fluid : null;
+        return key instanceof FluidStackKey fluid && fluid.canRepresentInForge() ? fluid : null;
     }
 
     @Override
@@ -77,8 +77,15 @@ public class FluidUnifiedStorageHandler implements IFluidHandler
     @Override
     public @NotNull FluidStack drain(int maxDrain, @NotNull FluidAction action)
     {
-        FluidStackKey first = keyAt(0);
-        return first == null || maxDrain <= 0 ? FluidStack.EMPTY : drain(first, maxDrain, action);
+        if (maxDrain <= 0) return FluidStack.EMPTY;
+        int tanks = getTanks();
+        for (int tank = 0; tank < tanks; tank++)
+        {
+            FluidStackKey key = keyAt(tank);
+            if (key != null)
+                return drain(key, maxDrain, action);
+        }
+        return FluidStack.EMPTY;
     }
 
     private FluidStack drain(FluidStackKey key, int amount, FluidAction action)

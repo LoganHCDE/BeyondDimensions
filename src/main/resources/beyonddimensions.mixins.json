@@ -12,7 +12,10 @@
     "StructureTemplateMixin"
   ],
   "client": [
+    "InventorySyncMixin",
+    "MultiPlayerGameModeMixin",
     "SlotWidgetMixin",
+    "MinecraftMixin",
     "KeyboardHandlerMixin"
   ],
   "injectors": {

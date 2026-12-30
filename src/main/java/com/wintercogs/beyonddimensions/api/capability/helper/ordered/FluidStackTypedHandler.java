@@ -38,7 +38,8 @@ public class FluidStackTypedHandler implements IFluidHandler
     {
         if (!inRange(tank)) return FluidStack.EMPTY;
         KeyAmount content = handlerStorage.getStackBySlot(tank);
-        return !content.isEmpty() && content.key() instanceof FluidStackKey fluid ? fluid.copyStackWithCount(content.amount()) : FluidStack.EMPTY;
+        return !content.isEmpty() && content.key() instanceof FluidStackKey fluid && fluid.canRepresentInForge()
+                ? fluid.copyStackWithCount(content.amount()) : FluidStack.EMPTY;
     }
 
     @Override
@@ -78,7 +79,7 @@ public class FluidStackTypedHandler implements IFluidHandler
         for (int tank = 0; tank < getTanks(); tank++)
         {
             KeyAmount content = handlerStorage.getStackBySlot(tank);
-            if (!content.isEmpty() && content.key() instanceof FluidStackKey fluid)
+            if (!content.isEmpty() && content.key() instanceof FluidStackKey fluid && fluid.canRepresentInForge())
                 return drain(fluid, maxDrain, action);
         }
         return FluidStack.EMPTY;

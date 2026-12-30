@@ -60,8 +60,9 @@ Each event has its own `BUS`, such as `DimensionsNetEvent.Created.BUS.addListene
 | `NetedBlockEvent.Bound`, `Unbound` | A Beyond Dimensions block was bound to or unbound from a network |
 | `NetedItemEvent.Bound`, `Unbound` | A player bound an item to a network, or unbound it |
 
-Taking a crafted item keeps any existing binding. A new binding posts `NetedItemEvent.Bound` once per result,
-including when the player uses Shift-click. A failed Shift-click leaves the result unbound.
+Taking a crafted item keeps any existing binding. In menus that use vanilla click handling and result slots,
+a new binding posts `NetedItemEvent.Bound` once per result, including on Shift-click. A failed Shift-click leaves
+the preview unbound.
 
 Merging two networks destroys the one merged in, so it posts `Destroyed`.
 
