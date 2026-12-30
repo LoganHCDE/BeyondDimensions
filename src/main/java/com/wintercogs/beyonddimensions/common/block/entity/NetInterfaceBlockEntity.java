@@ -305,10 +305,10 @@ public class NetInterfaceBlockEntity extends BaseMachineBlockEntity implements M
         {
             if (!stack.isEmpty())
             {
-                // Eject any matter orb directly to avoid nested NBT.
+                // Eject any matter orb and anything nested too deep directly to avoid nested NBT.
                 if (stack.key() instanceof ItemStackKey itemStackKey)
                 {
-                    if (itemStackKey.getSource() instanceof MatterCompressionBall)
+                    if (MatterCompressionBall.staysUnpacked(itemStackKey))
                         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), itemStackKey.copyStackWithCount(stack.amount()));
                     else
                         dropList.add(stack);
