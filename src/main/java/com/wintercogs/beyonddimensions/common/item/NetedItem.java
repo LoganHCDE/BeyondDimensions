@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -22,6 +23,7 @@ import org.slf4j.Logger;
 
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class NetedItem extends Item
 {
@@ -55,7 +57,7 @@ public class NetedItem extends Item
     {
         super.onCraftedBy(stack, player);
 
-        if (player.level().isClientSide())
+        if (player.level().isClientSide() || stack.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
             return;
 
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
@@ -117,14 +119,8 @@ public class NetedItem extends Item
             }
             if (item.validToReWrite(playerNet, player))
             {
-                itemstack.set(BDDataComponents.NET_ID_DATA, playerNet.getId());
-                item.onBound(itemstack, player);
-                if (player instanceof ServerPlayer serverPlayer)
-                {
-                    NeoForge.EVENT_BUS.post(new NetedItemEvent.Bound(playerNet.getId(), serverPlayer, itemstack, item));
-                }
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
-                player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_bound", playerNet.getId()));
+                item.bind(itemstack, player, playerNet);
+                item.announceBinding(itemstack, player, playerNet);
                 return true;
             }
 
@@ -132,6 +128,53 @@ public class NetedItem extends Item
             return false;
         }
         return false;
+    }
+
+    private void bind(ItemStack stack, Player player, DimensionsNet net)
+    {
+        stack.set(BDDataComponents.NET_ID_DATA, net.getId());
+        onBound(stack, player);
+    }
+
+    private void announceBinding(ItemStack stack, Player player, DimensionsNet net)
+    {
+        if (player instanceof ServerPlayer serverPlayer)
+        {
+            NeoForge.EVENT_BUS.post(new NetedItemEvent.Bound(net.getId(), serverPlayer, stack, this));
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8F, 1.0F);
+        player.sendSystemMessage(Component.translatable("msg.beyonddimensions.item_net_bound", net.getId()));
+    }
+
+    // Vanilla may call onCraftedBy on both the preview and a discarded copy. Move a bound copy and announce only a successful transfer.
+    public ItemStack quickCraft(Slot result, Player player, Supplier<ItemStack> move)
+    {
+        ItemStack preview = result.getItem();
+        if (preview.getOrDefault(BDDataComponents.NET_ID_DATA, -1) >= 0)
+            return move.get();
+        DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(player);
+        if (net == null || !validToReWrite(net, player))
+            return move.get();
+
+        ItemStack bound = preview.copy();
+        bind(bound, player, net);
+        // Slot.set would refresh a merchant's offer and discard the binding.
+        result.container.setItem(result.getContainerSlot(), bound);
+        ItemStack moved;
+        try
+        {
+            moved = move.get();
+        }
+        finally
+        {
+            if (result.getItem() == bound)
+                result.container.setItem(result.getContainerSlot(), preview.copyWithCount(bound.getCount()));
+        }
+        if (moved.isEmpty())
+            return moved;
+        announceBinding(moved, player, net);
+        // Vanilla compares the returned stack with the next preview to continue a batch.
+        return preview;
     }
 
     /**

@@ -4,6 +4,14 @@
 
 ### Machines and items
 
+- Breaking a Network Interface, a network furnace or an older Network Terminal drops its contents even when block drops are off.
+- Crafting a network item keeps its existing binding and reports a new binding only once.
+- Large stacks of Unstable Space-Time Fragments split into normal stacks when they stabilize.
+- The Network Magnet leaves drops reserved for other players alone.
+- Mobs and armor stands can no longer use a Network Restocker or Network Magnet.
+- A comparator now detects even one occupied slot in a Network Interface.
+- You can collect furnace output while holding more of the same item on the cursor.
+- Other mods now receive the smelting event when you collect network furnace output.
 - Network Furnaces, Blast Furnaces and Smokers give stored XP to the player who takes the result.
 - Taking a furnace result unlocks recipes and counts toward crafting statistics.
 - Furnace output slots no longer accept items you put there yourself.
@@ -51,6 +59,14 @@
 
 ### Interface
 
+- Tab now moves keyboard focus and narration together to the terminal search box.
+- The terminal no longer cuts an emoji in half at the JEI search limit.
+- The storage scale menu makes room for the full name of each option.
+- Machine settings use a dropdown when translated choices would be too wide for separate buttons.
+- The Network Hopper and Magnet leave room for the check box beside each collection option.
+- Sorting storage by creative tab no longer breaks search in the creative inventory.
+- Dropping an item just after closing a screen no longer makes an unchanged slot show its old contents.
+- Two quick presses of Shift and Enter now move matching stacks together like a Shift-double-click.
 - The Take menu closes if a different resource moves into its slot.
 - Creative tab sorting works in survival before you open the creative inventory.
 - Q and Ctrl+Q now use the keyboard selection when the mouse rests on another slot.

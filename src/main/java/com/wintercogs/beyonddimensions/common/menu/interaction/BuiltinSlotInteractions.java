@@ -79,7 +79,7 @@ public final class BuiltinSlotInteractions
         add("ordered_merge", c -> click(c) && c.kind() == Kind.ORDERED && !c.clicked().isEmpty() && !c.carried().isEmpty()
                         && (c.isLeft() || c.isRight())
                         && c.clicked().key().isSameTypeSameComponents(new ItemStackKey(c.carried())),
-                BuiltinSlotInteractions::insertCarried);
+                c -> c.slot().mayPlace(c.carried()) ? insertCarried(c) : take(c));
         // XP rod: right-click to deposit XP, left-click XP fluid to withdraw; left-click other resources to insert as usual.
         add("xp_rod", c -> click(c) && c.carried().getItem() instanceof XpExchangeItem
                         && (c.isRight() || c.isLeft() && isXp(c.clicked().key())),
@@ -418,6 +418,12 @@ public final class BuiltinSlotInteractions
         ItemStackKey key = (ItemStackKey) c.clicked().key();
         int stack = BDMath.clampLongToInt(Math.min(c.clicked().amount(), key.getVanillaMaxStackSize()));
         int amount = c.requested() > 0 ? (int) Math.min(c.requested(), stack) : c.isLeft() ? stack : stack / 2 + (stack & 1);
+        if (!c.carried().isEmpty())
+        {
+            if (!c.slot().mayPickup(c.player())) return true;
+            amount = Math.min(stack, c.carried().getMaxStackSize() - c.carried().getCount());
+            if (amount <= 0) return true;
+        }
         KeyAmount taken = c.extract(key, amount, false);
         if (!taken.isEmpty() && taken.toStack() instanceof ItemStack item)
         {

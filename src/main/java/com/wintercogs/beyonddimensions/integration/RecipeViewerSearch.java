@@ -34,8 +34,10 @@ public final class RecipeViewerSearch
      */
     public static void set(String text)
     {
-        String fitted = text.substring(0, Math.min(text.length(), MAX_LENGTH));
+        int end = Math.min(text.length(), MAX_LENGTH);
+        if (end < text.length() && Character.isSurrogatePair(text.charAt(end - 1), text.charAt(end)))
+            end--;
         if (ModPresence.isLoaded(OtherModIds.JEI))
-            JeiSearchText.set(fitted);
+            JeiSearchText.set(text.substring(0, end));
     }
 }

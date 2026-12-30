@@ -60,6 +60,9 @@ Posted on `NeoForge.EVENT_BUS`, on the server:
 | `NetedBlockEvent.Bound`, `Unbound` | A Beyond Dimensions block was bound to or unbound from a network |
 | `NetedItemEvent.Bound`, `Unbound` | A player bound an item to a network, or unbound it |
 
+Taking a crafted item keeps any existing binding. A new binding posts `NetedItemEvent.Bound` once per result,
+including when the player uses Shift-click. A failed Shift-click leaves the result unbound.
+
 Merging two networks destroys the one merged in, so it posts `Destroyed`.
 
 ## Keep data on a network

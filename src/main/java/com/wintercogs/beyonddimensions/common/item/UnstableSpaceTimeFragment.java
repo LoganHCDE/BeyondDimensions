@@ -5,6 +5,7 @@ import com.wintercogs.beyonddimensions.common.init.BDItems;
 import com.wintercogs.beyonddimensions.config.ServerConfigRuntime;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -94,16 +95,18 @@ public class UnstableSpaceTimeFragment extends Item
 
         // The time is up.
         ItemStack stable = new ItemStack(BDItems.STABLE_SPACE_TIME_FRAGMENT.get(), stack.getCount());
+        int overflow = stable.getCount() - stable.getMaxStackSize();
+        stable.limitSize(stable.getMaxStackSize());
         if (slot != null)
-        {
             player.setItemSlot(slot, stable);
+        else if (!replaceInInventoryByReference(player.getInventory(), stack, stable))
+        {
+            stack.set(BDDataComponents.TIME_LINE, currentTick);
             return;
         }
 
-        if (!replaceInInventoryByReference(player.getInventory(), stack, stable))
-        {
-            stack.set(BDDataComponents.TIME_LINE, currentTick);
-        }
+        if (overflow > 0)
+            player.getInventory().placeItemBackInInventory(stable.copyWithCount(overflow), Prediction.SERVER_ONLY);
     }
 
     private static boolean replaceInInventoryByReference(Inventory inv, ItemStack target, ItemStack replacement)

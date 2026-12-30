@@ -390,8 +390,9 @@ public abstract class BDBaseMenu extends AbstractContainerMenu implements dev.co
         for (var group : slotGroupSyncs) group.dispose();
         if (resources != null) resources.close();
         for (MenuWidget widget : widgets) widget.removed(player);
-        // A client that already closed this menu ignores its last slot updates. Menu zero stays valid across screen changes.
+        // A closed menu ignores late updates. Send the changes through menu zero before vanilla copies this menu's
+        // sync state. Resending unchanged slots too would undo drops the client already predicted.
         if (!player.level().isClientSide())
-            player.inventoryMenu.sendAllDataToRemote();
+            player.inventoryMenu.broadcastChanges();
     }
 }

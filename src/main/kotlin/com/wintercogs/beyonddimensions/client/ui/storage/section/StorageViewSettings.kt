@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.wintercogs.beyonddimensions.client.ui.component.BdSettingRow
 import com.wintercogs.beyonddimensions.client.ui.component.BdSettingsHeading
@@ -63,9 +65,7 @@ internal fun StorageViewOptions(
         )
     }
     Column(Modifier.fillMaxWidth()) {
-        BdSettingRow(text.uiScale, titleHelp = text.uiScaleHelp) {
-            ScaleChooser(uiScale, maxUiScale, text, shown) { scale -> act { setUiScale(scale) } }
-        }
+        ScaleChooser(uiScale, maxUiScale, text, shown) { scale -> act { setUiScale(scale) } }
         if (uiScale == StorageUiScale.AUTO) {
             Spacer(Modifier.height(3.dp))
             Box(
@@ -128,18 +128,39 @@ private fun ScaleChooser(
                 for (scale in 1..upper) add(scale)
             }
         }
-    OreSelect(
-        options = options,
-        selected = selected,
-        onSelectionChange = onSelect,
-        modifier = Modifier.width(84.dp),
-        enabled = enabled,
-        optionLabel = { value ->
-            when (value) {
-                StorageUiScale.AUTO -> text.uiScaleAuto
-                StorageUiScale.FOLLOW_GAME -> text.uiScaleFollowGame
-                else -> "${value}x"
+    val label = { value: Int ->
+        when (value) {
+            StorageUiScale.AUTO -> text.uiScaleAuto
+            StorageUiScale.FOLLOW_GAME -> text.uiScaleFollowGame
+            else -> "${value}x"
+        }
+    }
+    val measurer = rememberTextMeasurer()
+    val style = OreTheme.typography.body
+    val widest = options.maxOf { measurer.measure(label(it), style, softWrap = false).size.width }
+    val titleWidth = measurer.measure(text.uiScale, style, softWrap = false).size.width
+    val density = LocalDensity.current
+    val width = with(density) { maxOf(84.dp, widest.toDp() + 32.dp) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Leave room for the help icon and the gap between the title and the selector.
+        val stacked = width + with(density) { titleWidth.toDp() } + 17.dp > maxWidth
+        val selector: @Composable () -> Unit = {
+            OreSelect(
+                options = options,
+                selected = selected,
+                onSelectionChange = onSelect,
+                modifier = if (stacked) Modifier.fillMaxWidth() else Modifier.width(width),
+                enabled = enabled,
+                optionLabel = label,
+            )
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                BdSettingRow(text.uiScale, titleHelp = text.uiScaleHelp) {}
+                selector()
             }
-        },
-    )
+        } else {
+            BdSettingRow(text.uiScale, titleHelp = text.uiScaleHelp, control = selector)
+        }
+    }
 }
