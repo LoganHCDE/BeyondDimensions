@@ -22,6 +22,7 @@
 - Shift-clicking an item out of storage, the crafting grid, a stonecutter or a machine now fills your matching stacks before it uses an empty slot.
 - A hopper minecart with no empty slot no longer slows the game down below a Network Pathway of a large network.
 - Experience from a Network Furnace, Blast Furnace or Smoker now repairs your items with Mending first, like experience orbs do.
+- If an add-on ends your access to a network while you craft, crafting takes nothing more from that network and leftovers such as empty buckets come back to you.
 
 ## 0.9.1.3 for Minecraft 26.4
 
