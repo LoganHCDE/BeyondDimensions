@@ -115,6 +115,7 @@
   "tooltip.beyonddimensions.network_gifter": "우클릭하면 바인딩된 네트워크가 주 네트워크에 통합됩니다.",
   "tooltip.beyonddimensions.network_destroyer": "우클릭을 5초간 유지하면 바인딩된 네트워크와 그 내용이 삭제됩니다.",
   "msg.beyonddimensions.error_item_net": "이 아이템에 바인딩된 네트워크를 사용할 수 없습니다",
+  "msg.beyonddimensions.error_block_net": "이 블록에 바인딩된 네트워크를 사용할 수 없습니다",
   "msg.beyonddimensions.work_area_returned": "더 이상 소속된 네트워크가 없습니다. 작업 영역의 아이템을 인벤토리로 돌려보냈습니다. 남은 아이템은 발밑을 확인하세요.",
   "msg.beyonddimensions.network_required": "먼저 네트워크를 만들거나 가입하세요",
   "msg.beyonddimensions.primary_network_required": "먼저 네트워크 선택 화면에서 주 네트워크를 선택하세요. 키: %s",

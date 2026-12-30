@@ -115,6 +115,7 @@
   "tooltip.beyonddimensions.network_gifter": "Haz clic derecho para fusionar la red vinculada con tu red principal.",
   "tooltip.beyonddimensions.network_destroyer": "Mantén pulsado el botón derecho 5 segundos para borrar la red vinculada y su contenido.",
   "msg.beyonddimensions.error_item_net": "La red vinculada a este objeto no está disponible",
+  "msg.beyonddimensions.error_block_net": "La red vinculada a este bloque no está disponible",
   "msg.beyonddimensions.work_area_returned": "Ya no perteneces a ninguna red. Los objetos de tu área de trabajo están en tu inventario o a tus pies.",
   "msg.beyonddimensions.network_required": "Primero crea una red o únete a una",
   "msg.beyonddimensions.primary_network_required": "Primero elige una red principal en el selector de redes. Tecla: %s",

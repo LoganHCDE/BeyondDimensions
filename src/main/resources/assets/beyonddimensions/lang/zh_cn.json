@@ -115,6 +115,7 @@
   "tooltip.beyonddimensions.network_gifter": "右键点击将绑定的网络合并到你的主网络。",
   "tooltip.beyonddimensions.network_destroyer": "按住右键 5 秒将删除绑定的网络及其中的所有内容。",
   "msg.beyonddimensions.error_item_net": "物品绑定的网络已不可用",
+  "msg.beyonddimensions.error_block_net": "方块绑定的网络已不可用",
   "msg.beyonddimensions.work_area_returned": "你已不属于任何网络。工作区的物品已放回背包，放不下的物品掉落在脚边。",
   "msg.beyonddimensions.network_required": "请先创建或加入一个网络",
   "msg.beyonddimensions.primary_network_required": "请先在网络切换界面选择主网络。按键：%s",

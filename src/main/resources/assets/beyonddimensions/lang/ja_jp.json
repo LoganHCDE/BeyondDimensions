@@ -115,6 +115,7 @@
   "tooltip.beyonddimensions.network_gifter": "右クリックでバインド先のネットワークをメインネットワークに統合します。",
   "tooltip.beyonddimensions.network_destroyer": "右クリックを5秒間長押しすると、バインド先のネットワークとその中身が削除されます。",
   "msg.beyonddimensions.error_item_net": "このアイテムにバインドされたネットワークは利用できません",
+  "msg.beyonddimensions.error_block_net": "このブロックにバインドされたネットワークは利用できません",
   "msg.beyonddimensions.work_area_returned": "所属するネットワークがなくなりました。作業エリアのアイテムはインベントリに戻り、入りきらない分は足元に落ちています。",
   "msg.beyonddimensions.network_required": "先にネットワークを作成するか、参加してください",
   "msg.beyonddimensions.primary_network_required": "先にネットワーク切り替え画面でメインのネットワークを選んでください。キー: %s",

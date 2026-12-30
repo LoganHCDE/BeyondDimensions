@@ -115,6 +115,7 @@
   "tooltip.beyonddimensions.network_gifter": "Rechtsklick vereint das gebundene Netzwerk mit deinem Primärnetz.",
   "tooltip.beyonddimensions.network_destroyer": "Halte die rechte Maustaste 5 Sekunden gedrückt, um das gebundene Netzwerk samt Inhalt zu löschen.",
   "msg.beyonddimensions.error_item_net": "Das Netzwerk, an das dieser Gegenstand gebunden ist, ist nicht mehr verfügbar",
+  "msg.beyonddimensions.error_block_net": "Das Netzwerk, an das dieser Block gebunden ist, ist nicht mehr verfügbar",
   "msg.beyonddimensions.work_area_returned": "Du gehörst keinem Netzwerk mehr an. Die Gegenstände aus deinem Arbeitsbereich sind in deinem Inventar oder liegen vor deinen Füßen.",
   "msg.beyonddimensions.network_required": "Erstelle zuerst ein Netzwerk oder tritt einem bei",
   "msg.beyonddimensions.primary_network_required": "Wähle zuerst in der Netzwerkauswahl ein Primärnetz aus. Taste: %s",
