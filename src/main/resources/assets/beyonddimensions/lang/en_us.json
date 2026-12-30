@@ -126,6 +126,7 @@
   "tooltip.beyonddimensions.network_gifter": "Right-click to merge the bound network into your primary network.",
   "tooltip.beyonddimensions.network_destroyer": "Hold right-click for 5 seconds to delete the bound network and its contents.",
   "msg.beyonddimensions.error_item_net": "The network this item is bound to is no longer available",
+  "msg.beyonddimensions.error_block_net": "The network this block is bound to is no longer available",
   "msg.beyonddimensions.work_area_returned": "You no longer belong to a network. Check your inventory and the ground at your feet for your work area items.",
   "msg.beyonddimensions.network_required": "Create or join a network first",
   "msg.beyonddimensions.primary_network_required": "Choose a primary network in the network switcher first. Key: %s",

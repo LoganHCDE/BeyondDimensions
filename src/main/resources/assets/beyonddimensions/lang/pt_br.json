@@ -126,6 +126,7 @@
   "tooltip.beyonddimensions.network_gifter": "Clique com o botão direito para integrar a rede vinculada à sua rede principal.",
   "tooltip.beyonddimensions.network_destroyer": "Segure o botão direito por 5 segundos para excluir a rede vinculada e seu conteúdo.",
   "msg.beyonddimensions.error_item_net": "A rede vinculada a este item não está disponível",
+  "msg.beyonddimensions.error_block_net": "A rede vinculada a este bloco não está disponível",
   "msg.beyonddimensions.work_area_returned": "Você não faz mais parte de nenhuma rede. Os itens da área de trabalho estão no seu inventário ou aos seus pés.",
   "msg.beyonddimensions.network_required": "Primeiro crie uma rede ou entre em uma",
   "msg.beyonddimensions.primary_network_required": "Primeiro escolha uma rede principal no seletor de redes. Tecla: %s",
