@@ -13,6 +13,7 @@
 - If the list of active networks is missing or malformed, the game rebuilds it from the network files.
 - A damaged 26.x network registry no longer gets replaced with a new one.
 - Update Beyond Dimensions on both the client and server to 0.9.1.3 or the game will refuse the connection.
+- A version mismatch now shows 0.9.1.3 as the required network version.
 - On Windows, keep both world folders if Minecraft reports `FailedCleanupFileFixException`. Restarting with the same world name can create an empty world. See the recovery steps in the README.
 - Large imports now run before the server starts timing ticks and report their progress in the log.
 - If two stored variants become identical, any excess stays in Error Data until you make room and reload.
@@ -60,9 +61,9 @@
 
 ### Storage transfers
 
-- Dropping items from storage no longer duplicates items another mod takes during the drop.
+- If another mod cancels a drop from storage, only the items left in the dropped stack go back into storage.
 - A drop request that arrives after you disconnect leaves your items in storage.
-- Separate deposits during nested transfers now respect the network limit on resource types.
+- Separate deposits now respect the limit on resource types even if another transfer rolls back.
 - A vanilla hopper with every slot occupied can skip items that would never fit when pulling from a Network Pathway.
 - Saving a large network takes less server time.
 - Dropping items or loading a creative hotbar after closing a long-open chest now shows the correct counts.
@@ -112,6 +113,7 @@
 ### Interface
 
 - Open machine and network screens now update their labels and item names when you reload language files.
+- The Energy Pathway updates its peak reading when you change languages, even if no energy is moving.
 - The narrator reads focused machine settings, sides, tabs and storage controls.
 - The narrator identifies the network search field and rename button, each setting choice and the plus and minus buttons.
 - A focused switch announces its new state even if the server takes time to reply.

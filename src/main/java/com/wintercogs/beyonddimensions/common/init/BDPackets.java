@@ -10,12 +10,13 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 @EventBusSubscriber(modid = BDConstants.MODID)
 public class BDPackets
 {
+    // Keep the first compatible release until the packet format changes.
+    private static final String PROTOCOL_VERSION = "0.9.1.3";
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event)
     {
-        // Set the current network version.
-        final PayloadRegistrar registrar = event.registrar("2");
+        final PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
 
         registrar.playBidirectional(
                 OpenNetGuiPacket.TYPE,

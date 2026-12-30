@@ -276,7 +276,7 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     // A transaction can reuse a withdrawn kind's slot while a rollback still needs it.
     boolean canAddKind(IStackKey<?> key, int slots)
     {
-        return slots < slotMaxSize || slots == slotMaxSize && hasReservedSlot(key);
+        return slots < slotMaxSize || slots == slotMaxSize && (hasReservedSlot(key) || storage.containsKey(key));
     }
 
     boolean hasReservedSlot(IStackKey<?> key)
@@ -509,7 +509,8 @@ public class UnifiedStorage extends UnorderedStackHandlerRemoveZero
     // All resource transfers pass through these two methods; record changes here during transactions
     private @NotNull KeyAmount insertDirectly(IStackKey<?> key, long amount, boolean simulate)
     {
-        if (!storage.containsKey(key) && !canAddKind(key, slotsInUse()))
+        // A pending deposit can disappear on rollback, leaving this deposit to occupy its slot.
+        if (storedAmount(key) <= pendingDeposit(key) && !canAddKind(key, slotsInUse()))
             return new KeyAmount(key, amount);
         if (simulate || !journal.recording)
             return super.insert(key, amount, simulate);
