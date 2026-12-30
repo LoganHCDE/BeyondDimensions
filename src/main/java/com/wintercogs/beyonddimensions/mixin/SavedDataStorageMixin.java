@@ -107,4 +107,11 @@ public abstract class SavedDataStorageMixin implements NetSaves.Storage
         pendingWriteFuture = pendingWriteFuture.handle((result, error) -> null).thenCompose(ignored -> NetSaves.writeAll(writes));
         return true;
     }
+
+    @Override
+    public <T extends SavedData> void beyonddimensions$writeNew(SavedDataType<T> type, T data)
+    {
+        CompoundTag tag = encodeUnchecked(type, data, registries.createSerializationContext(NbtOps.INSTANCE));
+        new NetSaves.Write(data, tag, getDataFile(type.id())).run();
+    }
 }

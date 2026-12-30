@@ -262,6 +262,8 @@ public class DimensionsNet extends SavedData
             newNet.setDirty();
             newNet.unifiedStorage.setSlotCapacity(defaultSlotCapability);
             newNet.unifiedStorage.setSlotMaxSize(defaultSlotMaxSize);
+            // Players and blocks can carry the number from now on. Its file keeps it from being given out again, even if the server crashes next.
+            ((NetSaves.Storage) server.getDataStorage()).beyonddimensions$writeNew(savedDataType(netDataName), newNet);
             NeoForge.EVENT_BUS.post(new DimensionsNetEvent.Created(newNet));
 
             return newNet;

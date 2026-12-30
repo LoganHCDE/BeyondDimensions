@@ -79,6 +79,12 @@ public final class NetSaves
          * @return whether there was anything to save
          */
         boolean beyonddimensions$saveChanged();
+
+        /**
+         * Write this data before returning, even after save-off. Only for data without a file, because an earlier write of the same file
+         * could still be running
+         */
+        <T extends SavedData> void beyonddimensions$writeNew(SavedDataType<T> type, T data);
     }
 
     static void markChanged()
