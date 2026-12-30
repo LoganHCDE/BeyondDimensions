@@ -1,6 +1,8 @@
 package com.wintercogs.beyonddimensions.common.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.ids.BDConstants;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -196,28 +198,26 @@ public final class ServerCommands
         }
     }
 
-    private static @Nullable DimensionsNet getNetOrFail(CommandSourceStack source, int netId)
+    private static DimensionsNet getNetOrFail(int netId) throws CommandSyntaxException
     {
         DimensionsNet net = DimensionsNet.getNetFromId(netId);
         if (net == null)
         {
-            source.sendFailure(Component.literal("ID does not correspond to any network (or it was deleted)."));
+            throw new SimpleCommandExceptionType(Component.literal("ID does not correspond to any network (or it was deleted).")).create();
         }
         return net;
     }
 
     // Command execution
 
-    private static int setOwner(CommandSourceStack source, int netId, @Nullable ServerPlayer targetOrNull)
+    private static int setOwner(CommandSourceStack source, int netId, @Nullable ServerPlayer targetOrNull) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         ServerPlayer target = (targetOrNull != null) ? targetOrNull : resolveSourcePlayerOrNull(source);
         if (target == null)
         {
-            source.sendFailure(Component.literal("This command must specify a player when run from console."));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal("This command must specify a player when run from console.")).create();
         }
 
         net.setOwner(target.getUUID());
@@ -229,10 +229,9 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int addManager(CommandSourceStack source, int netId, ServerPlayer target)
+    private static int addManager(CommandSourceStack source, int netId, ServerPlayer target) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         net.addManager(target.getUUID());
 
@@ -243,15 +242,13 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int removeManager(CommandSourceStack source, int netId, ServerPlayer target)
+    private static int removeManager(CommandSourceStack source, int netId, ServerPlayer target) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         if (net.isOwner(target) || !net.isManager(target))
         {
-            source.sendFailure(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a manager of network ") + netId));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a manager of network ") + netId)).create();
         }
         net.removeManager(target.getUUID());
 
@@ -262,10 +259,9 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int addPlayer(CommandSourceStack source, int netId, ServerPlayer target)
+    private static int addPlayer(CommandSourceStack source, int netId, ServerPlayer target) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         net.addPlayer(target.getUUID());
 
@@ -276,15 +272,13 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int removePlayer(CommandSourceStack source, int netId, ServerPlayer target)
+    private static int removePlayer(CommandSourceStack source, int netId, ServerPlayer target) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         if (net.isOwner(target) || !net.getPlayers().contains(target.getUUID()))
         {
-            source.sendFailure(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a member of network ") + netId));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal(target.getGameProfile().name() + (net.isOwner(target) ? " owns network " : " is not a member of network ") + netId)).create();
         }
         net.removePlayer(target.getUUID());
 
@@ -301,14 +295,13 @@ public final class ServerCommands
     private static int createNetForPlayer(CommandSourceStack source,
                                           ServerPlayer target,
                                           @Nullable Long slotCapacityOverride,
-                                          @Nullable Integer slotMaxSizeOverride)
+                                          @Nullable Integer slotMaxSizeOverride) throws CommandSyntaxException
     {
         // The player must not already have a network.
         DimensionsNet existing = DimensionsNet.getPrimaryNetFromPlayer(target);
         if (existing != null)
         {
-            source.sendFailure(Component.literal("Player already has a network: player=" + target.getGameProfile().name() + ", netId=" + existing.getId()));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal("Player already has a network: player=" + target.getGameProfile().name() + ", netId=" + existing.getId())).create();
         }
 
         long slotCapacity = (slotCapacityOverride != null)
@@ -322,8 +315,7 @@ public final class ServerCommands
         DimensionsNet created = DimensionsNet.createNewNetForPlayer(target, slotCapacity, slotMaxSize);
         if (created == null)
         {
-            source.sendFailure(Component.literal("Failed to create network."));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal("Failed to create network.")).create();
         }
 
         source.sendSuccess(
@@ -336,10 +328,9 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int deleteNetById(CommandSourceStack source, int netId)
+    private static int deleteNetById(CommandSourceStack source, int netId) throws CommandSyntaxException
     {
-        DimensionsNet net = getNetOrFail(source, netId);
-        if (net == null) return 0;
+        DimensionsNet net = getNetOrFail(netId);
 
         net.destroySelf();
 
@@ -350,13 +341,12 @@ public final class ServerCommands
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int deleteNetByPlayer(CommandSourceStack source, ServerPlayer target)
+    private static int deleteNetByPlayer(CommandSourceStack source, ServerPlayer target) throws CommandSyntaxException
     {
         DimensionsNet net = DimensionsNet.getPrimaryNetFromPlayer(target);
         if (net == null)
         {
-            source.sendFailure(Component.literal("Player does not belong to any network: player=" + target.getGameProfile().name()));
-            return 0;
+            throw new SimpleCommandExceptionType(Component.literal("Player does not belong to any network: player=" + target.getGameProfile().name())).create();
         }
 
         int netId = net.getId();

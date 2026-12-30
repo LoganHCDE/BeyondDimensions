@@ -6,8 +6,10 @@ import com.wintercogs.beyonddimensions.api.storage.key.KeyAmount;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
 import com.wintercogs.beyonddimensions.util.TooltipHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.CreativeModeTabRegistry;
@@ -48,6 +50,7 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     // Tooltip cache generation and advanced tooltips setting; a change to either invalidates derived caches such as names and tooltips
     private long cacheEpoch = -1;
     private boolean advancedTooltips;
+    private @Nullable ClientLevel cacheLevel;
 
     // Currently open category tab
     private CategoryFilter category = CategoryFilter.ALL;
@@ -61,8 +64,10 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
     {
         long epoch = TooltipHelper.epoch();
         boolean advanced = Minecraft.getInstance().options.advancedItemTooltips;
-        if (epoch == cacheEpoch && advanced == advancedTooltips)
+        var level = Minecraft.getInstance().level;
+        if (epoch == cacheEpoch && advanced == advancedTooltips && cacheLevel == level)
             return false;
+        cacheLevel = level;
         cacheEpoch = epoch;
         advancedTooltips = advanced;
         searchHelper.clearDerivedCaches();
@@ -401,7 +406,10 @@ public class ClientNetStorage extends AbstractUnorderedStackHandler implements A
 
     private void ensureCreativeRankCache()
     {
-        if (creativeRankCacheBuilt) return;
+        if (creativeRankCacheBuilt || cacheLevel == null) return;
+
+        // Survival players may never have opened the creative inventory.
+        CreativeModeTabs.tryRebuildTabContents(cacheLevel.enabledFeatures(), false, cacheLevel.registryAccess());
 
         creativeRankCache.clear();
         int tabOrder = 0;

@@ -95,7 +95,7 @@ class StorageController(
     private var unsavedSince = 0L
 
     /** Resource targeted by the context menu */
-    private class MenuTarget(val slot: Int, val key: IStackKey<*>, val amount: Long)
+    private class MenuTarget(val slot: Int, val key: IStackKey<*>, val amount: Long, val firstRow: Int)
 
     init {
         menu.loadSearchText(lastSearch)
@@ -316,12 +316,12 @@ class StorageController(
     }
 
     fun takeFromMenu(amount: Int) {
-        menuTarget?.let { menu.commands().take(it.slot, it.key, amount.toLong()) }
+        currentTarget()?.let { menu.commands().take(it.slot, it.key, amount.toLong()) }
         menuTarget = null
     }
 
     fun addToCategory(index: Int) {
-        val key = menuTarget?.key
+        val key = currentTarget()?.key
         menuTarget = null
         if (key != null && index in categories.indices) {
             update(index) { if (key in it.keys) it else it.copy(keys = it.keys + key) }
@@ -471,13 +471,22 @@ class StorageController(
         val resource = (menu.slots.getOrNull(slotId) as? DisorderedStackTypedSlot)?.stack ?: return false
         val key = resource.key()
         if (key.isEmpty || (key !is ItemStackKey && categories.isEmpty())) return false
-        menuTarget = MenuTarget(slotId, key, resource.amount())
+        menuTarget = MenuTarget(slotId, key, resource.amount(), firstRow)
         menuSerial++
         return true
     }
 
-    fun slotMenuState(): SlotMenu? {
+    // A sort or scroll can put a different resource under the popup while it is open.
+    private fun currentTarget(): MenuTarget? {
         val target = menuTarget ?: return null
+        val slot = menu.slots.getOrNull(target.slot) as? DisorderedStackTypedSlot
+        if (target.firstRow == firstRow && slot?.stack?.key() == target.key) return target
+        closeSlotMenu()
+        return null
+    }
+
+    fun slotMenuState(): SlotMenu? {
+        val target = currentTarget() ?: return null
         val key = target.key
         // The amount is as of menu opening; the server takes items according to actual stock.
         val takeable =
