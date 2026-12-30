@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.Hopper;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
@@ -63,6 +64,12 @@ public abstract class ResourceUnifiedStorageHandler<V extends TransferVariant<?>
     {
         List<IStackKey<?>> keys = storage.getBucket(typeId).map(UnifiedStorage.TypeBucket::snapshot).orElse(List.of());
         return Iterators.transform(keys.iterator(), View::new);
+    }
+
+    // Add-ons built for 0.9.1.3 call this signature.
+    public Iterable<StorageView<V>> hopperViews(HopperBlockEntity hopper)
+    {
+        return hopperViews((Hopper) hopper);
     }
 
     public Iterable<StorageView<V>> hopperViews(Hopper hopper)

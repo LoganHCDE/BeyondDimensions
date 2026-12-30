@@ -139,8 +139,9 @@ public final class NetRegistryIndex extends SavedData
         }
 
         boolean changed = migrateLegacyData(server);
-        importFrom1211(server);
+        // Before the import: a network from 1.21.1 that cannot be imported never had a file here
         observeLostNets(server);
+        importFrom1211(server);
         changed |= !initialized || incomplete;
         initialized = true;
         incomplete = false;
@@ -271,6 +272,9 @@ public final class NetRegistryIndex extends SavedData
         return changed;
     }
 
+    // Higher numbers in the player list are damage. Following them would use up the numbers for new networks.
+    private static final int MAX_LOST_NET_ID = 1_000_000;
+
     // A saved primary network without a file is a lost network: deleting one clears these entries.
     // Keep it registered, so its number is not reused, the log names it, and it works again once the file is restored.
     private void observeLostNets(MinecraftServer server)
@@ -282,7 +286,7 @@ public final class NetRegistryIndex extends SavedData
         }
         for (int netId : players.copyPrimaryNetIds().values())
         {
-            if (netId < Integer.MAX_VALUE && !Files.exists(netFile(server, netId)))
+            if (netId <= MAX_LOST_NET_ID && !Files.exists(netFile(server, netId)))
             {
                 observeExistingNet(netId, true);
             }

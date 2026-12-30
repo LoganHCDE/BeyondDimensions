@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.entity.Hopper;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -1062,6 +1063,12 @@ public abstract class AbstractUnorderedStackHandler implements IStackHandler
         {
             return new ArrayList<>(keys);
         }
+    }
+
+    // Add-ons built for 0.9.1.3 call this signature.
+    public @Nullable List<ItemStackKey> hopperCandidates(HopperBlockEntity hopper)
+    {
+        return hopperCandidates((Hopper) hopper);
     }
 
     /**

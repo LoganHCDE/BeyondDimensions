@@ -10,12 +10,20 @@ import com.wintercogs.beyonddimensions.common.init.BDDataComponents;
 import com.wintercogs.beyonddimensions.common.init.BDItems;
 import com.wintercogs.beyonddimensions.util.LegacyItemData;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -23,6 +31,7 @@ import java.util.TreeMap;
 /**
  * Error data: resource keys unparseable from a save are wrapped unchanged in a {@code beyonddimensions:error_data} item and retained in storage.
  * Loading retries the wrapped data and restores the original resource on success.
+ * Keys nested too deep for a save file are written the same way, with their data as bytes.
  */
 public final class ErrorData
 {
@@ -30,6 +39,13 @@ public final class ErrorData
     private static final String RAW = "raw";
     private static final String SOURCE = "source";
     private static final String OVERFLOW = "beyonddimensions:overflow";
+    private static final String PACKED = "packed";
+    private static final String DATA_VERSION = "data_version";
+
+    // Minecraft reads at most 512 levels of NBT, and one deeper entry makes the whole file unreadable. The rest is for what surrounds the key.
+    private static final int MAX_SAVED_DEPTH = 300;
+    // Packed keys inside a packed key stay wrapped. Reading everything at once would overflow the stack.
+    private static final ThreadLocal<Boolean> UNPACKING = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Report> REPORT = new ThreadLocal<>();
 
     private ErrorData()
@@ -61,6 +77,45 @@ public final class ErrorData
     public static @Nullable Tag overflowKey(IStackKey<?> key)
     {
         return raw(key) instanceof CompoundTag data ? data.get(OVERFLOW) : null;
+    }
+
+    // Write a deep key as bytes, which add no levels to the file. Its type and source stay visible in case it cannot be restored.
+    private static ItemStackKey pack(IStackKey<?> key, CompoundTag encoded) throws IOException
+    {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        NbtIo.write(encoded, new DataOutputStream(bytes));
+        CompoundTag data = new CompoundTag();
+        data.putString("type", key.getTypeId().toString());
+        data.putString(SOURCE, key.getSourceId().toString());
+        data.putInt(DATA_VERSION, LegacyItemData.currentVersion());
+        data.putByteArray(PACKED, bytes.toByteArray());
+        return wrap(data);
+    }
+
+    private static byte @Nullable [] packed(@Nullable Tag raw)
+    {
+        return raw instanceof CompoundTag data ? data.getByteArray(PACKED).orElse(null) : null;
+    }
+
+    // Saved data of a key written by pack
+    private static Tag unpack(Tag raw, byte[] bytes) throws IOException
+    {
+        Tag key = NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes)), NbtAccounter.unlimitedHeap());
+        return LegacyItemData.updateKey(key, ((CompoundTag) raw).getIntOr(DATA_VERSION, LegacyItemData.currentVersion()));
+    }
+
+    private static boolean isDeeperThan(Tag tag, int levels)
+    {
+        if (!(tag instanceof CompoundTag || tag instanceof ListTag))
+            return false;
+        if (levels <= 0)
+            return true;
+        for (Tag child : tag instanceof CompoundTag compound ? compound.values() : (ListTag) tag)
+        {
+            if (isDeeperThan(child, levels - 1))
+                return true;
+        }
+        return false;
     }
 
     public static void reportOverflow(IStackKey<?> key, long excess)
@@ -213,6 +268,23 @@ public final class ErrorData
                     {
                         IStackKey<?> key = decoded.get().getFirst();
                         Tag raw = raw(key);
+                        byte[] packed = packed(raw);
+                        if (packed != null)
+                        {
+                            // Not an error: this one is unpacked when it is taken out of the item around it
+                            if (UNPACKING.get())
+                                return result;
+                            Tag unpacked = unpack(raw, packed);
+                            UNPACKING.set(true);
+                            try
+                            {
+                                return decode(ops, NbtOps.INSTANCE.convertTo(ops, unpacked));
+                            }
+                            finally
+                            {
+                                UNPACKING.remove();
+                            }
+                        }
                         return raw == null || overflowKey(key) != null ? result : DataResult.success(Pair.of(reread(strict, ops, raw, key), decoded.get().getSecond()));
                     }
                     reason = result.error().map(DataResult.Error::message).orElse("unknown");
@@ -236,7 +308,17 @@ public final class ErrorData
             @Override
             public <T> DataResult<T> encode(IStackKey<?> input, DynamicOps<T> ops, T prefix)
             {
-                return strict.encode(input, ops, prefix);
+                DataResult<T> result = strict.encode(input, ops, prefix);
+                if (!(result.result().orElse(null) instanceof CompoundTag encoded) || !isDeeperThan(encoded, MAX_SAVED_DEPTH))
+                    return result;
+                try
+                {
+                    return strict.encode(pack(input, encoded), ops, prefix);
+                }
+                catch (IOException e)
+                {
+                    return DataResult.error(e::toString);
+                }
             }
         };
     }

@@ -949,9 +949,9 @@ public abstract class BaseNetFurnaceBlockEntity<R extends AbstractCookingRecipe>
             {
                 if (stack.isEmpty()) continue;
 
-                if (stack.key() instanceof ItemStackKey itemKey && itemKey.getSource() instanceof MatterCompressionBall)
+                if (stack.key() instanceof ItemStackKey itemKey && MatterCompressionBall.staysUnpacked(itemKey))
                 {
-                    // Eject any matter orb directly to avoid nested NBT.
+                    // Eject any matter orb and anything nested too deep directly to avoid nested NBT.
                     Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), itemKey.copyStackWithCount(stack.amount()));
                     continue;
                 }

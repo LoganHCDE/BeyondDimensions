@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -228,7 +229,8 @@ public final class PlayerNetIndex extends SavedData
             if (switchPrimary)
             {
                 primaryNetIds.put(playerId, netId);
-                replacedPrimaryNetIds.remove(playerId);
+                // Joining replaces a cleared choice, but the choice of a network that cannot be loaded returns with that network
+                replacedPrimaryNetIds.remove(playerId, NO_PRIMARY_NET);
             }
             setDirty();
         }
@@ -351,10 +353,48 @@ public final class PlayerNetIndex extends SavedData
         return changed;
     }
 
+    /**
+     * Saved primary network that a fallback replaces while it cannot be loaded, or {@code null} if there is none.
+     */
+    @Nullable Integer getReplacedPrimary(UUID playerId)
+    {
+        return replacedPrimaryNetIds.get(playerId);
+    }
+
+    /**
+     * Go back to the primary network from before the player joined another one. This is not a new choice.
+     *
+     * @param netId primary network from before, or {@link #NO_PRIMARY_NET} to stay with the joined network
+     * @param replaced result of {@link #getReplacedPrimary} from before
+     */
+    void restorePrimary(UUID playerId, int netId, @Nullable Integer replaced)
+    {
+        if (netId != NO_PRIMARY_NET)
+        {
+            setPrimary(playerId, netId);
+        }
+        if (replaced != null && replaced != NO_PRIMARY_NET)
+        {
+            replacedPrimaryNetIds.put(playerId, replaced);
+            setDirty();
+        }
+    }
+
     // The player chose anew, so the choice from before the network failed to load no longer counts
     private void forgetReplaced(UUID playerId)
     {
         if (replacedPrimaryNetIds.remove(playerId) != null)
+        {
+            setDirty();
+        }
+    }
+
+    /**
+     * Forget a network that cannot be loaded, so players keep the network they use now.
+     */
+    void forgetLostNet(int netId)
+    {
+        if (replacedPrimaryNetIds.values().removeIf(id -> id == netId))
         {
             setDirty();
         }

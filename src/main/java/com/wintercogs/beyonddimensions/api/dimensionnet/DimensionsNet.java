@@ -33,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -433,6 +434,48 @@ public class DimensionsNet extends SavedData
         }
 
         PlayerNetIndex.get(server).clearPrimary(player.getUUID());
+    }
+
+    /**
+     * Let the player join a network without replacing their primary network; call only on the server.
+     * <p>
+     * A player without a primary network gets the joined one. A saved choice whose network cannot be loaded at the moment is kept.
+     *
+     * @param join adds the player to the network
+     * @return the result of {@code join}
+     */
+    public static boolean keepPrimaryNet(Player player, BooleanSupplier join)
+    {
+        MinecraftServer server = Platform.getCurrentServer();
+        if (server == null)
+        {
+            return join.getAsBoolean();
+        }
+
+        PlayerNetIndex index = PlayerNetIndex.get(server);
+        DimensionsNet primary = getPrimaryNetFromPlayer(player);
+        Integer replaced = index.getReplacedPrimary(player.getUUID());
+        boolean result = join.getAsBoolean();
+        index.restorePrimary(player.getUUID(), primary == null ? PlayerNetIndex.NO_PRIMARY_NET : primary.getId(), replaced);
+        return result;
+    }
+
+    /**
+     * Take a network that cannot be loaded off the list of networks; call only on the server. Its file, if there is one, stays as it is.
+     *
+     * @return false if the network is not on the list or can be loaded
+     */
+    public static boolean forgetLostNet(MinecraftServer server, int netId)
+    {
+        NetRegistryIndex registry = NetRegistryIndex.get(server);
+        if (!registry.isKnownNet(server, netId) || getNetFromId(server, netId) != null)
+        {
+            return false;
+        }
+
+        registry.unregisterNet(server, netId);
+        PlayerNetIndex.get(server).forgetLostNet(netId);
+        return true;
     }
 
     // Put converted old save data into the world save as a network; return true if the network is not deleted
@@ -1120,13 +1163,14 @@ public class DimensionsNet extends SavedData
         for (Map.Entry<UUID, PlayerPermissionInfo> entry : otherNet.getPlayerPermissionInfoMap(Platform.getCurrentServer()).entrySet())
         {
             int primary = index.getPrimaryNetId(entry.getKey());
+            Integer replaced = index.getReplacedPrimary(entry.getKey());
             if (entry.getValue().level() == NetPermissionlevel.Owner || entry.getValue().level() == NetPermissionlevel.Manager)
                 addManager(entry.getKey());
             else if (entry.getValue().level() == NetPermissionlevel.Member)
                 addPlayer(entry.getKey());
             // Joining switches the primary network, but a member of both networks does not join again. Keep a third choice; this network replaces the one that disappears.
             if (primary != PlayerNetIndex.NO_PRIMARY_NET)
-                index.setPrimary(entry.getKey(), primary == otherNet.getId() ? id : primary);
+                index.restorePrimary(entry.getKey(), primary == otherNet.getId() ? id : primary, replaced);
         }
 
         // Destroy the other network
